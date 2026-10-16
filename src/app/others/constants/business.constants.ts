@@ -210,6 +210,12 @@ export const formatApproveStatus = (value: string): string => {
   return formatSingleOption(value, APPROVE_STATUS_OPTIONS);
 };
 
+export const formatApprovedTo = (value: string): string => {
+  if (value === 'apply') return '要約書';
+  if (value === 'contract') return '契約書';
+  return '';
+};
+
 export const formatApplyStatus = (value: string): string => {
   return formatSingleOption(value, APPLY_STATUS_OPTIONS);
 };

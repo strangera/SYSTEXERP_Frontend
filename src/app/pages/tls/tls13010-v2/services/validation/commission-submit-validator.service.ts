@@ -6,12 +6,7 @@ import { Injectable, inject } from '@angular/core';
 import { CommissionItem, DiscountSettingItem } from '../../core/models/commission';
 import { CommissionSyncService } from '../commission/commission-sync.service';
 import { CommissionDateValidatorService } from './commission-date-validator.service';
-
-export interface ValidationResult {
-  isValid: boolean;
-  errors: string[];
-  warnings: string[];
-}
+import { ValidationResult } from './validation-result.interface';
 
 export interface SubmitValidationResult {
   hasErrors: boolean;

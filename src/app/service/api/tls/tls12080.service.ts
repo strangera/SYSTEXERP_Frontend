@@ -3,24 +3,93 @@ import { Injectable } from '@angular/core';
 import { catchError, map, Observable, tap, throwError } from 'rxjs';
 import { environment } from '../../../../environments/environment';
 import { ErrorHandlerService } from '../../../core/services/error-handler.service';
-import { SubmitData as TLS12040SubmitData } from '@pages/tls/tls12040-v2/core/models/submit/submit-data.interface';
 
-interface TLS12040RequestModel {
-  apply_no: string;
-  id?: any;
+export interface TLS12080QueryRequest {
+  apply_no?: string;
+  tlt_no?: string;
+  tlt_name?: string;
+  ven_uniform?: string;
+  ven_uniformList?: string[];
+  bus_type?: string;
+  org_id?: string;
+  apply_type?: string;
+  approve_status?: string;
+  tlt_bdate_start_from?: string;
+  tlt_bdate_end_to?: string;
+  PageIndex?: number;
+  PageSize?: number;
 }
 
-interface TLS12080FareRequest {
+export interface TLS12080DetailRequest {
   apply_no: string;
-  showAll: boolean;
 }
 
-interface TLS12080CommissionRequest {
-  apply_no: string;
-  CurrentTltTermType: string;
+export interface TLS12080IntentMainData {
+  apply_no?: string;
+  apply_type?: string;
+  tlt_no?: string;
+  tlt_shortname?: string;
+  tlt_name?: string;
+  ven_no?: string;
+  ven_uniform?: string;
+  VEN_Name?: string;
+  VEN_Address?: string;
+  paper_type?: string;
+  org_id?: string;
+  bus_type?: string;
+  bus_class?: string;
+  bus_sclass?: string;
+  tlt_bdate?: string;
+  tlt_edate?: string;
+  tlt_contract_bdate?: string;
+  tlt_contract_edate?: string;
+  feedback_date?: string;
+  due_date?: string;
+  contact_Date?: string;
+  contact_USR_No?: string;
+  contact_USR_Name?: string;
+  tlt_kind?: string;
+  deco_type?: string;
+  tlt_term_type?: string;
+  comm_comp_type?: string;
+  base_rent?: number;
+  deposit?: number;
+  rece_yn?: string;
+  pos_yn?: string;
+  cash_yn?: string;
+  comm_yn?: string;
+  money_type?: string;
+  store_way?: string;
+  check_type?: string;
+  paytype?: string;
+  email?: string;
+  invoice_email?: string;
+  tlt_remark?: string;
+  intention_level?: string;
+  [key: string]: any;
+}
+
+export interface TLS12080LocationData {
+  location_no?: string;
+  tlt_building: string;
+  tlt_floor: string;
+  area_no: string;
+  tlt_space?: number;
+  draw_x?: string;
+  draw_y?: string;
+}
+
+export interface TLS12080SubmitRequest {
+  data: TLS12080IntentMainData;
+  locations: TLS12080LocationData[];
+  operation: 'insert' | 'update';
 }
 
 interface APPROVE_TLS12080Request {
+  apply_no: string;
+}
+
+interface APPROVE_TLS12080_TO_CONTRACT_Request {
   apply_no: string;
 }
 
@@ -141,10 +210,10 @@ export class TLS12080Service {
 
   constructor(private http: HttpClient, private errorHandler: ErrorHandlerService) { }
 
-  /** 查詢資料 */
-  queryTLS12080(payload: any) {
-    return this.http.post<any>(`${this.apiUrl}/TLS0000/TLS1000/queryTLS12040`, payload).pipe(
-      tap((res) => console.log('查詢結果:', res)),
+  /** 查詢意向書列表 */
+  queryTLS12080(payload: TLS12080QueryRequest): Observable<any> {
+    return this.http.post<any>(`${this.apiUrl}/TLS0000/TLS1000/queryTLS12080`, payload).pipe(
+      tap((res) => console.log('查詢意向書列表結果:', res)),
       map((response: { Status: string; Data: any[]; }) => {
         if (response.Status === '0000' && response.Data && Array.isArray(response.Data)) {
           response.Data = response.Data.map((item: any) => ({
@@ -157,143 +226,46 @@ export class TLS12080Service {
     );
   }
 
-  /** 查詢維護地點資料 */
-  queryTLS12080Detail(request: TLS12040RequestModel): Observable<any> {
-    return this.http.post(`${this.apiUrl}/TLS0000/TLS1000/queryTLS12040Detail`, request).pipe(
-      tap((res) => console.log('查詢合約詳細資料結果:', res)),
+  /** 查詢意向書明細 */
+  queryTLS12080Detail(request: TLS12080DetailRequest): Observable<any> {
+    return this.http.post(`${this.apiUrl}/TLS0000/TLS1000/queryTLS12080Detail`, request).pipe(
+      tap((res) => console.log('查詢意向書明細結果:', res)),
       catchError(this.errorHandler.handleError)
     );
   }
 
-  /** 查詢代扣款資料 */
-  queryTLS12080Fare(request: TLS12080FareRequest) {
-    return this.http.post<any>(`${this.apiUrl}/TLS0000/TLS1000/queryTLS12040Fare`, request).pipe(
-      tap((res) => console.log('查詢扣款資料結果:', res)),
-    );
-  }
-
-  /** 查詢抽成設定資料 */
-  queryTLS12080Charge(apply_no: string | null) {
-    const payload = { apply_no: apply_no };
-    return this.http.post<any>(`${this.apiUrl}/TLS0000/TLS1000/queryTLS12040Charge`, payload).pipe(
-      tap((res) => console.log('查詢抽成設定資料結果:', res)),
+  /** 新增或更新意向書 */
+  submitFinalTLS12080(payload: TLS12080SubmitRequest): Observable<any> {
+    return this.http.post<any>(`${this.apiUrl}/TLS0000/TLS1000/submitFinalTLS12080`, payload).pipe(
+      tap((res) => console.log('提交意向書結果:', res)),
       catchError(this.errorHandler.handleError)
     );
   }
 
-  /** 查詢契約書租金設定資料 */
-  queryTLS12080Commission(request: TLS12080CommissionRequest) {
-    return this.http.post<any>(`${this.apiUrl}/TLS0000/TLS1000/queryTLS12040Commission`, request).pipe(
-      tap((res) => console.log('查詢租金設定資料結果:', res)),
-      catchError(this.errorHandler.handleError)
-    );
-  }
-
-  /**
-   * 提交清理後的契約資料到後端
-   * @param cleanData 清理後的提交資料
-   * @returns Observable<any>
-   */
-  submitFinalTLS12080(cleanData: TLS12040SubmitData): Observable<any> {
-    console.log('📤 TLS12080Service: 準備提交清理後的合約資料');
-    console.log('📋 提交資料預覽:', {
-      contractOperation: cleanData.contractInfo.operation,
-      applyNo: cleanData.metadata.apply_no,
-      contractId: cleanData.metadata.contractId,
-      commissionType: cleanData.metadata.commissionType,
-      isNewContract: cleanData.metadata.isNewContract,
-      totalOperations: cleanData.metadata.totalOperations
-    });
-
-    const requestPayload = {
-      contractInfo: cleanData.contractInfo,
-      deductions: cleanData.deductions,
-      commissions: cleanData.commissions,
-      conditions: cleanData.conditions,
-      metadata: cleanData.metadata
-    };
-
-    console.log('🚀 TLS12080Service: 發送 API 請求到:', `${this.apiUrl}/TLS0000/TLS1000/submitFinalTLS12040 (共用TLS12040端點)`);
-
-    return this.http.post<any>(`${this.apiUrl}/TLS0000/TLS1000/submitFinalTLS12040`, requestPayload).pipe(
-      tap((res) => {
-        console.log('✅ TLS12080Service: 提交合約資料成功:', res);
-        if (res.Status === '0000') {
-          console.log('📊 提交摘要:', {
-            成功: true,
-            訊息: res.Message,
-            處理項目數: res.Data?.TotalProcessed || 0,
-            處理時間: res.Data?.ProcessingTime,
-            專櫃編號: res.Data?.TalentId,
-            合約編號: res.Data?.ContractNo
-          });
-        }
-      }),
-      map((response: any) => {
-        if (response.Status === '0000') {
-          return {
-            success: true,
-            message: response.Message || '合約資料提交成功',
-            data: response.Data,
-            applyNo: response.Data?.ApplyNo,
-            tltNo: response.Data?.TltNo,
-            contractNo: response.Data?.ContractNo,
-            totalProcessed: response.Data?.TotalProcessed || 0,
-            processingTime: response.Data?.ProcessingTime,
-            warnings: response.Data?.Warnings || []
-          };
-        } else {
-          throw new Error(response.Message || '提交失敗');
-        }
-      }),
-      catchError((error) => {
-        console.error('❌ TLS12080Service: 提交合約資料失敗:', error);
-
-        let errorMessage = '提交合約資料失敗';
-        let errorData = null;
-
-        if (error?.error) {
-          if (error.error.Message) {
-            errorMessage = error.error.Message;
-          }
-          if (error.error.Data) {
-            errorData = error.error.Data;
-          }
-        } else if (error?.message) {
-          errorMessage = error.message;
-        }
-
-        const enhancedError = new Error(errorMessage);
-        (enhancedError as any).originalError = error;
-        (enhancedError as any).errorData = errorData;
-        (enhancedError as any).submittedData = {
-          applyNo: cleanData.metadata.apply_no,
-          contractId: cleanData.metadata.contractId,
-          totalOperations: cleanData.metadata.totalOperations
-        };
-
-        throw enhancedError;
-      })
-    );
-  }
-
-  /** 審核 */
+  /** 審核至要約書（意向書→要約書） */
   approveTLS12080(request: APPROVE_TLS12080Request) {
-    return this.http.post<any>(`${this.apiUrl}/TLS0000/TLS1000/approveTLS12040`, request).pipe(
-      tap((res) => console.log('審核結果:', res)),
+    return this.http.post<any>(`${this.apiUrl}/TLS0000/TLS1000/approveTLS12080`, request).pipe(
+      tap((res) => console.log('審核至要約書結果:', res)),
+    );
+  }
+
+  /** 審核至契約書（意向書直接→TLTTALENT，跳過要約書） */
+  approveTLS12080ToContract(request: APPROVE_TLS12080_TO_CONTRACT_Request) {
+    return this.http.post<any>(`${this.apiUrl}/TLS0000/TLS1000/approveTLS12080ToContract`, request).pipe(
+      tap((res) => console.log('審核至契約書結果:', res)),
     );
   }
 
   /** 反審核 */
   unapproveTLS12080(request: UNAPPROVE_TLS12080Request) {
-    return this.http.post<any>(`${this.apiUrl}/TLS0000/TLS1000/unapproveTLS12040`, request).pipe(
+    return this.http.post<any>(`${this.apiUrl}/TLS0000/TLS1000/unapproveTLS12080`, request).pipe(
       tap((res) => console.log('反審核結果:', res)),
     );
   }
 
   /** 作廢 */
   voidTLS12080(request: VOID_TLS12080Request) {
-    return this.http.post<any>(`${this.apiUrl}/TLS0000/TLS1000/voidTLS12040`, request).pipe(
+    return this.http.post<any>(`${this.apiUrl}/TLS0000/TLS1000/voidTLS12080`, request).pipe(
       tap((res) => console.log('作廢結果:', res)),
     );
   }

@@ -263,7 +263,7 @@ export class ContractWizardComponent extends BasicCruPageComponent<any> implemen
       // 廠商資訊
       vendor_ven_no: [''],  // 廠商統一編號（下拉選單）
       ven_uniform: ['', [Validators.maxLength(10)]],
-      ven_no: ['', [Validators.required, Validators.maxLength(16)]],
+      ven_no: ['', [Validators.maxLength(16)]],
       VEN_Name: ['', [Validators.maxLength(100)]],
       VEN_Address: [''],
 
@@ -586,7 +586,7 @@ export class ContractWizardComponent extends BasicCruPageComponent<any> implemen
 
     const processedData = {
       ...data,
-      vendor_ven_no: data.ven_no || data.vendor_ven_no || '',
+      vendor_ven_no: data.ven_uniform || data.vendor_ven_no || '',
       check_typeList: data.check_type
         ? data.check_type.split(',').map((s: string) => s.trim())
         : []

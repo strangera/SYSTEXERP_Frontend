@@ -406,7 +406,7 @@ export class ContractWizardComponent extends BasicCruPageComponent<CategoryItem>
       approve_status: ['1', [Validators.required]],
       tlt_name: ['', [Validators.required, Validators.maxLength(100)]],
       tlt_no: [''],
-      ven_no: ['', [Validators.required, Validators.maxLength(16)]],
+      ven_no: ['', [Validators.maxLength(16)]],
       ven_uniform: ['', [Validators.maxLength(10)]],
       VEN_Name: ['', [Validators.maxLength(100)]],
       VEN_Address: [''],
@@ -580,9 +580,9 @@ export class ContractWizardComponent extends BasicCruPageComponent<CategoryItem>
         // 填充 Step 1 表單
         this.step1Form.patchValue(data, { emitEvent: false });
 
-        // 映射廠商下拉選單值 (API 回傳 ven_no，下拉選單綁定 vendor_ven_no，兩者值相同)
-        if (data['ven_no']) {
-          this.step1Form.patchValue({ vendor_ven_no: data['ven_no'] }, { emitEvent: false });
+        // 廠商統一編號 dropdown 用 ven_uniform（統編）對應，不用 ven_no
+        if (data['ven_uniform']) {
+          this.step1Form.patchValue({ vendor_ven_no: data['ven_uniform'] }, { emitEvent: false });
         }
 
         // 手動觸發動態驗證器更新 (因為 patchValue 用了 emitEvent: false)

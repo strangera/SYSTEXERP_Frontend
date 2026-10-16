@@ -47,6 +47,7 @@ export interface ContractItem {
   CanEdit: boolean;
   CanVoid: boolean;
   CanUnapprove: boolean;
+  has_contract: boolean;
 }
 
 /**
@@ -195,8 +196,8 @@ export class QueryComponent extends BasicQueryPageComponent<ContractItem> implem
       error: () => this.industryCodeOptions = []
     });
 
-    // 載入廠商
-    this.sharedDropdownService.getVendorOptions('1').subscribe({
+    // 載入廠商（從潛在客戶）
+    this.sharedDropdownService.getPotentialCustomerVendorOptions().subscribe({
       next: (options) => this.vendorUIDOptions = options,
       error: () => this.vendorUIDOptions = []
     });
@@ -370,8 +371,11 @@ export class QueryComponent extends BasicQueryPageComponent<ContractItem> implem
       return;
     }
 
+    const contractWarning = rowData.has_contract
+      ? '\n\n此要約書已建立契約書（尚未審核），反審核後「契約書資料將一併刪除」，此操作無法復原。'
+      : '';
     this.messageService.confirm({
-      message: `確定要反審核專櫃編號 ${rowData.apply_no} 嗎？`,
+      message: `確定要反審核專櫃編號 ${rowData.apply_no} 嗎？${contractWarning}`,
       header: '反審核確認',
       icon: 'pi pi-exclamation-triangle',
       acceptLabel: '確定',

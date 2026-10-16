@@ -1,4 +1,4 @@
-﻿import { CommonModule, NgIf } from '@angular/common';
+﻿import { CommonModule, DatePipe, NgIf } from '@angular/common';
 import { ChangeDetectorRef, Component, EventEmitter, inject, Input, OnChanges, OnDestroy, OnInit, Output, SimpleChanges } from '@angular/core';
 import { FormControl, FormGroup, FormsModule, ReactiveFormsModule, Validators } from '@angular/forms';
 import { TranslateModule } from '@ngx-translate/core';
@@ -8,6 +8,8 @@ import { CheckboxModule } from 'primeng/checkbox';
 import { DialogModule } from 'primeng/dialog';
 import { DropdownModule } from 'primeng/dropdown';
 
+import { TableComponent } from '@others/component/table/table.component';
+import { Column } from '@others/component/table/table.model';
 import { ButtonComponent } from '@shared/components/button/button.component';
 import { CalendarComponent } from '@shared/components/calendar/calendar.component';
 import { DropdownComponent } from '@shared/components/dropdown/dropdown.component';
@@ -18,24 +20,23 @@ import { MultiSelectComponent } from '@shared/components/multi-select/multi-sele
 import { RadiobuttonComponent } from '@shared/components/radiobutton/radiobutton.component';
 import { TableEditComponent } from '@shared/components/table-edit/table-edit.component';
 import { EditColumn } from '@shared/components/table-edit/table-edit.model';
-import { TableComponent } from '@others/component/table/table.component';
-import { Column } from '@others/component/table/table.model';
 
+import { LocationOptionsService } from '@others/services/dropdownservice/location-options.service';
+import { VendorCategoryOptionsService } from '@others/services/dropdownservice/vendor-category-options.service';
+import { SharedDropdownService } from '@others/services/shared-dropdown.service';
 import { Tls12010Service } from '@service/api/tls/tls12010.service';
 import { RenewalBasicInfo, RenewalLocationInfo, RenewalQueryResponse, TLS12040Service } from '@service/api/tls/tls12040.service';
 import { TLS13010Service } from '@service/api/tls/tls13010.service';
 import { NotificationService } from '@shared/components/notification-message/notification.service';
-import { SharedDropdownService } from '@others/services/shared-dropdown.service';
-import { LocationOptionsService } from '@others/services/dropdownservice/location-options.service';
-import { VendorCategoryOptionsService } from '@others/services/dropdownservice/vendor-category-options.service';
 
 
 
 
+import { TlsContractBaseService } from '@others/services/tls/tls-contract-base.service';
 import { BusinessClassificationService } from '@pages/tls/shared/services/business-classification.service';
 import { DateValidationService } from '@pages/tls/shared/services/date-validation.service';
 import { TLS12040ValidationService } from '@pages/tls/shared/services/tls12040-validation.service';
-import { TlsContractBaseService } from '@others/services/tls/tls-contract-base.service';
+import { TableModule } from 'primeng/table';
 import { debounceTime, distinctUntilChanged, forkJoin, Subscription } from 'rxjs';
 import { LocationItem } from '../../../../core/models/contract/location-item.interface';
 
@@ -69,7 +70,9 @@ interface DropdownOption {
     MultiSelectComponent,
     RadiobuttonComponent,
     TableEditComponent,
-    TableComponent
+    TableComponent,
+    TableModule,
+    DatePipe
   ]
 })
 export class Step1ContractInfoComponent implements OnInit, OnChanges, OnDestroy {
@@ -162,6 +165,8 @@ export class Step1ContractInfoComponent implements OnInit, OnChanges, OnDestroy 
   pos2013Options: any[] = [];
   negotiatorOptions: DropdownOption[] = [];
   bankDropdownOptions: DropdownOption[] = [];
+  potentialCustomerDialogVisible = false;
+  potentialCustomerList: any[] = [];
   buildingOptions: DropdownOption[] = [];
   floorOptions: DropdownOption[] = [];
   regionOptions: DropdownOption[] = [];
@@ -278,7 +283,7 @@ export class Step1ContractInfoComponent implements OnInit, OnChanges, OnDestroy 
       busTypes: this.sharedDropdownService.getBustypeOptions(),
       orgs: this.locationOptionsService.getOrgOptions(),
       paperTypes: this.sharedDropdownService.getPaperTypeOptions('T101'),
-      vendors: this.vendorCategoryService.getVendorCategoryNoNameOptionsForCru(),
+      vendors: this.vendorCategoryService.getPotentialCustomerVendorOptions(),
       banks: this.sharedDropdownService.getBankOptions(),
       negotiators: this.sharedDropdownService.getNegotiatorOptions(),
       buildings: this.locationOptionsService.getBuildingOptions(),
@@ -756,7 +761,7 @@ export class Step1ContractInfoComponent implements OnInit, OnChanges, OnDestroy 
    */
   private loadPotentialCustomerData(venUniform: string): void {
     const request = {
-      PageSize: 1,
+      PageSize: 100,
       PageIndex: 1,
       OrderBy: '',
       Offset: 0,
@@ -773,21 +778,14 @@ export class Step1ContractInfoComponent implements OnInit, OnChanges, OnDestroy 
     };
 
     this.tls12010Service.queryTLS12010(request).subscribe({
-      next: (result) => {
-        if (result.Data && result.Data.length > 0) {
-          const potentialData = result.Data[0];
-
-          this.form.patchValue({
-            tlt_name: potentialData.tlt_name || '',
-            bus_type: potentialData.bus_type || ''
-          }, { emitEvent: true });
-
-          // 標記為已觸碰
-          this.form.get('tlt_name')?.markAsTouched();
-          this.form.get('bus_type')?.markAsTouched();
-
-          this.messageService.successBubble('已自動帶入潛在客戶資料');
+      next: (result: any) => {
+        if (result.Data && result.Data.length > 1) {
+          this.potentialCustomerList = result.Data;
+          this.potentialCustomerDialogVisible = true;
+        } else if (result.Data && result.Data.length === 1) {
+          this.applyPotentialCustomerData(result.Data[0]);
         } else {
+          this.form.patchValue({ tlt_name: '', bus_type: '' }, { emitEvent: true });
           this.messageService.infoBubble('查無潛在客戶資料，僅帶入廠商基本資料');
         }
       },
@@ -795,6 +793,17 @@ export class Step1ContractInfoComponent implements OnInit, OnChanges, OnDestroy 
         this.messageService.warnBubble('查詢潛在客戶資料失敗');
       }
     });
+  }
+
+  applyPotentialCustomerData(data: any): void {
+    this.form.patchValue({
+      tlt_name: data.tlt_name || '',
+      bus_type: data.bus_type || ''
+    }, { emitEvent: true });
+    this.form.get('tlt_name')?.markAsTouched();
+    this.form.get('bus_type')?.markAsTouched();
+    this.potentialCustomerDialogVisible = false;
+    this.messageService.successBubble('已自動帶入潛在客戶資料');
   }
 
   // ========== POS2013 廠商聯絡資訊 ==========

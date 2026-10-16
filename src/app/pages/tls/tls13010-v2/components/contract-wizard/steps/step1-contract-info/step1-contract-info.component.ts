@@ -3,7 +3,7 @@
  *
  * 接收父組件的 form 和資料，不管理自己的路由
  */
-import { NgIf } from '@angular/common';
+import { DatePipe, NgIf } from '@angular/common';
 import { Component, EventEmitter, Input, OnChanges, OnDestroy, OnInit, Output, SimpleChanges, ViewChild } from '@angular/core';
 import { FormControl, FormGroup, FormsModule, ReactiveFormsModule } from '@angular/forms';
 import { Subscription, distinctUntilChanged, firstValueFrom, of, switchMap } from 'rxjs';
@@ -15,6 +15,7 @@ import { CheckboxModule } from 'primeng/checkbox';
 import { DialogModule } from 'primeng/dialog';
 import { DropdownModule } from 'primeng/dropdown';
 import { SelectButtonModule } from 'primeng/selectbutton';
+import { TableModule } from 'primeng/table';
 
 // 共用組件
 import { CalendarComponent } from '@shared/components/calendar/calendar.component';
@@ -67,7 +68,9 @@ import { NotificationService } from '@shared/components/notification-message/not
     InputNumberComponent,
     RadiobuttonComponent,
     TableEditComponent,
-    TableComponent
+    TableComponent,
+    TableModule,
+    DatePipe
   ]
 })
 export class Step1ContractInfoComponent implements OnInit, OnChanges, OnDestroy {
@@ -114,6 +117,10 @@ export class Step1ContractInfoComponent implements OnInit, OnChanges, OnDestroy 
   pos2013Options: any[] = [];
   negotiatorOptions: any[] = [];
   bankDropdownOptions: any[] = [];
+
+  // 潛在客戶多筆選擇 Dialog
+  potentialCustomerDialogVisible = false;
+  potentialCustomerList: any[] = [];
 
   // 位置表格
   displayLocationData: LocationItem[] = [];
@@ -294,7 +301,7 @@ export class Step1ContractInfoComponent implements OnInit, OnChanges, OnDestroy 
 
   private async loadVendorOptions(): Promise<void> {
     try {
-      this.pos2013Options = await firstValueFrom(this.vendorCategoryService.getVendorCategoryNoNameOptionsForCru());
+      this.pos2013Options = await firstValueFrom(this.vendorCategoryService.getPotentialCustomerVendorOptions());
     } catch (error) {
       this.pos2013Options = [];
     }
@@ -438,7 +445,7 @@ export class Step1ContractInfoComponent implements OnInit, OnChanges, OnDestroy 
   onVendorChange(vendorVenNo: string): void {
     if (!vendorVenNo || !vendorVenNo.trim()) {
       this.form.patchValue({
-        vendor_ven_no: '', vendor_no: '', ven_no: '', ven_uniform: '',
+        vendor_ven_no: '', vendor_no: '', ven_uniform: '',
         VEN_Name: '', VEN_Address: '', vendor_acct_name: '',
         tlt_name: '', bus_type: '', contact_tel: '', contact_fax: '', contact_addr: ''
       }, { emitEvent: false });
@@ -451,7 +458,6 @@ export class Step1ContractInfoComponent implements OnInit, OnChanges, OnDestroy 
     this.form.patchValue({
       vendor_ven_no: selectedOption.VEN_No || selectedOption.value,
       vendor_no: selectedOption.No || '',
-      ven_no: selectedOption.VEN_No || selectedOption.value,
       ven_uniform: selectedOption.No || '',
       VEN_Name: selectedOption.Name || selectedOption.label || '',
       VEN_Address: selectedOption.VEN_Address || '',
@@ -524,29 +530,33 @@ export class Step1ContractInfoComponent implements OnInit, OnChanges, OnDestroy 
 
   private loadPotentialCustomerData(vendorNo: string): void {
     const request = {
-      PageSize: 1, PageIndex: 1, OrderBy: '', Offset: 0, SortBy: [],
+      PageSize: 100, PageIndex: 1, OrderBy: '', Offset: 0, SortBy: [],
       CreatedDateStart: null, CreatedDateEnd: null, contact_USR_Name: '',
       cus_uniform_id: [vendorNo], VEN_Name: '', VEN_EngName: '', tlt_name: '', tlt_EngName: '', bus_type: []
     };
 
     this.tls12010Service.queryTLS12010(request).subscribe({
       next: (result: any) => {
-        if (result.Data && result.Data.length > 0) {
-          const data = result.Data[0];
-          // 只帶入 tlt_name、bus_type，聯絡資訊由 POS2013 queryVendorInfo 帶入
-          this.form.patchValue({
-            tlt_name: data.tlt_name || '',
-            bus_type: data.bus_type || ''
-          }, { emitEvent: true });
-          this.messageService.successBubble('已自動帶入潛在客戶資料');
+        if (result.Data && result.Data.length > 1) {
+          this.potentialCustomerList = result.Data;
+          this.potentialCustomerDialogVisible = true;
+        } else if (result.Data && result.Data.length === 1) {
+          this.applyPotentialCustomerData(result.Data[0]);
         } else {
-          this.form.patchValue({
-            tlt_name: '', bus_type: ''
-          }, { emitEvent: true });
+          this.form.patchValue({ tlt_name: '', bus_type: '' }, { emitEvent: true });
           this.messageService.infoBubble('查無潛在客戶資料');
         }
       }
     });
+  }
+
+  applyPotentialCustomerData(data: any): void {
+    this.form.patchValue({
+      tlt_name: data.tlt_name || '',
+      bus_type: data.bus_type || ''
+    }, { emitEvent: true });
+    this.potentialCustomerDialogVisible = false;
+    this.messageService.successBubble('已自動帶入潛在客戶資料');
   }
 
   // ========== 位置表格 ==========

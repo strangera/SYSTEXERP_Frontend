@@ -7,21 +7,21 @@ import { AccordionModule } from 'primeng/accordion';
 import { CheckboxModule } from 'primeng/checkbox';
 
 // Shared Components
-import { MenubarComponent } from '@shared/components/menubar/menubar.component';
+import { TableComponent } from '@others/component/table/table.component';
+import { AddButton, Column, createPaginationConfig } from '@others/component/table/table.model';
 import { ButtonComponent } from '@shared/components/button/button.component';
 import { CalendarRangeComponent } from '@shared/components/calendar-range/calendar-range.component';
 import { DropdownComponent } from '@shared/components/dropdown/dropdown.component';
 import { InputNumberRangeComponent } from '@shared/components/input-number-range/input-number-range.component';
 import { InputTextComponent } from '@shared/components/input-text/input-text.component';
+import { MenubarComponent } from '@shared/components/menubar/menubar.component';
 import { MultiSelectComponent } from '@shared/components/multi-select/multi-select.component';
-import { TableComponent } from '@others/component/table/table.component';
-import { AddButton, Column, createPaginationConfig } from '@others/component/table/table.model';
 
 // Shared Services
-import { BasicQueryPageComponent } from '@shared/componentextends/basic-qpage/basic-query-page.component';
-import { formatApproveStatus } from '@others/constants/business.constants';
-import { Actions } from '@shared/service/permission-guard.service';
+import { formatApproveStatus, formatApprovedTo } from '@others/constants/business.constants';
 import { SharedDropdownService } from '@others/services/shared-dropdown.service';
+import { BasicQueryPageComponent } from '@shared/componentextends/basic-qpage/basic-query-page.component';
+import { Actions } from '@shared/service/permission-guard.service';
 
 // API Service
 import { TLS12080Service } from '@service/api/tls/tls12080.service';
@@ -41,11 +41,13 @@ export interface ContractItem {
   tlt_no: string;
   tlt_name: string;
   ven_uniform: string;
+  approved_to?: string;
   ven_no: string;
   approve_status: string;
   tlt_term_type: string;
   CanEdit: boolean;
   CanVoid: boolean;
+  CanUnapprove: boolean;
 }
 
 /**
@@ -77,16 +79,22 @@ export class QueryComponent extends BasicQueryPageComponent<ContractItem> implem
   // ========== 表格按鈕 ==========
   public readonly addButton: AddButton[] = [
     {
-      label: '審核',
+      label: '審核至要約書',
+      icon: 'pi pi-file-edit text-blue-500',
+      action: (rowData: ContractItem) => this.onApproveToYaoYao(rowData),
+      disabled: (rowData: ContractItem) => rowData.approve_status !== '1' || !this.hasPermission(Actions.Audit)
+    },
+    {
+      label: '審核至契約書',
       icon: 'pi pi-check-circle text-green-500',
-      action: (rowData: ContractItem) => this.onApprove(rowData),
+      action: (rowData: ContractItem) => this.onApproveToContract(rowData),
       disabled: (rowData: ContractItem) => rowData.approve_status !== '1' || !this.hasPermission(Actions.Audit)
     },
     {
       label: '反審核',
       icon: 'pi pi-undo text-orange-500',
       action: (rowData: ContractItem) => this.onUnapprove(rowData),
-      disabled: (rowData: ContractItem) => rowData.approve_status !== '2' || !this.hasPermission(Actions.AntiAudit)
+      disabled: (rowData: ContractItem) => !rowData.CanUnapprove || !this.hasPermission(Actions.AntiAudit)
     },
     {
       label: '作廢',
@@ -98,44 +106,27 @@ export class QueryComponent extends BasicQueryPageComponent<ContractItem> implem
 
   // ========== 查詢表單 ==========
   queryForm = this.formBuilder.group({
-    apply_no: [null as string | null, [Validators.maxLength(8)]],
-    bus_type: [null as string | null],
-    tlt_no: [null as string | null],
+    apply_no: [null as string | null, [Validators.maxLength(50)]],
     tlt_name: ['', [Validators.maxLength(50)]],
     ven_uniformList: [[] as string[]],
+    contact_USR_No: [[] as string[]],
+    bus_type: [null as string | null],
     location_no: [null as string | null],
-    contract_subno_from: [null as number | null],
-    contract_subno_to: [null as number | null],
-    approve_status: [null as string | null],
     area_no: [null as string | null],
     tlt_floor: [null as string | null],
-    contact_USR_No: [[] as string[]],
-    org_id: [null as string | null],
-    comm_comp_type: [[] as string[]],
+    approve_status: [null as string | null],
+    paper_typeList: [[] as string[]],
+    store_wayList: [[] as string[]],
+    contact_Date_from: [null as Date | null],
+    contact_Date_to: [null as Date | null],
     feedback_date_from: [null as Date | null],
     feedback_date_to: [null as Date | null],
     due_date_from: [null as Date | null],
     due_date_to: [null as Date | null],
-    contact_Date_from: [null as Date | null],
-    contact_Date_to: [null as Date | null],
-    paper_typeList: [[] as string[]],
     tlt_bdate_start_from: [null as Date | null],
     tlt_bdate_start_to: [null as Date | null],
     tlt_edate_start_from: [null as Date | null],
     tlt_edate_start_to: [null as Date | null],
-    tlt_contract_bdate_from: [null as Date | null],
-    tlt_contract_bdate_to: [null as Date | null],
-    tlt_contract_edate_from: [null as Date | null],
-    tlt_contract_edate_to: [null as Date | null],
-    tlt_kindList: [[] as string[]],
-    deco_typeList: [[] as string[]],
-    tlt_term_typeList: [[] as string[]],
-    money_typeList: [[] as string[]],
-    paytypeList: [[] as string[]],
-    store_wayList: [[] as string[]],
-    rece_yn: [false],
-    pos_yn: [false],
-    cash_yn: [false],
     ...createPaginationConfig([{ field: 'apply_no', order: 1 }])
   });
 
@@ -149,7 +140,8 @@ export class QueryComponent extends BasicQueryPageComponent<ContractItem> implem
     { field: 'apply_no', header: '專櫃招募編號', visible: true },
     { field: 'tlt_no', header: '專櫃編號', visible: true },
     { field: 'tlt_name', header: '櫃位名稱', visible: true },
-    { field: 'approve_status', header: '合約狀態', visible: true, format: formatApproveStatus }
+    { field: 'approve_status', header: '合約狀態', visible: true, format: formatApproveStatus },
+    { field: 'approved_to', header: '已審核至', visible: true, format: formatApprovedTo }
   ];
 
   // ========== 下拉選單選項 ==========
@@ -159,17 +151,9 @@ export class QueryComponent extends BasicQueryPageComponent<ContractItem> implem
   regionOptions: any[] = [];
   floorOptions: any[] = [];
   negotiatorOptions: any[] = [];
-  organizationCodeOptions: any[] = [];
   businessTypeOptions: any[] = [];
 
-  // 固定選項 (從共用服務取得)
-  get decorationStyleOptions() { return this.sharedDropdownService.decorationOptions; }
-  get checkoutOptions() { return this.sharedDropdownService.moneyTypeOptions; }
-  get paymentOptions() { return this.sharedDropdownService.paytypeOptions; }
   get cooperationTypeOptions() { return this.sharedDropdownService.storeWayOptions; }
-  get counterTypeOptions() { return this.sharedDropdownService.tltKindOptions; }
-  get chargeTypeOptions() { return this.sharedDropdownService.tltTermTypeOptions; }
-  get calculationMethodOptions() { return this.sharedDropdownService.commCompTypeOptions; }
   get approvalStatusOptions() { return this.sharedDropdownService.approveStatusOptions; }
 
   constructor(
@@ -188,49 +172,30 @@ export class QueryComponent extends BasicQueryPageComponent<ContractItem> implem
 
   // ========== 下拉選單載入 ==========
   private loadDropdownOptions(): void {
-    // 載入大分類
     this.sharedDropdownService.getBustypeOptions().subscribe({
       next: (options) => this.industryCodeOptions = options,
       error: () => this.industryCodeOptions = []
     });
-
-    // 載入廠商
-    this.sharedDropdownService.getVendorOptions('1').subscribe({
+    this.sharedDropdownService.getPotentialCustomerVendorOptions().subscribe({
       next: (options) => this.vendorUIDOptions = options,
       error: () => this.vendorUIDOptions = []
     });
-
-    // 載入位置
     this.sharedDropdownService.getLocationOptions().subscribe({
       next: (options) => this.locationNumberOptions = options,
       error: () => this.locationNumberOptions = []
     });
-
-    // 載入區域
     this.sharedDropdownService.getRegionOptions().subscribe({
       next: (options) => this.regionOptions = options,
       error: () => this.regionOptions = []
     });
-
-    // 載入樓層
     this.sharedDropdownService.getFloorOptions().subscribe({
       next: (options) => this.floorOptions = options,
       error: () => this.floorOptions = []
     });
-
-    // 載入洽談者
     this.sharedDropdownService.getNegotiatorOptions().subscribe({
       next: (options) => this.negotiatorOptions = options,
       error: () => this.negotiatorOptions = []
     });
-
-    // 載入組織
-    this.sharedDropdownService.getOrgOptions().subscribe({
-      next: (options) => this.organizationCodeOptions = options,
-      error: () => this.organizationCodeOptions = []
-    });
-
-    // 載入營業型態
     this.sharedDropdownService.getPaperTypeOptions('T101').subscribe({
       next: (options) => this.businessTypeOptions = options,
       error: () => this.businessTypeOptions = []
@@ -241,14 +206,19 @@ export class QueryComponent extends BasicQueryPageComponent<ContractItem> implem
   onSubmit(form: FormGroup): void {
     this.handleSubmit(form, () => {
       const formValue = form.value;
+      const fmt = (d: Date | null) => d ? d.toLocaleDateString('sv-SE') : undefined;
       const queryRequest = {
         ...formValue,
-        contract_type: '2',  // 意向書固定查詢條件
-        contract_subno_from: formValue.contract_subno_from ? String(formValue.contract_subno_from) : undefined,
-        contract_subno_to: formValue.contract_subno_to ? String(formValue.contract_subno_to) : undefined,
-        rece_yn: formValue.rece_yn ? 'Y' : undefined,
-        pos_yn: formValue.pos_yn ? 'Y' : undefined,
-        cash_yn: formValue.cash_yn ? 'Y' : undefined
+        contact_Date_from: fmt(formValue.contact_Date_from),
+        contact_Date_to: fmt(formValue.contact_Date_to),
+        feedback_date_from: fmt(formValue.feedback_date_from),
+        feedback_date_to: fmt(formValue.feedback_date_to),
+        due_date_from: fmt(formValue.due_date_from),
+        due_date_to: fmt(formValue.due_date_to),
+        tlt_bdate_start_from: fmt(formValue.tlt_bdate_start_from),
+        tlt_bdate_end_to: fmt(formValue.tlt_bdate_start_to),
+        tlt_edate_start_from: fmt(formValue.tlt_edate_start_from),
+        tlt_edate_end_to: fmt(formValue.tlt_edate_start_to)
       };
 
       this.apiService.queryTLS12080(queryRequest).subscribe({
@@ -321,30 +291,67 @@ export class QueryComponent extends BasicQueryPageComponent<ContractItem> implem
   }
 
   // ========== 審核/反審核/作廢 ==========
-  onApprove(rowData: ContractItem): void {
+  onApproveToYaoYao(rowData: ContractItem): void {
     if (rowData.approve_status !== '1') {
-      this.messageService.warnBubble('只有未審核狀態的合約才能審核');
+      this.messageService.warnBubble('只有未審核狀態的意向書才能審核');
       return;
     }
 
     this.messageService.confirm({
-      message: `確定要審核專櫃編號 ${rowData.apply_no} 嗎？`,
-      header: '審核確認',
+      message: `確定要將專櫃招募編號: ${rowData.apply_no} 的意向書審核至要約書嗎？`,
+      header: '審核至要約書',
       icon: 'pi pi-exclamation-triangle',
       acceptLabel: '確定',
       rejectLabel: '取消',
-      accept: () => this.performApprove(rowData),
-      reject: () => this.messageService.infoBubble('已取消審核')
+      accept: () => this.performApproveToYaoYao(rowData),
+      reject: () => this.messageService.infoBubble('已取消')
     });
   }
 
-  private performApprove(rowData: ContractItem): void {
+  private performApproveToYaoYao(rowData: ContractItem): void {
     this.messageService.blockUi();
     this.apiService.approveTLS12080({ apply_no: rowData.apply_no }).subscribe({
       next: (response: any) => {
         if (response.Status === '0000') {
-          this.messageService.successBubble('審核成功');
-          // 審核後刷新使用者資料權限
+          this.messageService.successBubble('審核成功，已建立要約書');
+          this.apiService.refreshUserDataPermissions().subscribe({
+            error: () => this.messageService.warnBubble('審核成功，但權限更新失敗。請重新登入以查看更新。')
+          });
+          this.onSubmit(this.queryForm);
+        } else {
+          this.messageService.errorBubble(`審核失敗: ${response.Message || '未知錯誤'}`);
+        }
+      },
+      error: (err) => {
+        this.messageService.errorBubble(err.error?.Message || '審核失敗');
+      },
+      complete: () => this.messageService.unblockUi()
+    });
+  }
+
+  onApproveToContract(rowData: ContractItem): void {
+    if (rowData.approve_status !== '1') {
+      this.messageService.warnBubble('只有未審核狀態的意向書才能審核');
+      return;
+    }
+
+    this.messageService.confirm({
+      message: `確定要將專櫃招募編號: ${rowData.apply_no} 的意向書直接審核至契約書嗎？`,
+      header: '審核至契約書',
+      icon: 'pi pi-exclamation-triangle',
+      acceptLabel: '確定',
+      rejectLabel: '取消',
+      accept: () => this.performApproveToContract(rowData),
+      reject: () => this.messageService.infoBubble('已取消')
+    });
+  }
+
+  private performApproveToContract(rowData: ContractItem): void {
+    this.messageService.blockUi();
+    this.apiService.approveTLS12080ToContract({ apply_no: rowData.apply_no }).subscribe({
+      next: (response: any) => {
+        if (response.Status === '0000') {
+          this.messageService.successBubble('審核成功，已建立契約書');
           this.apiService.refreshUserDataPermissions().subscribe({
             error: () => this.messageService.warnBubble('審核成功，但權限更新失敗。請重新登入以查看更新。')
           });
@@ -361,16 +368,16 @@ export class QueryComponent extends BasicQueryPageComponent<ContractItem> implem
   }
 
   onUnapprove(rowData: ContractItem): void {
-    if (rowData.approve_status !== '2') {
-      this.messageService.warnBubble('只有已審核狀態的合約才能反審核');
-      return;
-    }
+    const childDesc = rowData.approved_to === 'contract' ? '契約書' : rowData.approved_to === 'apply' ? '要約書' : null;
+    const detailMsg = childDesc
+      ? `此意向書已審核至${childDesc}，反審核後「${childDesc}資料將一併刪除」，此操作無法復原。`
+      : '確定要反審核此意向書嗎？';
 
     this.messageService.confirm({
-      message: `確定要反審核專櫃編號 ${rowData.apply_no} 嗎？`,
+      message: `${detailMsg}\n\n專櫃招募編號：${rowData.apply_no}`,
       header: '反審核確認',
       icon: 'pi pi-exclamation-triangle',
-      acceptLabel: '確定',
+      acceptLabel: '確定反審核',
       rejectLabel: '取消',
       accept: () => this.performUnapprove(rowData),
       reject: () => this.messageService.infoBubble('已取消反審核')
