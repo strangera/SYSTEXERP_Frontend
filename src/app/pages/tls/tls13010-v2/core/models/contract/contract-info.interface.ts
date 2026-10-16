@@ -1,4 +1,4 @@
-import { LocationItem } from './location-item.interface';
+﻿import { LocationItem } from './location-item.interface';
 
 /**
  * 合約基本資料介面
@@ -207,5 +207,6 @@ export interface ContractItem {
   total_amt_vendor_unit: string;
   approve_status: string;
   CanEdit?: boolean;
+  pos2013_approved?: boolean;
   row_id: string;
 }

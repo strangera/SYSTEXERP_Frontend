@@ -357,7 +357,25 @@ export class QueryComponent extends BasicQueryPageComponent<ContractItem> implem
   }
 
   override onEdit(rowData: ContractItem): void {
-    this.startEditWorkflow(rowData, false);
+    if (rowData.contract_type === '要約書') {
+      this.startEditWorkflow(rowData, false);
+      return;
+    }
+    this.messageService.blockUi();
+    this.apiService.queryTLS13010Detail(rowData.talent_id).subscribe({
+      next: (res: any) => {
+        this.messageService.unblockUi();
+        if (res?.Status === '0000' && res.Data?.pos2013_approved) {
+          this.messageService.warnBubble('廠商資料已在廠商基本資料維護審核完成，請先至廠商基本資料維護反審核廠商後再編輯契約');
+          return;
+        }
+        this.startEditWorkflow(rowData, false);
+      },
+      error: () => {
+        this.messageService.unblockUi();
+        this.startEditWorkflow(rowData, false);
+      }
+    });
   }
 
   private startEditWorkflow(rowData: ContractItem, isViewMode: boolean): void {
