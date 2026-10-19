@@ -314,10 +314,10 @@ export class ContractWizardComponent extends BasicCruPageComponent<any> implemen
       // 發票/付款
       rece_yn: ['N'],
       pos_yn: ['N'],
-      cash_yn: ['N'],
+      cash_yn: ['Y'],
       paytype: ['1'],
       invoice_type: ['0', [Validators.required]],
-      check_day: [30, [Validators.required]],
+      check_day: [null as number | null, [Validators.required]],
 
       // 費用相關
       base_rent: [0],

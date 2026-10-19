@@ -21,7 +21,7 @@ export const FORM_DEFAULTS = {
   comm_yn: 'N',
   rece_yn: 'N',
   pos_yn: 'N',
-  cash_yn: 'N',
+  cash_yn: 'Y',
   vip_yn: 'Y',
   rent_ahead: 'N',
   water_flag: 'N',
@@ -39,7 +39,7 @@ export const FORM_DEFAULTS = {
   paytype: '1',               // 匯款
   check_type: '3',            // 網路對帳
   invoice_type: '0',          // 發票
-  check_day: 30,              // 付款期限
+  check_day: null as number | null,  // 付款期限
 
   // 保證金預設
   open_deposit: '1',          // 現金

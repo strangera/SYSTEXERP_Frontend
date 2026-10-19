@@ -267,22 +267,8 @@ export function getDeductionBColumns(contractDates?: { bdate?: string; edate?: s
  * 與舊版 next1 完全一致
  */
 export function getDeductionCColumns(contractDates?: { bdate?: string; edate?: string }): ColumnDef[] {
-  const baseColumns = getBaseColumns();
-  // 在「複製按鈕」後面插入「自動計算」按鈕
-  const copyButtonIndex = baseColumns.findIndex(col => col.field === 'copy_button');
-  const autoCalcButton: ColumnDef = {
-    field: 'auto_calc',
-    header: '自動計算',
-    type: 'button',
-    buttonIcon: 'pi pi-calculator',
-    buttonClass: 'p-button-sm p-button-info',
-    buttonTooltip: '根據總金額自動計算'
-    // 與舊版一致，不設定 style
-  };
-  baseColumns.splice(copyButtonIndex + 1, 0, autoCalcButton);
-
   return [
-    ...baseColumns,
+    ...getBaseColumns(),
     {
       field: 'tpy_bdate',
       header: '扣款起始年月',
@@ -339,6 +325,14 @@ export function getDeductionCColumns(contractDates?: { bdate?: string; edate?: s
         { label: '未開立', value: 'N' }
       ],
       required: true
+    },
+    {
+      field: 'auto_calc',
+      header: '自動計算',
+      type: 'button',
+      buttonIcon: 'pi pi-calculator',
+      buttonClass: 'p-button-sm p-button-info',
+      buttonTooltip: '根據總金額自動計算每月金額與首期金額'
     }
   ];
 }
