@@ -1,0 +1,85 @@
+<div class="card">
+  <app-menubar [ProgNo]="ProgNo" class="flex-1"></app-menubar>
+</div>
+
+<div class="card">
+  <p-table [value]="slots" [loading]="loading" styleClass="p-datatable-sm p-datatable-gridlines">
+    <ng-template pTemplate="header">
+      <tr>
+        <th style="width:220px">合約類型</th>
+        <th>Word 模板</th>
+        <th>PDF 附件</th>
+      </tr>
+    </ng-template>
+    <ng-template pTemplate="body" let-slot>
+      <tr>
+        <td><strong>{{ slot.label }}</strong></td>
+
+        <!-- Word 欄 -->
+        <td>
+          @if (slot.wordItem) {
+            <div class="flex align-items-center gap-2">
+              <span class="text-sm">{{ slot.wordItem.file_name }}</span>
+              <span class="text-xs text-500">{{ slot.wordItem.upd_date | date:'yyyy/MM/dd' }}</span>
+              <span class="text-xs text-500">{{ slot.wordItem.upd_usr }}</span>
+            </div>
+            <div class="flex gap-1 mt-1">
+              <app-button label="下載" icon="pi pi-download" (click)="onDownload(slot, 'W')" />
+              <app-button label="更換" icon="pi pi-upload" (click)="onUpload(slot, 'W')" />
+            </div>
+          } @else {
+            <div class="flex align-items-center gap-2">
+              <p-tag severity="warning" value="尚未上傳" />
+              <app-button label="上傳" icon="pi pi-upload" (click)="onUpload(slot, 'W')" />
+            </div>
+          }
+        </td>
+
+        <!-- PDF 欄 -->
+        <td>
+          @if (!slot.hasPdf) {
+            <span class="text-500 text-sm">—（不需要）</span>
+          } @else if (slot.pdfItem) {
+            <div class="flex align-items-center gap-2">
+              <span class="text-sm">{{ slot.pdfItem.file_name }}</span>
+              <span class="text-xs text-500">{{ slot.pdfItem.upd_date | date:'yyyy/MM/dd' }}</span>
+              <span class="text-xs text-500">{{ slot.pdfItem.upd_usr }}</span>
+            </div>
+            <div class="text-xs text-600 mt-1">顯示名稱：{{ slot.pdfLabel }}</div>
+            <div class="flex gap-1 mt-1">
+              <app-button label="下載" icon="pi pi-download" (click)="onDownload(slot, 'P')" />
+              <app-button label="更換" icon="pi pi-upload" (click)="onUpload(slot, 'P')" />
+            </div>
+          } @else {
+            <div class="flex align-items-center gap-2">
+              <p-tag severity="warning" value="尚未上傳" />
+              <span class="text-xs text-600">顯示名稱：{{ slot.pdfLabel }}</span>
+              <app-button label="上傳" icon="pi pi-upload" (click)="onUpload(slot, 'P')" />
+            </div>
+          }
+        </td>
+      </tr>
+    </ng-template>
+  </p-table>
+</div>
+
+<div class="card">
+  <p-accordion>
+    <p-accordionTab header="Word 模板可用書籤對照表" headerStyleClass="query-accordionTab">
+      <p-table [value]="bookmarks" styleClass="p-datatable-sm p-datatable-gridlines">
+        <ng-template pTemplate="header">
+          <tr>
+            <th style="width:320px">書籤名稱（在 Word 中插入 → 書籤 → 貼上名稱）</th>
+            <th>填入內容</th>
+          </tr>
+        </ng-template>
+        <ng-template pTemplate="body" let-b>
+          <tr>
+            <td><code>{{ b.name }}</code></td>
+            <td>{{ b.desc }}</td>
+          </tr>
+        </ng-template>
+      </p-table>
+    </p-accordionTab>
+  </p-accordion>
+</div>

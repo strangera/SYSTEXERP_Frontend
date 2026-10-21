@@ -1,0 +1,145 @@
+import { DatePipe } from '@angular/common';
+import { Component, DestroyRef, inject, OnInit } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { TranslateModule } from '@ngx-translate/core';
+import { TemplateFileItem, TLS14050Service, UploadTemplateRequest } from '@service/api/tls/tls14050.service';
+import { AccordionModule } from 'primeng/accordion';
+import { TableModule } from 'primeng/table';
+import { TagModule } from 'primeng/tag';
+import { MenubarComponent } from '../../../shared/components/menubar/menubar.component';
+import { ButtonComponent } from '../../../shared/components/button/button.component';
+import { BasicQueryPageComponent } from '../../../shared/componentextends/basic-qpage/basic-query-page.component';
+
+// 模板配置：6 個固定 slot
+interface TemplateSlot {
+  store_type: string;
+  is_renewal: string;
+  label: string;
+  hasWord: boolean;
+  hasPdf: boolean;
+  pdfLabel: string;
+  wordItem?: TemplateFileItem;
+  pdfItem?: TemplateFileItem;
+}
+
+@Component({
+  selector: 'app-tls14050',
+  templateUrl: './tls14050.component.html',
+  styleUrl: './tls14050.component.scss',
+  standalone: true,
+  imports: [
+    MenubarComponent, ButtonComponent, TranslateModule,
+    AccordionModule, TableModule, TagModule, DatePipe,
+  ],
+})
+export class TLS14050Component extends BasicQueryPageComponent<TemplateFileItem> implements OnInit {
+  private readonly service = inject(TLS14050Service);
+  private readonly destroyRef = inject(DestroyRef);
+
+  slots: TemplateSlot[] = [
+    { store_type: '3', is_renewal: 'N', label: '臨時櫃租賃契約書（新約）', hasWord: true, hasPdf: true,  pdfLabel: '進駐廠商營運管理規範' },
+    { store_type: '3', is_renewal: 'R', label: '臨時櫃租賃契約書（續約）', hasWord: true, hasPdf: true,  pdfLabel: '進駐廠商營運管理規範' },
+    { store_type: '1', is_renewal: 'N', label: '租賃契約書（新約）',        hasWord: true, hasPdf: true,  pdfLabel: '租賃契約書附件'         },
+    { store_type: '1', is_renewal: 'R', label: '租賃契約書（續約）',        hasWord: true, hasPdf: false, pdfLabel: ''                       },
+    { store_type: '2', is_renewal: 'N', label: '交易合約書（新約）',        hasWord: true, hasPdf: true,  pdfLabel: '交易合約書附件'         },
+    { store_type: '2', is_renewal: 'R', label: '交易合約書（續約）',        hasWord: true, hasPdf: false, pdfLabel: ''                       },
+  ];
+
+  // 書籤對照表
+  readonly bookmarks = [
+    { name: 'bdate',               desc: '契約起始日（民國年月日）' },
+    { name: 'edate',               desc: '契約截止日（民國年月日）' },
+    { name: 'floor',               desc: '樓層' },
+    { name: 'location_no',         desc: '店位編號' },
+    { name: 'space',               desc: '坪數' },
+    { name: 'name',                desc: '櫃位名稱' },
+    { name: 'sclass',              desc: '品項用途（小分類名稱）' },
+    { name: 'cagTaxtype1 / 2',     desc: '商品稅別 checkbox（■/□）' },
+    { name: 'memberChk_1 / 2',     desc: '會員卡集點 checkbox' },
+    { name: 'limitAmtChk1/2、limitAmt1/2', desc: '包底營業額 checkbox + 金額' },
+    { name: 'totalAmtVendorChk、totalAmtVendor', desc: '目標營業額 checkbox + 金額' },
+    { name: 'baseRentChk、baseRent', desc: '固定租金 checkbox + 金額' },
+    { name: 'cagChargeRate',       desc: '抽成率（%）' },
+    { name: 'p29 / p30 / p31 / p32', desc: '有價券條款（有勾才填）' },
+    { name: 'table1',              desc: '動態扣款表格（5欄，依 print_area=\'table1\'）' },
+    { name: 'table2',              desc: '動態扣款表格（4欄，依 print_area=\'table2\'）' },
+    { name: '其他 print_area 值',   desc: 'fareData 按 print_area 分組後的扣款明細文字' },
+  ];
+
+  ngOnInit(): void {
+    this.initializePage('TLS14050', '', this.formBuilder.group({}), () => {});
+    this.loadList();
+  }
+
+  private loadList(): void {
+    this.loading = true;
+    this.service.getTLS14050List().pipe(
+      this.withLoading(),
+      takeUntilDestroyed(this.destroyRef),
+    ).subscribe(res => {
+      const items: TemplateFileItem[] = res.Data ?? [];
+      this.slots = this.slots.map(slot => ({
+        ...slot,
+        wordItem: items.find(i => i.store_type === slot.store_type && i.is_renewal === slot.is_renewal && i.file_type === 'W'),
+        pdfItem:  items.find(i => i.store_type === slot.store_type && i.is_renewal === slot.is_renewal && i.file_type === 'P'),
+      }));
+    });
+  }
+
+  onUpload(slot: TemplateSlot, fileType: 'W' | 'P'): void {
+    const input = document.createElement('input');
+    input.type = 'file';
+    input.accept = fileType === 'W' ? '.docx' : '.pdf';
+    input.onchange = () => {
+      const file = input.files?.[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        const base64 = (reader.result as string).split(',')[1];
+        const payload: UploadTemplateRequest = {
+          store_type: slot.store_type,
+          is_renewal: slot.is_renewal,
+          file_type:  fileType,
+          file_name:  file.name,
+          file_data:  base64,
+        };
+        this.loading = true;
+        this.service.uploadTLS14050(payload).pipe(
+          this.withLoading(),
+          takeUntilDestroyed(this.destroyRef),
+        ).subscribe(() => {
+          this.messageService.successBubble('上傳成功');
+          this.loadList();
+        });
+      };
+      reader.readAsDataURL(file);
+    };
+    input.click();
+  }
+
+  onDownload(slot: TemplateSlot, fileType: 'W' | 'P'): void {
+    const item = fileType === 'W' ? slot.wordItem : slot.pdfItem;
+    if (!item) return;
+    this.service.downloadTLS14050Template({
+      store_type: slot.store_type,
+      is_renewal: slot.is_renewal,
+      file_type:  fileType,
+    }).pipe(takeUntilDestroyed(this.destroyRef))
+    .subscribe(res => {
+      const d = res.Data;
+      if (!d?.FileData) return;
+      const mimeType = fileType === 'W'
+        ? 'application/vnd.openxmlformats-officedocument.wordprocessingml.document'
+        : 'application/pdf';
+      const bytes = atob(d.FileData);
+      const arr = new Uint8Array(bytes.length);
+      for (let i = 0; i < bytes.length; i++) arr[i] = bytes.charCodeAt(i);
+      const blob = new Blob([arr], { type: mimeType });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url; a.download = d.FileName ?? item.file_name;
+      document.body.appendChild(a); a.click();
+      URL.revokeObjectURL(url); document.body.removeChild(a);
+    });
+  }
+}
