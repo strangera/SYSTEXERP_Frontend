@@ -19,6 +19,7 @@ export interface FIN42020Data {
     LastYearRatio: number;  // 去年同期佔比
     GrowthRate: number;     // 本月增減率
     BudgetAmount: number;   // 本月預算
+    BudgetDiffAmount: number; // 預算與本期差異
     BudgetGrowthRate: number; // 本月預算比增減率
     CurrentAccumAmount: number; // 本期累計金額
     CurrentAccumRatio: number; // 本期累計佔比
@@ -32,6 +33,8 @@ export interface FIN42020Data {
 export interface QueryFIN42020Request {
     YM: string;     // 年月 YYYYMM
     Org_ID?: string;     // 部門，可空白
+    IsCludeDownOrg?: string; // 是否含以下部門(Y=是/N=否)
+    IsROC?: string; // 是否為ROC報表(Y=是/N=否)
     ReportType: number; // 1=統制, 2=明細
     AmtUnit: number; // 1=元, 2=千, 3=萬
 }
