@@ -1,11 +1,13 @@
 import { DatePipe } from '@angular/common';
 import { Component, DestroyRef, inject, OnInit } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { FormBuilder, ReactiveFormsModule } from '@angular/forms';
 import { TranslateModule } from '@ngx-translate/core';
-import { TemplateFileItem, TLS14050Service, UploadTemplateRequest } from '@service/api/tls/tls14050.service';
+import { ContractBookmarkItem, ContractSearchItem, TemplateFileItem, TLS14050Service, UploadTemplateRequest } from '@service/api/tls/tls14050.service';
 import { AccordionModule } from 'primeng/accordion';
 import { TableModule } from 'primeng/table';
 import { TagModule } from 'primeng/tag';
+import { InputTextModule } from 'primeng/inputtext';
 import { MenubarComponent } from '../../../shared/components/menubar/menubar.component';
 import { ButtonComponent } from '../../../shared/components/button/button.component';
 import { BasicQueryPageComponent } from '../../../shared/componentextends/basic-qpage/basic-query-page.component';
@@ -15,6 +17,7 @@ interface TemplateSlot {
   store_type: string;
   is_renewal: string;
   label: string;
+  hint: string;
   hasWord: boolean;
   hasPdf: boolean;
   pdfLabel: string;
@@ -30,19 +33,29 @@ interface TemplateSlot {
   imports: [
     MenubarComponent, ButtonComponent, TranslateModule,
     AccordionModule, TableModule, TagModule, DatePipe,
+    ReactiveFormsModule, InputTextModule,
   ],
 })
 export class TLS14050Component extends BasicQueryPageComponent<TemplateFileItem> implements OnInit {
   private readonly service = inject(TLS14050Service);
   private readonly destroyRef = inject(DestroyRef);
+  private readonly fb = inject(FormBuilder);
+
+  // 書籤預覽
+  searchForm = this.fb.group({ tlt_name: [''], tlt_no: [''], apply_no: [''] });
+  searchResults: ContractSearchItem[] = [];
+  bookmarkItems: ContractBookmarkItem[] = [];
+  searchLoading = false;
+  bookmarkLoading = false;
+  selectedContract: ContractSearchItem | null = null;
 
   slots: TemplateSlot[] = [
-    { store_type: '3', is_renewal: 'N', label: '臨時櫃租賃契約書（新約）', hasWord: true, hasPdf: true,  pdfLabel: '進駐廠商營運管理規範' },
-    { store_type: '3', is_renewal: 'R', label: '臨時櫃租賃契約書（續約）', hasWord: true, hasPdf: true,  pdfLabel: '進駐廠商營運管理規範' },
-    { store_type: '1', is_renewal: 'N', label: '租賃契約書（新約）',        hasWord: true, hasPdf: true,  pdfLabel: '租賃契約書附件'         },
-    { store_type: '1', is_renewal: 'R', label: '租賃契約書（續約）',        hasWord: true, hasPdf: false, pdfLabel: ''                       },
-    { store_type: '2', is_renewal: 'N', label: '交易合約書（新約）',        hasWord: true, hasPdf: true,  pdfLabel: '交易合約書附件'         },
-    { store_type: '2', is_renewal: 'R', label: '交易合約書（續約）',        hasWord: true, hasPdf: false, pdfLabel: ''                       },
+    { store_type: '3', is_renewal: 'N', label: '臨時櫃租賃契約書（新約）', hint: '1-1_臨時櫃租賃契約書',          hasWord: true, hasPdf: true,  pdfLabel: '進駐廠商營運管理規範', },
+    { store_type: '3', is_renewal: 'R', label: '臨時櫃租賃契約書（續約）', hint: '1-1_臨時櫃租賃契約書',          hasWord: true, hasPdf: true,  pdfLabel: '進駐廠商營運管理規範', },
+    { store_type: '1', is_renewal: 'N', label: '租賃契約書（新約）',        hint: '2_租賃契約書-第一次簽約 P1~P2', hasWord: true, hasPdf: true,  pdfLabel: '租賃契約書附件',       },
+    { store_type: '1', is_renewal: 'R', label: '租賃契約書（續約）',        hint: '3_租賃契約書-續約',            hasWord: true, hasPdf: false, pdfLabel: '',                    },
+    { store_type: '2', is_renewal: 'N', label: '交易合約書（新約）',        hint: '4_交易合約書-第一次簽約 P1~P2', hasWord: true, hasPdf: true,  pdfLabel: '交易合約書附件',       },
+    { store_type: '2', is_renewal: 'R', label: '交易合約書（續約）',        hint: '5_交易合約書-續約',            hasWord: true, hasPdf: false, pdfLabel: '',                    },
   ];
 
   // 書籤對照表
@@ -52,7 +65,7 @@ export class TLS14050Component extends BasicQueryPageComponent<TemplateFileItem>
     { name: 'floor',               desc: '樓層' },
     { name: 'location_no',         desc: '店位編號' },
     { name: 'space',               desc: '坪數' },
-    { name: 'name',                desc: '櫃位名稱' },
+    { name: 'name / name2',        desc: '櫃位名稱（同值，供同一份模板出現兩次時使用）' },
     { name: 'sclass',              desc: '品項用途（小分類名稱）' },
     { name: 'cagTaxtype1 / 2',     desc: '商品稅別 checkbox（■/□）' },
     { name: 'memberChk_1 / 2',     desc: '會員卡集點 checkbox' },
@@ -115,6 +128,27 @@ export class TLS14050Component extends BasicQueryPageComponent<TemplateFileItem>
       reader.readAsDataURL(file);
     };
     input.click();
+  }
+
+  onSearchContracts(): void {
+    const { tlt_name, tlt_no, apply_no } = this.searchForm.value;
+    if (!tlt_name && !tlt_no && !apply_no) return;
+    this.searchLoading = true;
+    this.searchResults = [];
+    this.bookmarkItems = [];
+    this.selectedContract = null;
+    this.service.searchContracts({ tlt_name: tlt_name ?? undefined, tlt_no: tlt_no ?? undefined, apply_no: apply_no ?? undefined })
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({ next: res => { this.searchResults = res.Data ?? []; this.searchLoading = false; }, error: () => { this.searchLoading = false; } });
+  }
+
+  onSelectContract(row: ContractSearchItem): void {
+    this.selectedContract = row;
+    this.bookmarkItems = [];
+    this.bookmarkLoading = true;
+    this.service.previewBookmarks(row.talent_id)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({ next: res => { this.bookmarkItems = res.Data ?? []; this.bookmarkLoading = false; }, error: () => { this.bookmarkLoading = false; } });
   }
 
   onDownload(slot: TemplateSlot, fileType: 'W' | 'P'): void {

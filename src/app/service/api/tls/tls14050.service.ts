@@ -14,6 +14,21 @@ export interface TemplateFileItem {
   display_name: string; // 後端組好的顯示名稱
 }
 
+export interface ContractSearchItem {
+  talent_id: number;
+  tlt_no: string;
+  tlt_name: string;
+  apply_no: string;
+  contract_no: string;
+  contract_subno: string;
+}
+
+export interface ContractBookmarkItem {
+  label: string;
+  bookmarkName: string;
+  value: string;
+}
+
 export interface UploadTemplateRequest {
   store_type: string;
   is_renewal: string;
@@ -26,6 +41,14 @@ export interface UploadTemplateRequest {
 export class TLS14050Service {
   private readonly apiUrl = environment.ApiUrl + '/TLS0000/TLS1000';
   private readonly http = inject(HttpClient);
+
+  searchContracts(data: { tlt_name?: string; tlt_no?: string; apply_no?: string }): Observable<any> {
+    return this.http.post<any>(`${this.apiUrl}/searchContracts`, data);
+  }
+
+  previewBookmarks(talent_id: number): Observable<any> {
+    return this.http.post<any>(`${this.apiUrl}/previewBookmarks`, { talent_id });
+  }
 
   getTLS14050List(): Observable<any> {
     return this.http.post<any>(`${this.apiUrl}/getTLS14050List`, {});
