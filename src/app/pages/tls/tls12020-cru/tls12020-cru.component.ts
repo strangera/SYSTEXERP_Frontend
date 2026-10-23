@@ -7,10 +7,10 @@ import { InputNumberComponent } from "@shared/components/input-number/input-numb
 import { InputTextareaComponent } from '@shared/components/input-textarea/input-textarea.component';
 import { AccordionModule } from 'primeng/accordion';
 import { PanelModule } from 'primeng/panel';
-import { combineLatest, finalize, of } from 'rxjs';
-import { debounceTime, startWith, switchMap } from 'rxjs/operators';
+import { finalize } from 'rxjs';
 import { TLS12020Service } from '../../../service/api/tls/tls12020.service';
 import { DropDownListService, IDropdownItem } from '../../../service/utility/dropDownList.service';
+import { VendorCategoryOptionsService } from '../../../others/services/dropdownservice/vendor-category-options.service';
 import { MenubarComponent } from '../../../shared/components/menubar/menubar.component';
 import { ButtonComponent } from '../../../shared/components/button/button.component';
 import { CalendarComponent } from '../../../shared/components/calendar/calendar.component';
@@ -87,6 +87,7 @@ export class TLS12020CRUComponent extends BasicCruPageComponent<any> implements 
     private dropDownListService: DropDownListService,
     private tls12020Service: TLS12020Service,
     private translate: TranslateService,
+    private vendorCategoryService: VendorCategoryOptionsService,
   ) {
     super();
   }
@@ -127,27 +128,16 @@ export class TLS12020CRUComponent extends BasicCruPageComponent<any> implements 
       }
     }
     this.loadDropdownOptions();
-    // 初始載入下拉改為使用輕量的 POS2013 下拉（顯示中文+編號），避免一次載入大量資料
-    this.dropDownListService.queryPOS2013_DropDownList().pipe(untilDestroyed(this)).subscribe(res => {
-      const data = (res?.Data) || [];
-      const seen = new Set<string>();
-      this.vendorUIDOptions = [];
-      for (const item of data) {
-        const baseNo = item.No ?? '';
-        const name = item.Name ?? item.ShortName ?? '';
-        const key = `${baseNo}|${name}`; // 去重依據仍為 No + Name
-        if (seen.has(key)) continue;
-        seen.add(key);
-        const displayNo = item.VEN_No ?? baseNo; // 顯示 VEN_No（有則用）
-        this.vendorUIDOptions.push({
-          label: `${displayNo}-${name}`,
-          value: baseNo,
-          Name: name,
-          No: baseNo,
-          ShortName: item.ShortName,
-          VEN_No: item.VEN_No,
-        });
-      }
+    // 廠商統一編號下拉改用與 TLS13010 相同的 API（潛在客戶統編下拉）；value = 統編(No)
+    this.vendorCategoryService.getPotentialCustomerVendorOptions().pipe(untilDestroyed(this)).subscribe(options => {
+      this.vendorUIDOptions = options.map((x: any) => ({
+        label: x.label,
+        value: x.value,
+        Name: x.Name,
+        No: x.No,
+        VEN_No: x.VEN_No,
+        VEN_Address: x.VEN_Address,
+      }));
     });
     //訪談人員api
     this.dropDownListService.queryTBLUSER_DropDownList().pipe(untilDestroyed(this)).subscribe(res => {
@@ -175,46 +165,6 @@ export class TLS12020CRUComponent extends BasicCruPageComponent<any> implements 
     this.dropDownListService.querySYS3800_DropDownList().pipe(untilDestroyed(this)).subscribe(res => {
       this.buildingNoOptions = res.Data.map(x => ({ label: x.Name, value: x.No, Name: x.Name, No: x.No }));
     });
-    // 查詢機制改為：先讓 user 輸入 `vendorFlag` / `vendorUniform`，再查明細以避免初次載入過慢
-    const flag$ = this.dataForm.get('vendorFlag')!.valueChanges.pipe(startWith(this.dataForm.get('vendorFlag')!.value));
-    const uniform$ = this.dataForm.get('vendorUniform')!.valueChanges.pipe(startWith(this.dataForm.get('vendorUniform')!.value));
-
-    combineLatest([flag$, uniform$])
-      .pipe(
-        debounceTime(300),
-        untilDestroyed(this),
-        switchMap(([flag, uniform]) => {
-          const hasAny = (flag ?? '') !== '' || (uniform ?? '') !== '';
-          if (!hasAny) return of({ Status: '0000', Data: [] });
-          const vendorBody = { VEN_Flag: flag ?? '', VEN_Uniform: uniform ?? '' };
-          return this.tls12020Service.queryTLS12010_POS2013(vendorBody);
-        })
-      )
-      .subscribe(res => {
-        if (res?.Status === '0000' && Array.isArray(res.Data)) {
-          this.vendorUIDOptions = res.Data.map((item: any) => ({
-            label: `${item.VEN_No || item.VEN_Uniform || ''} - ${item.VEN_Name || item.VEN_ShortName || ''}`,
-            value: item.VEN_Uniform || item.VEN_No || '',
-            Name: item.VEN_Name || item.VEN_ShortName || undefined,
-            No: item.VEN_No ?? undefined,
-            VEN_EngName: (() => {
-              const raw = item.VEN_EngName ?? item.VEN_ShortName ?? undefined;
-              if (raw === '') return '';
-              if (typeof raw === 'string') {
-                const validEng = /^[A-Za-z0-9 .,\-()]*$/;
-                return validEng.test(raw) ? raw : undefined;
-              }
-              return undefined;
-            })(),
-            VEN_Address: item.VEN_Address ?? item.VEN_Addr ?? item.VEN_GUIAddr ?? undefined,
-            ShortName: item.VEN_ShortName ?? undefined,
-            raw: item,
-          }));
-        } else {
-          this.vendorUIDOptions = [];
-        }
-      });
-
     // 選擇統編後自動帶入廠商名稱、英文名稱、公司地址
     this.dataForm.get('vendorUID')?.valueChanges
       .pipe(untilDestroyed(this))

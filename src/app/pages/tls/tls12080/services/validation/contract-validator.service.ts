@@ -107,7 +107,7 @@ export class ContractValidatorService {
       // { field: 'tlt_term_type', label: '抽成別' },
       // { field: 'comm_comp_type', label: '抽成額計算方式' },
       // { field: 'invoice_type', label: '發票類型' },
-      { field: 'check_day', label: '結帳後幾日付款' }
+      // check_day（結帳後幾日付款）TLS12080 不顯示此欄位，空值於送出時預設 0，故不卡必填
     ];
 
     requiredFields.forEach(({ field, label }) => {

@@ -952,7 +952,7 @@ export class Step1ContractInfoComponent implements OnInit, OnChanges, OnDestroy 
 
       // 其他設定
       ticket_remarks: basicInfo.ticket_remarks,
-      check_day: basicInfo.check_day,
+      check_day: basicInfo.check_day || 0,
       invoice_type: basicInfo.invoice_type,
 
       // 聯絡資訊

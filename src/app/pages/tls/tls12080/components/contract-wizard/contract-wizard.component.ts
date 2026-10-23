@@ -317,7 +317,7 @@ export class ContractWizardComponent extends BasicCruPageComponent<any> implemen
       cash_yn: ['Y'],
       paytype: ['1'],
       invoice_type: ['0', [Validators.required]],
-      check_day: [null as number | null, [Validators.required]],
+      check_day: [0 as number | null],
 
       // 費用相關
       base_rent: [0],
