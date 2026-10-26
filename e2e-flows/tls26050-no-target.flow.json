@@ -1,0 +1,45 @@
+{
+  "name": "TLS26050 組織預售業績總表：日報表 2026/05/10 查詢有資料(UAT)，匯出鈕為組織預售業績總表、欄位不含目標／目標達成率",
+  "steps": [
+    {
+      "action": "navigate",
+      "url": "http://localhost:4200/login"
+    },
+    {
+      "action": "login"
+    },
+    {
+      "action": "navigate",
+      "url": "http://localhost:4200/account/tls/tls26050"
+    },
+    {
+      "action": "fill",
+      "locator": {
+        "role": "combobox",
+        "name": "請選擇",
+        "nth": 0
+      },
+      "value": "2026/05/10"
+    },
+    {
+      "action": "click",
+      "locator": {
+        "role": "button",
+        "name": "查詢",
+        "nth": 0
+      }
+    },
+    {
+      "action": "expect",
+      "text": "總計"
+    },
+    {
+      "action": "expect",
+      "text": "組織預售業績總表.PDF"
+    },
+    {
+      "action": "expect",
+      "text": "組織預售業績總表.xlsx"
+    }
+  ]
+}
