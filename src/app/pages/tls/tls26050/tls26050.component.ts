@@ -228,7 +228,7 @@ export class TLS26050Component extends BasicQueryPageComponent<TLS26050Data> imp
 
     const req$ = this.tls26050Service.exportExcelTLS26050({ ...this.lastQueryBody });
     this.fileExportService
-      .executeFileExport(req$, '.xlsx', v => (this.exportExcelLoading = v), '大分類預售業績總表')
+      .executeFileExport(req$, '.xlsx', v => (this.exportExcelLoading = v), '組織預售業績總表')
       .subscribe();
   }
 
@@ -239,7 +239,7 @@ export class TLS26050Component extends BasicQueryPageComponent<TLS26050Data> imp
 
     const req$ = this.tls26050Service.exportPDFTLS26050({ ...this.lastQueryBody });
     this.fileExportService
-      .executeFileExport(req$, '.pdf', v => (this.exportPdfLoading = v), '大分類預售業績總表')
+      .executeFileExport(req$, '.pdf', v => (this.exportPdfLoading = v), '組織預售業績總表')
       .subscribe();
   }
 
@@ -351,29 +351,9 @@ setColumns(tax: boolean) {
     { field: 'tlt_kind', header: '櫃別', visible: false, align: 'left' },
     { field: 'bus_class_name', header: '大分類', visible: false, align: 'left' },
 
-    { field: 'budget_now', header: '目標', visible: true, format: formatAmount, isTotal: true, align: 'right' },
-
     // 當期預售金額
     { field: 'preorder_amt_now', header: '當期預售金額', visible: tax, format: formatAmount, isTotal: true, align: 'right' },
     { field: 'preorder_namt_now', header: '當期預售金額', visible: !tax, format: formatAmount, isTotal: true, align: 'right' },
-
-    // 目標達成率
-    {
-      field: 'Achievement_rate_now',
-      header: '目標達成率',
-      visible: tax,
-      format: (value: number) => (value ? `${value.toFixed(2)}%` : '0%'),
-      isTotal: true,
-      align: 'right'
-    },
-    {
-      field: 'nAchievement_rate_now',
-      header: '目標達成率',
-      visible: !tax,
-      format: (value: number) => (value ? `${value.toFixed(2)}%` : '0%'),
-      isTotal: true,
-      align: 'right'
-    },
 
     { field: 'preorder_custcnt_now', header: '當期交易筆數', visible: true, isTotal: true, format: formatAmount, align: 'right' },
 
