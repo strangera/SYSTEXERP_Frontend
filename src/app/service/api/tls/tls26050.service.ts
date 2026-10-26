@@ -380,11 +380,6 @@ export interface TLS26050Data {
   // =========================================================
 
   /**
-   * 當期預算 / 目標
-   */
-  budget_now: number;
-
-  /**
    * 當期預售金額（含稅）
    */
   preorder_amt_now: number;
@@ -393,16 +388,6 @@ export interface TLS26050Data {
    * 當期預售金額（未稅）
    */
   preorder_namt_now: number;
-
-  /**
-   * 目標達成率（含稅）
-   */
-  Achievement_rate_now: number;
-
-  /**
-   * 目標達成率（未稅）
-   */
-  nAchievement_rate_now: number;
 
   /**
    * 當期交易筆數

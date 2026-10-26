@@ -62,11 +62,8 @@ export interface TLS26060Data {
   division_name: string; // 部門名稱
   tlt_kind: string; // 櫃別
   bus_class_name: string; // 大分類名稱
-  budget_now: number; // 當期預算
   preorder_amt_now: number; // 當期預售金額(含稅)
   preorder_namt_now: number; // 當期預售金額(未稅)
-  Achievement_rate_now: number; // 目標達成率(含稅)
-  nAchievement_rate_now: number; // 目標達成率(未稅)
   preorder_custcnt_now: number; // 交易筆數
   avg_ordervalue_now: number; // 當期客單價(含稅)
   navg_ordervalue_now: number; // 當期客單價(未稅)
