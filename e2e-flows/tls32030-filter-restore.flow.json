@@ -1,0 +1,17 @@
+{
+  "name": "TLS32030 過濾欄位下拉依 header 去重，取消/勾回同名欄位（只做點擊，欄位順序需看快照確認）",
+  "steps": [
+    { "action": "navigate", "url": "http://localhost:4200/login" },
+    { "action": "login" },
+    { "action": "expect", "text": "商場營運管理系統" },
+    { "action": "click", "locator": { "role": "img", "name": "商場營運管理系統", "nth": 0 } },
+    { "action": "expect", "text": "南紡管理平台" },
+    { "action": "navigate", "url": "http://localhost:4200/account/tls/tls32030" },
+    { "action": "expect", "text": "成長率分析報表" },
+    { "action": "click", "locator": { "selector": "app-table-report-caption p-multiselect .p-multiselect" } },
+    { "action": "click", "locator": { "role": "option", "name": "銷售總金額", "nth": 0 } },
+    { "action": "click", "locator": { "role": "option", "name": "銷售總金額", "nth": 0 } },
+    { "action": "click", "locator": { "role": "option", "name": "位置編號", "nth": 0 } },
+    { "action": "click", "locator": { "role": "option", "name": "位置編號", "nth": 0 } }
+  ]
+}
