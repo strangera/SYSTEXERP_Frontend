@@ -115,7 +115,8 @@ export class TLS26060Component extends BasicQueryPageComponent<TLS26060Data> imp
   columns: ReportColumn[] = [];
   lastQueryBody: TLS26060QueryRequest | null = null;
   myExportContext: ExportContext = {
-    customFileName: '中分類預售總表',
+    reportTitle: '中分類預售業績報表',
+    customFileName: '中分類預售業績報表',
     printRemarkText: '查詢業績期間：暫無條件資料'
   };
 
@@ -256,7 +257,8 @@ export class TLS26060Component extends BasicQueryPageComponent<TLS26060Data> imp
           this.totalRecords = response.TotalCount;
           this.lastQueryBody = payload;
           this.myExportContext = {
-            customFileName: '中分類預售總表',
+            reportTitle: '中分類預售業績報表',
+            customFileName: '中分類預售業績報表',
             printRemarkText: `查詢基準日期期間：${periodText1}\n查詢比較日期期間：${periodText2}`
           };
           this.queryStateService.setQueryState(this.ProgNo, frm.getRawValue());
