@@ -178,9 +178,18 @@ export class TLS32030Component extends BasicQueryPageComponent<TLS32030Data> imp
   monthOptions = Array.from({ length: 12 }, (_, i) => ({ value: i + 1, label: `${i + 1} 月` }));
   weekOptions: { value: number, label: string }[] = [];
   halfYearOptions = [{ value: 1, label: '上半年' }, { value: 2, label: '下半年' }];
-  // 總計列(footerData)的坪數/日坪效不顯示，與匯出一致；明細列照常格式化
+  // 總計列(footerData)的坪數/月坪效/月坪貢獻不顯示，與匯出一致；明細列照常格式化
   private readonly blankInGrandTotal = (fmt: (value: number) => string) =>
     (value: number, _rowIndex?: number, row?: unknown): string => row === this.footerData ? '' : fmt(value);
+
+  private readonly monthFmt = this.blankInGrandTotal((value) => formatAmountWithDecimals(value, 0));
+  private readonly monthPctFmt = this.blankInGrandTotal((value) => formatPercentage(value, 2));
+  // 月坪效/月坪貢獻欄位只在「上次查詢」的報表類型為月/半年/年時顯示，不跟著目前單選鈕變動
+  private monthSpaceVisible = false;
+  private static readonly MONTH_SPACE_FIELDS = [
+    'Comp_MonthSpaceEff', 'Comp_MonthSpaceContrib', 'Base_MonthSpaceEff', 'Base_MonthSpaceContrib',
+    'Diff_MonthSpaceEff', 'Diff_MonthSpaceContrib', 'Growth_MonthSpaceEffPct', 'Growth_MonthSpaceContribPct',
+  ];
 
   columns: ReportColumn[] = [
     { field: 'building_desc', header: '館別', align: 'left' },
@@ -194,7 +203,8 @@ export class TLS32030Component extends BasicQueryPageComponent<TLS32030Data> imp
     { field: 'Comp_SaleAmt', header: '銷售總金額', align: 'right', groupField: '比較', format: formatAmount },
     { field: 'Comp_TxnCnt', header: '交易筆數', align: 'right', groupField: '比較', format: formatAmount },
     { field: 'Comp_Target', header: '目標', align: 'right', width: '75px', groupField: '比較', format: formatAmount },
-    { field: 'Comp_DaySpaceEff', header: '日坪效', align: 'right', groupField: '比較', format: this.blankInGrandTotal(formatAmount) },
+    { field: 'Comp_MonthSpaceEff', header: '月坪效', align: 'right', groupField: '比較', format: this.monthFmt, visible: false },
+    { field: 'Comp_MonthSpaceContrib', header: '月坪貢獻', align: 'right', groupField: '比較', format: this.monthFmt, visible: false },
     { field: 'Comp_AchieveRate', header: '達成率', exportFormat: 'percentage', align: 'right', groupField: '比較', format: (value) => formatPercentage(value, 2) },
     { field: 'Comp_AvgTicket', header: '客單價', align: 'right', groupField: '比較', format: formatAmount },
     { field: 'Comp_PrePerformance', header: '預售實績', align: 'right', groupField: '比較', format: formatAmount, visible: this.isPreSale },
@@ -205,7 +215,8 @@ export class TLS32030Component extends BasicQueryPageComponent<TLS32030Data> imp
     { field: 'Base_SaleAmt', header: '銷售總金額', align: 'right', groupField: '基準', format: formatAmount },
     { field: 'Base_TxnCnt', header: '交易筆數', align: 'right', groupField: '基準', format: formatAmount },
     { field: 'Base_Target', header: '目標', align: 'right', width: '75px', groupField: '基準', format: formatAmount },
-    { field: 'Base_DaySpaceEff', header: '日坪效', align: 'right', groupField: '基準', format: this.blankInGrandTotal(formatAmount) },
+    { field: 'Base_MonthSpaceEff', header: '月坪效', align: 'right', groupField: '基準', format: this.monthFmt, visible: false },
+    { field: 'Base_MonthSpaceContrib', header: '月坪貢獻', align: 'right', groupField: '基準', format: this.monthFmt, visible: false },
     { field: 'Base_AchieveRate', header: '達成率', exportFormat: 'percentage', align: 'right', groupField: '基準', format: (value) => formatPercentage(value, 2) },
     { field: 'Base_AvgTicket', header: '客單價', align: 'right', groupField: '基準', format: formatAmount },
     { field: 'Base_PrePerformance', header: '預售實績', align: 'right', groupField: '基準', format: formatAmount, visible: this.isPreSale },
@@ -214,7 +225,8 @@ export class TLS32030Component extends BasicQueryPageComponent<TLS32030Data> imp
     { field: 'Diff_SaleAmt', header: '銷售總金額', align: 'right', groupField: '差異', format: formatAmount },
     { field: 'Diff_TxnCnt', header: '交易筆數', align: 'right', groupField: '差異', format: formatAmount },
     { field: 'Diff_Target', header: '目標', width: '75px', align: 'right', groupField: '差異', format: formatAmount },
-    { field: 'Diff_DaySpaceEff', header: '日坪效', align: 'right', groupField: '差異', format: formatAmount },
+    { field: 'Diff_MonthSpaceEff', header: '月坪效', align: 'right', groupField: '差異', format: this.monthFmt, visible: false },
+    { field: 'Diff_MonthSpaceContrib', header: '月坪貢獻', align: 'right', groupField: '差異', format: this.monthFmt, visible: false },
     { field: 'Diff_AchieveRate', header: '達成率', exportFormat: 'percentage', align: 'right', groupField: '差異', format: (value) => formatPercentage(value, 2) },
     { field: 'Diff_AvgTicket', header: '客單價', align: 'right', groupField: '差異', format: formatAmount },
     { field: 'Diff_PrePerformance', header: '預售實績', align: 'right', groupField: '差異', format: formatAmount, visible: this.isPreSale },
@@ -223,7 +235,8 @@ export class TLS32030Component extends BasicQueryPageComponent<TLS32030Data> imp
     { field: 'Growth_SaleAmtPct', header: '銷售總金額', exportFormat: 'percentage', align: 'right', groupField: '成長率', format: (value) => formatPercentage(value, 2) },
     { field: 'Growth_TxnCntPct', header: '交易筆數', exportFormat: 'percentage', align: 'right', groupField: '成長率', format: (value) => formatPercentage(value, 2) },
     { field: 'Growth_TargetPct', header: '營業目標(預算)', exportFormat: 'percentage', align: 'right', groupField: '成長率', format: (value) => formatPercentage(value, 2) },
-    { field: 'Growth_DaySpaceEffPct', header: '日坪效', exportFormat: 'percentage', align: 'right', groupField: '成長率', format: (value) => formatPercentage(value, 2) },
+    { field: 'Growth_MonthSpaceEffPct', header: '月坪效', exportFormat: 'percentage', align: 'right', groupField: '成長率', format: this.monthPctFmt, visible: false },
+    { field: 'Growth_MonthSpaceContribPct', header: '月坪貢獻', exportFormat: 'percentage', align: 'right', groupField: '成長率', format: this.monthPctFmt, visible: false },
     { field: 'Growth_AchieveRatePct', header: '達成率', exportFormat: 'percentage', align: 'right', groupField: '成長率', format: (value) => formatPercentage(value, 2) },
     { field: 'Growth_AvgTicketPct', header: '客單價', exportFormat: 'percentage', align: 'right', groupField: '成長率', format: (value) => formatPercentage(value, 2) },
     { field: 'Growth_PrePerformancePct', header: '預售實績', exportFormat: 'percentage', align: 'right', groupField: '成長率', format: (value) => formatPercentage(value, 2), visible: this.isPreSale },
@@ -321,14 +334,9 @@ export class TLS32030Component extends BasicQueryPageComponent<TLS32030Data> imp
     this.columns = this.columns.map((col): ReportColumn => ({
       ...col,
       exportBgColor: col.groupField ? exportGroupColors[col.groupField] : undefined,
-      cellClass: () => {
-        switch (col.groupField) {
-          case '基準': return 'bg-group-base';
-          case '比較': return 'bg-group-compare';
-          case '差異': return 'bg-group-diff';
-          case '成長率': return 'bg-group-growth';
-          default: return '';
-        }
+      cellClass: (row: TLS32030Data, field?: string) => {
+        const groupClass = this.groupBgClass(col.groupField);
+        return this.isPartialPeriod(row, field) ? `${groupClass} text-red-500` : groupClass;
       },
       // 確保如果有個別欄位自己寫的 format，就優先用它自己的（位置編號需要這行生效）
       format: col.format ? col.format : undefined
@@ -567,10 +575,13 @@ export class TLS32030Component extends BasicQueryPageComponent<TLS32030Data> imp
         BuildingList: this.formatListForBackend(formValue.BuildingList),
         PreSale: formValue.PreSale === true,
         ConsumerNum: formValue.ConsumerNum === true,
+        DayType: formValue.DayType ?? null,
       };
 
       this.historyRequestBody = body;
+      const showMonthSpace = ['3', '4', '5'].includes(formValue.DayType ?? '');
       this.tls32030Service.queryTLS32030(body as any).pipe(untilDestroyed(this), finalize(() => this.loading = false)).subscribe((res) => {
+        this.setMonthSpaceColumnsVisible(showMonthSpace);
         this.data = res.Data ?? [];
         this.footerData = res.footerData ?? null;
         this.totalRecords = res.TotalCount ?? this.data.length;
@@ -578,6 +589,26 @@ export class TLS32030Component extends BasicQueryPageComponent<TLS32030Data> imp
         this.refreshExportContext();
       });
     });
+  }
+
+  private groupBgClass(groupField?: string): string {
+    switch (groupField) {
+      case '基準': return 'bg-group-base';
+      case '比較': return 'bg-group-compare';
+      case '差異': return 'bg-group-diff';
+      case '成長率': return 'bg-group-growth';
+      default: return '';
+    }
+  }
+
+  // 月/半年/年報表(以上次查詢類型為準)，基準或比較任一期間營業期間不足的明細列整列標紅；總計列不標
+  private isPartialPeriod(row: TLS32030Data, field?: string): boolean {
+    return this.monthSpaceVisible && field !== 'footer' && (row.Base_IsPartialPeriod === true || row.Comp_IsPartialPeriod === true);
+  }
+
+  private setMonthSpaceColumnsVisible(visible: boolean): void {
+    this.monthSpaceVisible = visible;
+    this.columns = this.columns.map(col => TLS32030Component.MONTH_SPACE_FIELDS.includes(col.field) ? { ...col, visible } : col);
   }
 
   setColumns() {

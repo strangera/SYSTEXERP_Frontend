@@ -35,6 +35,8 @@ export interface TLS32030QueryRequest {
   PreSale?: boolean;
   /** 顯示狀態：是否顯示消費人數/消費客單相關欄位，同時決定 PDF/Excel 匯出是否包含這些欄位 */
   ConsumerNum?: boolean;
+  /** 查詢當下的報表類型(1~6)，後端匯出僅在 3/4/5 時加入月坪效、月坪貢獻欄位 */
+  DayType?: string | null;
 }
 
 export interface TLS32030Data {
@@ -51,7 +53,8 @@ export interface TLS32030Data {
   Base_PrePerformance: number;
   Base_TxnCnt: number;
   Base_Target: number;
-  Base_DaySpaceEff: number;
+  Base_MonthSpaceEff: number;
+  Base_MonthSpaceContrib: number;
   Base_AchieveRate: number;
   Base_AvgTicket: number;
   Base_ConsumerNum: number;
@@ -64,7 +67,8 @@ export interface TLS32030Data {
   Comp_PrePerformance: number;
   Comp_TxnCnt: number;
   Comp_Target: number;
-  Comp_DaySpaceEff: number;
+  Comp_MonthSpaceEff: number;
+  Comp_MonthSpaceContrib: number;
   Comp_AchieveRate: number;
   Comp_AvgTicket: number;
   Comp_ConsumerNum: number;
@@ -75,7 +79,8 @@ export interface TLS32030Data {
   Diff_PrePerformance: number;
   Diff_TxnCnt: number;
   Diff_Target: number;
-  Diff_DaySpaceEff: number;
+  Diff_MonthSpaceEff: number;
+  Diff_MonthSpaceContrib: number;
   Diff_AchieveRate: number;
   Diff_AvgTicket: number;
   Diff_ConsumerNum: number;
@@ -86,11 +91,16 @@ export interface TLS32030Data {
   Growth_PrePerformancePct: number;
   Growth_TxnCntPct: number;
   Growth_TargetPct: number;
-  Growth_DaySpaceEffPct: number;
+  Growth_MonthSpaceEffPct: number;
+  Growth_MonthSpaceContribPct: number;
   Growth_AchieveRatePct: number;
   Growth_AvgTicketPct: number;
   Growth_ConsumerNumPct: number;
   Growth_ConsumerOrderPct: number;
+
+  Base_IsPartialPeriod: boolean;
+  Comp_IsPartialPeriod: boolean;
+  IsPartialPeriod: boolean;
 }
 
 export interface TLS32030FooterData {
@@ -106,7 +116,8 @@ export interface TLS32030FooterData {
   Base_PrePerformance: number,
   Base_TxnCnt: number,
   Base_Target: number,
-  Base_DaySpaceEff: number,
+  Base_MonthSpaceEff: number,
+  Base_MonthSpaceContrib: number,
   Base_AchieveRate: number,
   Base_AvgTicket: number,
   Base_ConsumerNum: number,
@@ -118,7 +129,8 @@ export interface TLS32030FooterData {
   Comp_PrePerformance: number,
   Comp_TxnCnt: number,
   Comp_Target: number,
-  Comp_DaySpaceEff: number,
+  Comp_MonthSpaceEff: number,
+  Comp_MonthSpaceContrib: number,
   Comp_AchieveRate: number,
   Comp_AvgTicket: number,
   Comp_ConsumerNum: number,
@@ -128,7 +140,8 @@ export interface TLS32030FooterData {
   Diff_PrePerformance: number,
   Diff_TxnCnt: number,
   Diff_Target: number,
-  Diff_DaySpaceEff: number,
+  Diff_MonthSpaceEff: number,
+  Diff_MonthSpaceContrib: number,
   Diff_AchieveRate: number,
   Diff_AvgTicket: number,
   Diff_ConsumerNum: number,
@@ -138,11 +151,15 @@ export interface TLS32030FooterData {
   Growth_PrePerformancePct: number,
   Growth_TxnCntPct: number,
   Growth_TargetPct: number,
-  Growth_DaySpaceEffPct: number,
+  Growth_MonthSpaceEffPct: number,
+  Growth_MonthSpaceContribPct: number,
   Growth_AchieveRatePct: number,
   Growth_AvgTicketPct: number,
   Growth_ConsumerNumPct: number,
   Growth_ConsumerOrderPct: number,
+  Base_IsPartialPeriod: boolean,
+  Comp_IsPartialPeriod: boolean,
+  IsPartialPeriod: boolean,
 }
 
 
