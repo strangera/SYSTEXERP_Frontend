@@ -4,6 +4,7 @@ import { FormControl, FormsModule, ReactiveFormsModule } from '@angular/forms';
 import { RadioButtonModule } from 'primeng/radiobutton';
 import { EnterToTabDirective } from '@shared/directive/enter-to-tab.directive';
 import { FieldStateDirective } from '@shared/directive/field-state.directive';
+import { isEmptyValue, optionLabelOf } from '@shared/query-condition/query-condition-format';
 
 @Component({
   selector: 'app-radiobutton-yn',
@@ -43,7 +44,7 @@ import { FieldStateDirective } from '@shared/directive/field-state.directive';
     NgClass,
     EnterToTabDirective,
   ],
-  hostDirectives: [FieldStateDirective],
+  hostDirectives: [{ directive: FieldStateDirective, inputs: ['excludeFromReport'] }],
 })
 export class RadiobuttonYNComponent implements OnInit {
   protected readonly fieldState = inject(FieldStateDirective, { self: true });
@@ -69,5 +70,11 @@ export class RadiobuttonYNComponent implements OnInit {
         { label: '是', value: 'Y' },
         { label: '否', value: 'N' },
       ];
+    this.fieldState.registerCondition(() => {
+      const value: unknown = this.control.value;
+      if (isEmptyValue(value)) return [];
+      const text = optionLabelOf({ options: this.ynOptions, optionLabel: 'label', optionValue: 'value' }, value);
+      return text ? [{ label: this.label, text }] : [];
+    }, () => this.control);
   }
 }

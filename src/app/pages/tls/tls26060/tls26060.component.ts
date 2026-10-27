@@ -115,7 +115,8 @@ export class TLS26060Component extends BasicQueryPageComponent<TLS26060Data> imp
   columns: ReportColumn[] = [];
   lastQueryBody: TLS26060QueryRequest | null = null;
   myExportContext: ExportContext = {
-    customFileName: '中分類預售總表',
+    reportTitle: '中分類預售業績報表',
+    customFileName: '中分類預售業績報表',
     printRemarkText: '查詢業績期間：暫無條件資料'
   };
 
@@ -256,7 +257,8 @@ export class TLS26060Component extends BasicQueryPageComponent<TLS26060Data> imp
           this.totalRecords = response.TotalCount;
           this.lastQueryBody = payload;
           this.myExportContext = {
-            customFileName: '中分類預售總表',
+            reportTitle: '中分類預售業績報表',
+            customFileName: '中分類預售業績報表',
             printRemarkText: `查詢基準日期期間：${periodText1}\n查詢比較日期期間：${periodText2}`
           };
           this.queryStateService.setQueryState(this.ProgNo, frm.getRawValue());
@@ -377,11 +379,8 @@ export class TLS26060Component extends BasicQueryPageComponent<TLS26060Data> imp
       { field: 'division_name', header: '組別', align: 'left' },
       { field: 'tlt_kind', header: '櫃別', align: 'left' },
       { field: 'bus_class_name', header: '大分類', visible: false, align: 'left' },
-      { field: 'budget_now', header: '目標', format: formatAmount, isTotal: true, align: 'right' },
       { field: 'preorder_amt_now', header: '當期預售金額', visible: tax, format: formatAmount, isTotal: true, align: 'right' },
       { field: 'preorder_namt_now', header: '當期預售金額', visible: !tax, format: formatAmount, isTotal: true, align: 'right' },
-      { field: 'Achievement_rate_now', header: '目標達成率', visible: tax, format: (value: number) => value ? `${value.toFixed(2)}%` : '0%', isTotal: true, align: 'right', exportFormat: 'percentage' },
-      { field: 'nAchievement_rate_now', header: '目標達成率', visible: !tax, format: (value: number) => value ? `${value.toFixed(2)}%` : '0%', isTotal: true, align: 'right', exportFormat: 'percentage' },
       { field: 'preorder_custcnt_now', header: '當期交易筆數', isTotal: true, format: formatAmount, align: 'right' },
       { field: 'avg_ordervalue_now', header: '當期客單價', visible: tax, format: formatAmount, isTotal: true, align: 'right' },
       { field: 'navg_ordervalue_now', header: '當期客單價', visible: !tax, format: formatAmount, isTotal: true, align: 'right' },

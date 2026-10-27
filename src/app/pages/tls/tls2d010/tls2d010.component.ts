@@ -85,8 +85,10 @@ export class TLS2D010Component extends BasicQueryPageComponent<any> implements O
     { field: 'UPD_Date', header: '修改時間', visible: true, format: formatDate },
   ];
 
-  totalRecords = 0;
-  data: any[] = [];
+totalRecords = 0;
+totalAmount = 0;
+footerData: any = null;
+data: any[] = [];
   selectedFile?: File;
   AccNoOptions: Option[] = [];
   tlt_noOptions: Option[] = [];
@@ -223,13 +225,22 @@ export class TLS2D010Component extends BasicQueryPageComponent<any> implements O
     }
     this.loading = true;
     this.tls2d010Service.queryTLS2D010(payload).subscribe({
-      next: (res) => {
-        this.data = res?.Data || [];
-        // 支援後端回傳不同的總數欄位名稱 (TotalCount / Total / TotalRecords)
-        this.totalRecords = res?.TotalCount ?? res?.Total ?? res?.TotalRecords ?? this.data.length;
-        // 查詢成功後，記錄當前查詢條件，供返回本頁時還原
-        this.queryStateService.setQueryState(this.ProgNo, frm.getRawValue());
-      },
+next: (res) => {
+  this.data = res?.Data || [];
+
+  this.totalRecords =
+    res?.TotalCount ?? res?.Total ?? res?.TotalRecords ?? this.data.length;
+
+  // 取得後端全部符合查詢條件的未稅扣款總額
+  this.totalAmount = Number(res?.TotalAmount ?? 0);
+
+  // 提供共用表格 Footer 使用
+  this.footerData = {
+    tpy_net: this.totalAmount
+  };
+
+  this.queryStateService.setQueryState(this.ProgNo, frm.getRawValue());
+},
       complete: () => {
         this.loading = false;
       }

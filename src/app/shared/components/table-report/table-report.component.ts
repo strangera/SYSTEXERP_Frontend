@@ -577,7 +577,9 @@ export class TableReportComponent implements OnChanges, AfterViewInit, OnDestroy
   }
 
   onColReorder(event: TableColumnReorderEvent) {
-    this.columns = event.columns as ReportColumn[];
+    // event.columns 只含可見欄位；被過濾隱藏的欄位要留在原位，否則之後無法勾回
+    const reordered = [...(event.columns as ReportColumn[])];
+    this.columns = this.columns.map(col => (col.visible === false ? col : reordered.shift() ?? col));
     this.queryState.setQueryState(this.tableKey + 'Filter', this.columns);
   }
 

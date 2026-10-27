@@ -102,7 +102,7 @@ import { InputTextModule } from 'primeng/inputtext';
     }
   `,
   changeDetection: ChangeDetectionStrategy.OnPush,
-  hostDirectives: [FieldStateDirective],
+  hostDirectives: [{ directive: FieldStateDirective, inputs: ['excludeFromReport'] }],
 })
 export class YearMonthComponent implements OnInit, OnChanges {
   protected readonly fieldState = inject(FieldStateDirective, { self: true });
@@ -149,6 +149,13 @@ export class YearMonthComponent implements OnInit, OnChanges {
   ngOnInit(): void {
     // 傳入 Signal 內的實際 FormControl
     this.fieldState.initControl(this.control(), this.controlName, this.label);
+
+    this.fieldState.registerCondition(() => {
+      const value: unknown = this.control().value;
+      if (typeof value !== 'string' || value.length !== 6) return [];
+      const monthLabel = this.months().find(m => m.value === value.substring(4, 6))?.label;
+      return monthLabel ? [{ label: this.label, text: `${value.substring(0, 4)}年 ${monthLabel}` }] : [];
+    }, () => this.control());
 
     // 初始化子控件值
     this.updateChildControlsFromParent(this.control().value);

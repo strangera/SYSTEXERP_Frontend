@@ -3,6 +3,7 @@ import { animate, state, style, transition, trigger } from "@angular/animations"
 import { CommonModule } from '@angular/common';
 import { ChangeDetectionStrategy, ChangeDetectorRef, Component, EventEmitter, inject, Input, OnChanges, Output, SimpleChanges, ViewChild } from '@angular/core';
 import { FormsModule } from '@angular/forms';
+import { QueryConditionContext } from '@shared/query-condition/query-condition-registry';
 import { QueryStateService } from '@shared/service/query-state.service';
 import { ButtonModule } from 'primeng/button';
 import { DropdownModule } from 'primeng/dropdown';
@@ -43,7 +44,7 @@ export const toggleButtons = trigger('toggleButtons', [
   template: `
   <div class="grid align-items-center justify-content-between mx-0" *ngIf="showCaption && !rowEditing">
     <div class="caption-left button-group flex gap-2 py-2">
-      <p-multiSelect *ngIf="showFilter" [options]="columns" [(ngModel)]="selectedColumns" optionLabel="header"
+      <p-multiSelect *ngIf="showFilter" [options]="filterOptions" [(ngModel)]="selectedFilterOptions" optionLabel="header"
         dropdownIcon="pi pi-cog" pTooltip="過濾欄位" tooltipPosition="top" (onChange)="onFilterChange($event)" />
       <p-button [icon]="IsPrint ? 'pi pi-file' : 'pi pi-times'" [rounded]="true" *ngIf="showReportMode && data.length > 0"
         (click)="toggleVisibility()" [pTooltip]="IsPrint ? '報表模式' : '關閉報表模式'" tooltipPosition="top" [outlined]="!IsPrint"
@@ -109,6 +110,7 @@ export class TableReportCaptionComponent implements OnChanges {
   @ViewChild('fileUpload') fileUpload!: FileUpload; // 檔案上傳 元件
   private readonly exportService = inject(ReportExportService, { optional: true });
   private readonly queryStateService = inject(QueryStateService);
+  private readonly queryConditionContext = inject(QueryConditionContext);
   private readonly cdr = inject(ChangeDetectorRef);
   private readonly currentPage = inject(CurrentPageService);
   private readonly systemDataService = inject(SystemDataService);
@@ -143,7 +145,9 @@ export class TableReportCaptionComponent implements OnChanges {
   @Output() columnsEvent = new EventEmitter<ReportColumn[]>();  // table 欄位配置 (必填)
   @Input() selectedColumns!: ReportColumn[];                    // table 預設顯示欄位
   @Output() selectedColumnsEvent = new EventEmitter<ReportColumn[]>();// table 欄位配置 (必填)
-  isColumnsInitialized = false;                                 // table 欄位是否初始化
+  filterOptions: ReportColumn[] = [];                           // 過濾下拉選項（依 header 去重）
+  selectedFilterOptions: ReportColumn[] = [];                   // 過濾下拉已勾選項目
+  isColumnsInitialized = false;                               // table 欄位是否初始化
   @Input() rowEditing = false;                                  // 是否正在編輯Row
   @Input() selectedItems: any = [];                             // table 已勾選資料
   @Input() tableKey: string | undefined = undefined;            // table 唯一標識 (必填)
@@ -239,7 +243,23 @@ export class TableReportCaptionComponent implements OnChanges {
         this.selectedColumnsEvent.emit(this.selectedColumns);
         this.columnsEvent.emit(this.columns);
       }
+      this.syncFilterOptions();
     }
+  }
+  private filterKey(col: ReportColumn): string {
+    return col.header || col.field;
+  }
+  // 過濾下拉依 header 去重（同名欄位只列一次）；選中＝該名稱下有任一欄位可見
+  private syncFilterOptions(): void {
+    const seen = new Set<string>();
+    this.filterOptions = this.columns.filter(col => {
+      const key = this.filterKey(col);
+      if (seen.has(key)) return false;
+      seen.add(key);
+      return true;
+    });
+    const visibleKeys = new Set(this.columns.filter(col => col.visible !== false).map(col => this.filterKey(col)));
+    this.selectedFilterOptions = this.filterOptions.filter(col => visibleKeys.has(this.filterKey(col)));
   }
   // 全收合的邏輯
   toggleExpandCollapse() {
@@ -259,9 +279,13 @@ export class TableReportCaptionComponent implements OnChanges {
   }
   // 過濾欄位記錄保存
   onFilterChange(event: MultiSelectChangeEvent) {
+    const checkedKeys = new Set((event.value as ReportColumn[]).map(ev => this.filterKey(ev)));
     this.columns.forEach(col => {
-      col.visible = event.value.some((ev: any) => ev.field === col.field);
+      col.visible = checkedKeys.has(this.filterKey(col));
     });
+    this.syncFilterOptions();
+    // 勾選順序不等於欄位順序：一律依 columns 順序重排，重新勾回的欄位才會回到原位
+    this.selectedColumns = this.columns.filter(col => col.visible !== false);
     this.selectedColumnsEvent.emit(this.selectedColumns);
     this.queryStateService.setQueryState(this.tableKey + 'Filter', this.columns);
   }
@@ -284,7 +308,7 @@ export class TableReportCaptionComponent implements OnChanges {
       this.exportService.executePdfExport({
         event,
         columns: printColumn || selectedColumns, // 如果有特殊的 PrintColumn 則優先使用
-        context: this.exportContext || {},
+        context: this.resolveExportContext(),
         footerData: footerData,
         expansionColumns: expansionColumns,
       }, (loading) => {
@@ -292,6 +316,14 @@ export class TableReportCaptionComponent implements OnChanges {
         this.cdr.detectChanges();
       });
     }
+  }
+
+  // 作業沒傳 conditionTexts 就自動帶入查詢頁最近一次查詢成功時的條件快照；作業有傳（含空陣列）以作業為準
+  private resolveExportContext(): ExportContext {
+    const context = this.exportContext || {};
+    if (context.conditionTexts !== undefined) return context;
+    const snapshot = this.queryConditionContext.current?.snapshot;
+    return snapshot?.length ? { ...context, conditionTexts: [...snapshot] } : context;
   }
 
   exportExcelDownload(
@@ -305,7 +337,7 @@ export class TableReportCaptionComponent implements OnChanges {
       this.exportService.executeExcelExport({
         event,
         columns: printColumn || selectedColumns,
-        context: this.exportContext || {},
+        context: this.resolveExportContext(),
         footerData: footerData,
         expansionColumns: expansionColumns,
       }, (loading) => {

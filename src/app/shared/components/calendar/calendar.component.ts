@@ -3,6 +3,7 @@ import { ChangeDetectionStrategy, ChangeDetectorRef, Component, EventEmitter, in
 import { FormControl, FormsModule, ReactiveFormsModule, Validators } from '@angular/forms';
 import { EnterToTabDirective } from '@shared/directive/enter-to-tab.directive';
 import { FieldStateDirective } from '@shared/directive/field-state.directive';
+import { formatDateValue } from '@shared/query-condition/query-condition-format';
 import { ValidationService } from '@shared/service/validation.service';
 import { PrimeTemplate } from 'primeng/api';
 import { CalendarModule, CalendarMonthChangeEvent, CalendarYearChangeEvent } from 'primeng/calendar';
@@ -25,7 +26,7 @@ const FORMAT_RULES: Record<string, { lengths: number[], chars: string[] }> = {
   changeDetection: ChangeDetectionStrategy.OnPush,
   standalone: true,
   imports: [ReadonlyCalendarDisplayComponent, NgIf, CalendarModule, FormsModule, ReactiveFormsModule, NgClass, PrimeTemplate, EnterToTabDirective],
-  hostDirectives: [FieldStateDirective],
+  hostDirectives: [{ directive: FieldStateDirective, inputs: ['excludeFromReport'] }],
 })
 export class CalendarComponent implements OnInit, OnDestroy {
   protected readonly fieldState = inject(FieldStateDirective, { self: true });
@@ -184,6 +185,10 @@ export class CalendarComponent implements OnInit, OnDestroy {
     });
 
     this.cdr.markForCheck();
+    this.fieldState.registerCondition(
+      () => [{ label: this.label, text: formatDateValue(this.control.value, this.calendarType) }],
+      () => this.control,
+    );
   }
 
   onClose() {

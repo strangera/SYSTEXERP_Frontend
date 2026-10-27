@@ -2,6 +2,7 @@ import { NgIf, NgStyle } from '@angular/common';
 import { ChangeDetectionStrategy, Component, EventEmitter, Input, OnInit, Output, inject } from '@angular/core';
 import { FormControl, FormsModule, ReactiveFormsModule } from '@angular/forms';
 import { FieldStateDirective } from '@shared/directive/field-state.directive';
+import { isEmptyValue, optionLabelOf, rangeConditionItems } from '@shared/query-condition/query-condition-format';
 import { DropdownChangeEvent } from 'primeng/dropdown';
 import { InputGroupModule } from 'primeng/inputgroup';
 import { DropdownComponent } from '../dropdown/dropdown.component';
@@ -19,7 +20,7 @@ import { DropdownComponent } from '../dropdown/dropdown.component';
   ],
   templateUrl: './dropdown-range.component.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  hostDirectives: [FieldStateDirective],
+  hostDirectives: [{ directive: FieldStateDirective, inputs: ['excludeFromReport'] }],
 })
 export class DropdownRangeComponent implements OnInit {
   protected readonly fieldState = inject(FieldStateDirective, { self: true });
@@ -74,6 +75,26 @@ export class DropdownRangeComponent implements OnInit {
     this.endControl.valueChanges.subscribe(() => {
       this.validateRange();
     });
+    this.fieldState.registerCondition(
+      () => {
+        const labelOf = (value: unknown): string => {
+          if (isEmptyValue(value)) return '';
+          return optionLabelOf({
+            options: this._options,
+            optionLabel: this.templateLabel || this.optionLabel,
+            optionValue: this.optionValue || undefined,
+          }, value) ?? '';
+        };
+        return rangeConditionItems(
+          this.label,
+          this.startLabel,
+          this.endLabel,
+          labelOf(this.startControl.value),
+          labelOf(this.endControl.value),
+        );
+      },
+      () => this.startControl,
+    );
   }
 
   onStartDropdownChange(event: DropdownChangeEvent) {

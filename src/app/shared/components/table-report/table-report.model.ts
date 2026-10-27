@@ -16,6 +16,7 @@ export interface ReportColumn {
   sortField?: string; // 排序欄位(預設為 field)
   align?: 'left' | 'center' | 'right';
   reportType?: reportType; // 共通匯出格式類型
+  exportBgColor?: string; // 匯出(Excel/PDF)資料列與總計列的欄位底色，例如 '#e2f2e5'；未設定則沿用預設樣式
   type?: TableTypes; // 欄位類型
   buttonLabel?: string;
   cellClass?: (rowData: any, field?: string) => string;// 新增動態樣式 Callback，不影響舊邏輯

@@ -4,6 +4,7 @@ import { FormControl, FormsModule, ReactiveFormsModule } from '@angular/forms';
 import { InputGroupModule } from 'primeng/inputgroup';
 import { InputTextModule } from 'primeng/inputtext';
 import { FieldStateDirective } from '@shared/directive/field-state.directive';
+import { formatPlainValue, rangeConditionItems } from '@shared/query-condition/query-condition-format';
 import { InputTextComponent } from '../input-text/input-text.component';
 
 @Component({
@@ -20,7 +21,7 @@ import { InputTextComponent } from '../input-text/input-text.component';
     InputTextComponent,
     NgStyle
   ],
-  hostDirectives: [FieldStateDirective],
+  hostDirectives: [{ directive: FieldStateDirective, inputs: ['excludeFromReport'] }],
 })
 export class InputTextRangeComponent implements OnInit {
   protected readonly fieldState = inject(FieldStateDirective, { self: true });
@@ -45,6 +46,16 @@ export class InputTextRangeComponent implements OnInit {
   ngOnInit(): void {
     this.fieldState.checkRequiredValidator(this.startControl, 0);
     this.fieldState.checkRequiredValidator(this.endControl, 1);
+    this.fieldState.registerCondition(
+      () => rangeConditionItems(
+        this.label,
+        this.startLabel,
+        this.endLabel,
+        formatPlainValue(this.startControl.value),
+        formatPlainValue(this.endControl.value),
+      ),
+      () => this.startControl,
+    );
   }
 
   onStartInputChange(event: string) {

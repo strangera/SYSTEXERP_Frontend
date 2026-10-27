@@ -1,6 +1,7 @@
-import { ChangeDetectorRef, DestroyRef, Directive, inject } from '@angular/core';
+import { booleanAttribute, ChangeDetectorRef, DestroyRef, Directive, ElementRef, inject, Input } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { AbstractControl, FormControl, Validators } from '@angular/forms';
+import { QueryConditionContext, QueryConditionItem } from '@shared/query-condition/query-condition-registry';
 import { FormLabelService } from '@shared/service/form-label.service';
 import { ValidationService } from '@shared/service/validation.service';
 /**
@@ -40,6 +41,21 @@ export class FieldStateDirective {
   private readonly validService = inject(ValidationService);
   private readonly cdr = inject(ChangeDetectorRef);
   private readonly destroyRef = inject(DestroyRef);
+  private readonly conditionContext = inject(QueryConditionContext);
+  private readonly hostElement = inject<ElementRef<HTMLElement>>(ElementRef);
+
+  /** 設為 true 的欄位不會被登記到匯出的查詢條件 */
+  @Input({ transform: booleanAttribute }) excludeFromReport = false;
+
+  /** 把欄位登記為匯出時要印的查詢條件（只在查詢頁內生效；元件銷毀時自動撤銷） */
+  registerCondition(items: () => QueryConditionItem[], control: () => AbstractControl | null): void {
+    this.conditionContext.register({
+      element: this.hostElement.nativeElement,
+      control,
+      skip: () => this.excludeFromReport,
+      items,
+    }, this.destroyRef);
+  }
 
   /**
    * 取得欄位目前的錯誤訊息文字，取代個別頁面各自套用 <app-control-messages> 的寫法。

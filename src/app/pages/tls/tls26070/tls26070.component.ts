@@ -112,7 +112,8 @@ export class TLS26070Component extends BasicQueryPageComponent<TLS26070Data> imp
 
   lastQueryBody?: TLS26070QueryRequest;
   myExportContext: ExportContext = {
-    customFileName: '各櫃預售業績總表',
+    reportTitle: '各櫃預售業績報表',
+    customFileName: '各櫃預售業績報表',
     printRemarkText: '查詢業績期間：暫無條件資料'
   };
 
@@ -255,12 +256,13 @@ export class TLS26070Component extends BasicQueryPageComponent<TLS26070Data> imp
           this.data = response.Data.QueryData;
           const allData = response.Data.AllData;
           this.footerData = Array.isArray(allData) && allData.length > 0
-            ? { ...allData[0], talent_id: '' }
+            ? { ...allData[0], talent_id: '', tlt_no: '' }
             : null;
           this.totalRecords = response.TotalCount;
           this.lastQueryBody = payload;
           this.myExportContext = {
-            customFileName: '各櫃預售業績總表',
+            reportTitle: '各櫃預售業績報表',
+            customFileName: '各櫃預售業績報表',
             printRemarkText: `查詢基準日期期間：${periodText1}\n查詢比較日期期間：${periodText2}`
           };
           this.queryStateService.setQueryState(this.ProgNo, frm.getRawValue());
@@ -350,18 +352,15 @@ export class TLS26070Component extends BasicQueryPageComponent<TLS26070Data> imp
   setColumns(tax: boolean) {
     this.columns = [
       { field: 'tlt_building', header: '館別', visible: true, align: 'left' },
-      { field: 'talent_id', header: '專櫃編號', visible: true, align: 'left' },
+      { field: 'tlt_no', header: '專櫃編號', visible: true, align: 'left' },
       { field: 'team_name', header: 'TEAM', visible: true, align: 'left' },
       { field: 'division_name', header: '組別', visible: true, align: 'left' },
       { field: 'tlt_kind', header: '櫃別', visible: true, align: 'left' },
       { field: 'bus_class_name', header: '大分類', visible: false, align: 'left' },
       { field: 'bus_sclass_name', header: '小分類', visible: true, align: 'left' },
       { field: 'tlt_name', header: '專櫃名稱', visible: true, align: 'left' },
-      { field: 'budget_now', header: '目標', visible: true, format: formatAmount, isTotal: true, align: 'right' },
       { field: 'preorder_amt_now', header: '當期預售金額', visible: tax, format: formatAmount, isTotal: true, align: 'right' },
       { field: 'preorder_namt_now', header: '當期預售金額', visible: !tax, format: formatAmount, isTotal: true, align: 'right' },
-      { field: 'Achievement_rate_now', header: '目標達成率', visible: tax, format: (value: number) => value ? `${value.toFixed(2)}%` : '0%', isTotal: true, align: 'right', exportFormat: 'percentage' },
-      { field: 'nAchievement_rate_now', header: '目標達成率', visible: !tax, format: (value: number) => value ? `${value.toFixed(2)}%` : '0%', isTotal: true, align: 'right', exportFormat: 'percentage' },
       { field: 'preorder_custcnt_now', header: '當期交易筆數', visible: true, isTotal: true, format: formatAmount, align: 'right' },
       { field: 'avg_ordervalue_now', header: '當期客單價', visible: tax, format: formatAmount, isTotal: true, align: 'right' },
       { field: 'navg_ordervalue_now', header: '當期客單價', visible: !tax, format: formatAmount, isTotal: true, align: 'right' },
