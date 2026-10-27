@@ -3,6 +3,7 @@ import { ChangeDetectionStrategy, Component, EventEmitter, inject, Input, OnInit
 import { FormControl, ReactiveFormsModule } from '@angular/forms';
 import { EnterToTabDirective } from '@shared/directive/enter-to-tab.directive';
 import { FieldStateDirective } from '@shared/directive/field-state.directive';
+import { formatNumberValue } from '@shared/query-condition/query-condition-format';
 import { InputGroupModule } from 'primeng/inputgroup';
 import { InputGroupAddonModule } from 'primeng/inputgroupaddon';
 import { InputNumberInputEvent, InputNumberModule } from 'primeng/inputnumber';
@@ -25,7 +26,7 @@ import { TooltipModule } from 'primeng/tooltip';
     TooltipModule,
     EnterToTabDirective,
   ],
-  hostDirectives: [FieldStateDirective],
+  hostDirectives: [{ directive: FieldStateDirective, inputs: ['excludeFromReport'] }],
 })
 export class InputNumberComponent implements OnInit {
   protected readonly fieldState = inject(FieldStateDirective, { self: true });
@@ -63,6 +64,18 @@ export class InputNumberComponent implements OnInit {
     if (this.disabled) {
       this.control.disable();
     }
+    this.fieldState.registerCondition(
+      () => [{
+        label: this.label,
+        text: formatNumberValue(this.control.value, {
+          useGrouping: this.useGrouping,
+          minFractionDigits: this.minFractionDigits,
+          maxFractionDigits: this.maxFractionDigits,
+          suffix: this.suffix,
+        }),
+      }],
+      () => this.control,
+    );
   }
   onInputChange(event: InputNumberInputEvent) {
     this.changeEvent.emit(event);

@@ -5,6 +5,7 @@ import { InputGroupModule } from 'primeng/inputgroup';
 import { InputGroupAddonModule } from 'primeng/inputgroupaddon';
 import { InputNumberInputEvent } from 'primeng/inputnumber';
 import { FieldStateDirective } from '@shared/directive/field-state.directive';
+import { formatNumberValue, rangeConditionItems } from '@shared/query-condition/query-condition-format';
 import { InputNumberComponent } from '../input-number/input-number.component';
 
 @Component({
@@ -21,7 +22,7 @@ import { InputNumberComponent } from '../input-number/input-number.component';
     InputGroupModule,
     InputGroupAddonModule,
   ],
-  hostDirectives: [FieldStateDirective],
+  hostDirectives: [{ directive: FieldStateDirective, inputs: ['excludeFromReport'] }],
 })
 export class InputNumberRangeComponent implements OnInit {
   protected readonly fieldState = inject(FieldStateDirective, { self: true });
@@ -54,6 +55,22 @@ export class InputNumberRangeComponent implements OnInit {
   ngOnInit(): void {
     this.fieldState.checkRequiredValidator(this.startControl, 0);
     this.fieldState.checkRequiredValidator(this.endControl, 1);
+    const format = () => ({
+      useGrouping: this.useGrouping,
+      minFractionDigits: this.minFractionDigits,
+      maxFractionDigits: this.maxFractionDigits,
+      suffix: this.suffix,
+    });
+    this.fieldState.registerCondition(
+      () => rangeConditionItems(
+        this.label,
+        this.startLabel,
+        this.endLabel,
+        formatNumberValue(this.startControl.value, format()),
+        formatNumberValue(this.endControl.value, format()),
+      ),
+      () => this.startControl,
+    );
   }
 
   onStartInputChange(event: InputNumberInputEvent) {

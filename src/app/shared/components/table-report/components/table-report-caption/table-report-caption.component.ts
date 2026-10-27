@@ -3,6 +3,7 @@ import { animate, state, style, transition, trigger } from "@angular/animations"
 import { CommonModule } from '@angular/common';
 import { ChangeDetectionStrategy, ChangeDetectorRef, Component, EventEmitter, inject, Input, OnChanges, Output, SimpleChanges, ViewChild } from '@angular/core';
 import { FormsModule } from '@angular/forms';
+import { QueryConditionContext } from '@shared/query-condition/query-condition-registry';
 import { QueryStateService } from '@shared/service/query-state.service';
 import { ButtonModule } from 'primeng/button';
 import { DropdownModule } from 'primeng/dropdown';
@@ -109,6 +110,7 @@ export class TableReportCaptionComponent implements OnChanges {
   @ViewChild('fileUpload') fileUpload!: FileUpload; // 檔案上傳 元件
   private readonly exportService = inject(ReportExportService, { optional: true });
   private readonly queryStateService = inject(QueryStateService);
+  private readonly queryConditionContext = inject(QueryConditionContext);
   private readonly cdr = inject(ChangeDetectorRef);
   private readonly currentPage = inject(CurrentPageService);
   private readonly systemDataService = inject(SystemDataService);
@@ -306,7 +308,7 @@ export class TableReportCaptionComponent implements OnChanges {
       this.exportService.executePdfExport({
         event,
         columns: printColumn || selectedColumns, // 如果有特殊的 PrintColumn 則優先使用
-        context: this.exportContext || {},
+        context: this.resolveExportContext(),
         footerData: footerData,
         expansionColumns: expansionColumns,
       }, (loading) => {
@@ -314,6 +316,14 @@ export class TableReportCaptionComponent implements OnChanges {
         this.cdr.detectChanges();
       });
     }
+  }
+
+  // 作業沒傳 conditionTexts 就自動帶入查詢頁最近一次查詢成功時的條件快照；作業有傳（含空陣列）以作業為準
+  private resolveExportContext(): ExportContext {
+    const context = this.exportContext || {};
+    if (context.conditionTexts !== undefined) return context;
+    const snapshot = this.queryConditionContext.current?.snapshot;
+    return snapshot?.length ? { ...context, conditionTexts: [...snapshot] } : context;
   }
 
   exportExcelDownload(
@@ -327,7 +337,7 @@ export class TableReportCaptionComponent implements OnChanges {
       this.exportService.executeExcelExport({
         event,
         columns: printColumn || selectedColumns,
-        context: this.exportContext || {},
+        context: this.resolveExportContext(),
         footerData: footerData,
         expansionColumns: expansionColumns,
       }, (loading) => {

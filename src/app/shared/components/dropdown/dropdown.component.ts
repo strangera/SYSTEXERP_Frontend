@@ -4,6 +4,8 @@ import { FormControl, FormsModule, ReactiveFormsModule, Validators } from '@angu
 import { Dropdown, DropdownChangeEvent, DropdownModule } from 'primeng/dropdown';
 import { EnterToTabDirective } from '@shared/directive/enter-to-tab.directive';
 import { FieldStateDirective } from '@shared/directive/field-state.directive';
+import { isEmptyValue, optionLabelOf } from '@shared/query-condition/query-condition-format';
+import { QueryConditionItem } from '@shared/query-condition/query-condition-registry';
 @Component({
   selector: 'app-dropdown',
   templateUrl: './dropdown.component.html',
@@ -18,7 +20,7 @@ import { FieldStateDirective } from '@shared/directive/field-state.directive';
     NgClass,
     EnterToTabDirective
   ],
-  hostDirectives: [FieldStateDirective],
+  hostDirectives: [{ directive: FieldStateDirective, inputs: ['excludeFromReport'] }],
 })
 export class DropdownComponent implements OnInit {
   protected readonly fieldState = inject(FieldStateDirective, { self: true });
@@ -88,7 +90,21 @@ export class DropdownComponent implements OnInit {
 
   ngOnInit(): void {
     this.fieldState.initControl(this.control, this.controlName, this.label);
+    this.fieldState.registerCondition(() => this.conditionItems(), () => this._control);
   }
+
+  private conditionItems(): QueryConditionItem[] {
+    const value = this._control.value;
+    if (isEmptyValue(value)) return [];
+    const text = optionLabelOf({
+      options: this._options,
+      optionLabel: this.templateLabel || this.optionLabel,
+      optionValue: this.optionValue,
+      group: this.group,
+    }, value);
+    return text ? [{ label: this.label, text }] : [];
+  }
+
   onDropdownChange(event: DropdownChangeEvent) {
     if (this.readonly) return;
 

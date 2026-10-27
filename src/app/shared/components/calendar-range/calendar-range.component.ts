@@ -5,6 +5,7 @@ import { CalendarModule } from 'primeng/calendar';
 import { OverlayPanel, OverlayPanelModule } from 'primeng/overlaypanel';
 import { SelectButtonChangeEvent, SelectButtonModule } from 'primeng/selectbutton';
 import { FieldStateDirective } from '@shared/directive/field-state.directive';
+import { formatDateValue, rangeConditionItems } from '@shared/query-condition/query-condition-format';
 import { FormLabelService } from '@shared/service/form-label.service';
 import { CalendarComponent } from '../calendar/calendar.component';
 import { TimeRangeOption, timeRangeOptions, timeUnitOptions } from './calendar-range.model';
@@ -15,7 +16,7 @@ import { TimeRangeOption, timeRangeOptions, timeUnitOptions } from './calendar-r
   changeDetection: ChangeDetectionStrategy.OnPush,
   standalone: true,
   imports: [NgIf, NgStyle, CalendarModule, FormsModule, ReactiveFormsModule, CalendarComponent, OverlayPanelModule, SelectButtonModule],
-  hostDirectives: [FieldStateDirective],
+  hostDirectives: [{ directive: FieldStateDirective, inputs: ['excludeFromReport'] }],
 })
 export class CalendarRangeComponent implements OnInit {
   protected readonly fieldState = inject(FieldStateDirective, { self: true });
@@ -101,6 +102,16 @@ export class CalendarRangeComponent implements OnInit {
       this.validateRange();
     });
     this.endControl.valueChanges.subscribe(() => { void 0; });
+    this.fieldState.registerCondition(
+      () => rangeConditionItems(
+        this.label,
+        this.startLabel,
+        this.endLabel,
+        formatDateValue(this.startControl.value, this.calendarOneType),
+        formatDateValue(this.endControl.value, this.calendarOneType),
+      ),
+      () => this.startControl,
+    );
   }
 
   validateRange() {
