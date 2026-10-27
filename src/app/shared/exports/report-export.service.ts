@@ -22,6 +22,7 @@ export interface ExportContext {
   customFileName?: string;
   extraParams?: Record<string, any>;
   printRemarkText?: string;
+  conditionTexts?: string[];
 }
 
 export interface ExportParams {
@@ -78,7 +79,8 @@ export class ReportExportService {
       // 沒有才退回原本的 prog_id/progNo，避免下載檔名一直只顯示看不懂的作業代碼
       file_name: context.customFileName || `${userInfo?.user_No}_${finalReportTitle || funInfo?.prog_id || progNo}_${formattedToday}`,
       data_key_name: finalDataKeyName,
-      print_remark_text: context.printRemarkText || undefined
+      print_remark_text: context.printRemarkText || undefined,
+      condition_texts: context.conditionTexts?.length ? context.conditionTexts : undefined
     };
 
     // 【核心修正】通知組件開始轉圈圈
@@ -130,7 +132,8 @@ export class ReportExportService {
       // 沒有才退回原本的 prog_id/progNo，避免下載檔名一直只顯示看不懂的作業代碼
       file_name: context.customFileName || `${userInfo?.user_No}_${finalReportTitle || funInfo?.prog_id || progNo}_${formattedToday}`,
       data_key_name: finalDataKeyName,
-      print_remark_text: context.printRemarkText || undefined
+      print_remark_text: context.printRemarkText || undefined,
+      condition_texts: context.conditionTexts?.length ? context.conditionTexts : undefined
     };
 
     // 【核心修正】Excel 同步打通 Loading 通訊鏈
@@ -165,7 +168,8 @@ export class ReportExportService {
       visible: col.visible !== false,
       exportFormat: exportFormat,
       groupField: col.groupField,
-      reportType: col.reportType || ''
+      reportType: col.reportType || '',
+      exportBgColor: col.exportBgColor
     };
   }
   private transformOptionsForExport<T extends Record<string, any>>(options: T[], valueKey = 'value', labelKey = 'label') {
