@@ -1,0 +1,132 @@
+{
+  "name": "TLS31010/31020/31050/31080/31090 查詢並匯出的位數回歸流程",
+  "steps": [
+    {
+      "action": "navigate",
+      "url": "http://localhost:4200"
+    },
+    {
+      "action": "login"
+    },
+    {
+      "action": "navigate",
+      "url": "http://localhost:4200/account/tls/tls31010"
+    },
+    {
+      "action": "click",
+      "locator": {
+        "role": "combobox",
+        "name": "請選擇",
+        "nth": 0
+      }
+    },
+    {
+      "action": "click",
+      "locator": {
+        "selector": ".p-datepicker td:not(.p-datepicker-other-month) span:text-is(\"20\")"
+      }
+    },
+    {
+      "action": "click",
+      "locator": {
+        "role": "button",
+        "name": "查詢",
+        "nth": 0
+      }
+    },
+    {
+      "action": "expect",
+      "text": "總筆數: "
+    },
+    {
+      "action": "click",
+      "locator": {
+        "role": "button",
+        "name": "產出即時業績查詢報表",
+        "nth": 0
+      }
+    },
+    {
+      "action": "navigate",
+      "url": "http://localhost:4200/account/tls/tls31020"
+    },
+    {
+      "action": "click",
+      "locator": {
+        "role": "button",
+        "name": "查詢",
+        "nth": 0
+      }
+    },
+    {
+      "action": "expect",
+      "text": "總筆數: 1"
+    },
+    {
+      "action": "click",
+      "locator": {
+        "selector": "button:has-text(\"各樓層之營業報表.PDF\")"
+      }
+    },
+    {
+      "action": "click",
+      "locator": {
+        "selector": "button:has-text(\"各樓層之營業報表.XLSX\")"
+      }
+    },
+    {
+      "action": "navigate",
+      "url": "http://localhost:4200/account/tls/tls31080"
+    },
+    {
+      "action": "click",
+      "locator": {
+        "role": "button",
+        "name": "查詢",
+        "nth": 0
+      }
+    },
+    {
+      "action": "click",
+      "locator": {
+        "selector": "button:has-text(\"各時段之樓層營業報表.PDF\")"
+      }
+    },
+    {
+      "action": "click",
+      "locator": {
+        "selector": "button:has-text(\"各時段之樓層營業報表.XLSX\")"
+      }
+    },
+    {
+      "action": "navigate",
+      "url": "http://localhost:4200/account/tls/tls31050"
+    },
+    {
+      "action": "click",
+      "locator": {
+        "role": "button",
+        "name": "查詢",
+        "nth": 0
+      }
+    },
+    {
+      "action": "navigate",
+      "url": "http://localhost:4200/account/tls/tls31090"
+    },
+    {
+      "action": "click",
+      "locator": {
+        "role": "button",
+        "name": "查詢",
+        "nth": 0
+      }
+    },
+    {
+      "action": "click",
+      "locator": {
+        "selector": "button:has-text(\"各時段之大分類營業報表.XLSX\")"
+      }
+    }
+  ]
+}

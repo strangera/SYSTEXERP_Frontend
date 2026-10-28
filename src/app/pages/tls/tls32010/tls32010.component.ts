@@ -12,7 +12,8 @@ import { DropdownComponent } from '@shared/components/dropdown/dropdown.componen
 import { MultiSelectComponent } from '@shared/components/multi-select/multi-select.component';
 import { RadiobuttonComponent } from '@shared/components/radiobutton/radiobutton.component';
 import { TableReportComponent } from '@shared/components/table-report/table-report.component';
-import { formatAmountWithDecimals, ReportColumn } from '@shared/components/table-report/table-report.model';
+import { ReportColumn } from '@shared/components/table-report/table-report.model';
+import { formatReportInt, formatReportRate, formatReportSpace } from '@pages/tls/TLS30000/common/report-number-format.util';
 import { FileExportService } from '@shared/service/file-export.service';
 import { AccordionModule } from 'primeng/accordion';
 import { ButtonModule } from 'primeng/button';
@@ -79,14 +80,14 @@ export class TLS32010Component extends BasicQueryPageComponent<TLS32010Data> imp
     { field: 'TltNo', header: '櫃位編號', align: 'left', groupField: '單位' },
     { field: 'TltName', header: '櫃位名稱', align: 'left', groupField: '單位' },
     { field: 'LocationNoList', header: '位置編號', align: 'left', groupField: '單位' },
-    { field: 'TltSpace', header: '坪數', align: 'right', format: (value) => formatAmountWithDecimals(value, 2) },
-    { field: 'Budget', header: '營業目標', align: 'right', format: formatAmount },
-    { field: 'SaleAmt', header: '營業實績', align: 'right', format: formatAmount },
+    { field: 'TltSpace', header: '坪數', align: 'right', format: formatReportSpace },
+    { field: 'Budget', header: '營業目標', align: 'right', format: formatReportInt },
+    { field: 'SaleAmt', header: '營業實績', align: 'right', format: formatReportInt },
     { field: 'CustCnt', header: '交易筆數', align: 'right', format: formatAmount },
-    { field: 'AvgTicketAmt', header: '客單價', align: 'right', format: formatAmount },
+    { field: 'AvgTicketAmt', header: '客單價', align: 'right', format: formatReportInt },
     { field: 'MonthlySpaceEfficiency', header: '月坪效', align: 'right', format: formatAmount, visible: false },
     { field: 'MonthlySpaceContrib', header: '月坪貢獻', align: 'right', format: formatAmount, visible: false },
-    { field: 'AchievementRate', header: '達成率', align: 'right', format: (value: number) => value ? `${value.toFixed(1)}%` : '0.0%' },
+    { field: 'AchievementRate', header: '達成率', align: 'right', format: formatReportRate },
     { field: 'TltSpaceRank', header: '坪數', align: 'right', groupField: '排名順位' },
     { field: 'BudgetRank', header: '營業目標', align: 'right', format: formatAmountCN, groupField: '排名順位' },
     { field: 'SaleAmtRank', header: '營業實績', align: 'right', format: formatAmountCN, groupField: '排名順位' },
@@ -95,9 +96,9 @@ export class TLS32010Component extends BasicQueryPageComponent<TLS32010Data> imp
     { field: 'MonthlySpaceEfficiencyRank', header: '月坪效', align: 'right', format: formatAmountCN, groupField: '排名順位', visible: false },
     { field: 'AchievementRateRank', header: '達成率', align: 'right', format: formatAmountCN, groupField: '排名順位' },
     // { field: 'PreOrderAmt', header: '預售業績', align: 'right', format: formatAmountCN },
-    { field: 'PreOrderAmt', header: '預售業績', visible: this.isPreSale, format: formatAmount, align: 'right', isTotal: true },
+    { field: 'PreOrderAmt', header: '預售業績', visible: this.isPreSale, format: formatReportInt, align: 'right', isTotal: true },
     { field: 'ConsumerNum', header: '消費人數', visible: this.isConsumerNum, format: formatAmount, align: 'right', isTotal: true },
-    { field: 'ConsumerOrder', header: '消費客單', visible: this.isConsumerNum, format: formatAmount, align: 'right', isTotal: true },
+    { field: 'ConsumerOrder', header: '消費客單', visible: this.isConsumerNum, format: formatReportInt, align: 'right', isTotal: true },
   ]);
   columnGroup = [
     { field: '單位', header: '單位' },

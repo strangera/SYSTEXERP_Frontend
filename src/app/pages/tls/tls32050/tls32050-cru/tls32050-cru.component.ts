@@ -2,14 +2,15 @@ import { ApiResponse } from '@shared/utils/rxjs-operators/validate-api-response'
 import { Component, EventEmitter, inject, Input, OnChanges, Output, SimpleChanges } from '@angular/core';
 import { TableReportComponent } from '@shared/components/table-report/table-report.component';
 import { formatAmountWithDecimals } from '@shared/components/table-report/table-report.model';
-import { formatAmount, formatPercentage } from '@others/component/table/table.model';
+import { formatAmount } from '@others/component/table/table.model';
 import { ButtonModule } from 'primeng/button';
 import { DialogModule } from 'primeng/dialog';
 import { finalize } from 'rxjs';
 import { TLS32050Request, TLS32050Response } from 'src/app/service/api/tls/tls32050.service';
 import { TLS32060Request, TLS32060Response, TLS32060Service } from 'src/app/service/api/tls/tls32060.service';
 import { NotificationService } from '../../../../shared/components/notification-message/notification.service';
-import { ReportColumn } from '../../tls2f010-cru/tls2f010-table-report.model';
+import { ReportColumn } from '@shared/components/table-report/table-report.model';
+import { formatReportInt, formatReportRatio, formatReportSpace } from '@pages/tls/TLS30000/common/report-number-format.util';
 
 // 比照 TLS32060(各櫃業績報表) 下鑽：點擊 TEAM 列時改查各櫃層級明細，
 // 直接沿用 TLS32060Service.queryTLS32060 + 其既有 ReportColumn 定義，不再呼叫 queryTLS32050Detail。
@@ -52,29 +53,29 @@ export class Tls32050CRUComponent implements OnChanges {
     { field: 'TltKindName', header: '櫃別名稱', visible: true, align: 'left' },
     { field: 'LocationNo', header: '位置編號', visible: true, align: 'left' },
 
-    { field: 'Base_Target', header: '本期銷售目標', visible: true, format: formatAmount, align: 'right' },
-    { field: 'Base_SaleAmt', header: '本期銷售金額', visible: true, format: formatAmount, align: 'right' },
-    { field: 'Base_AchieveRate', header: '本期達成率', visible: true, format: (value) => formatPercentage(value, 2), align: 'right' },
+    { field: 'Base_Target', header: '本期銷售目標', visible: true, format: formatReportInt, reportType: 'integer', align: 'right' },
+    { field: 'Base_SaleAmt', header: '本期銷售金額', visible: true, format: formatReportInt, reportType: 'integer', align: 'right' },
+    { field: 'Base_AchieveRate', header: '本期達成率', visible: true, format: formatReportRatio, reportType: 'ratio1', align: 'right' },
     { field: 'Base_TxnCnt', header: '本期交易筆數', visible: true, format: formatAmount, align: 'right' },
     { field: 'Base_CustCnt', header: '本期來客數', visible: true, format: formatAmount, align: 'right' },
-    { field: 'Base_AvgTicket', header: '本期客單價', visible: true, format: formatAmount, align: 'right' },
+    { field: 'Base_AvgTicket', header: '本期客單價', visible: true, format: formatReportInt, reportType: 'integer', align: 'right' },
     { field: 'Base_MonthSpaceEff', header: '本期月坪效', visible: false, format: (value) => formatAmountWithDecimals(value, 0), align: 'right' },
     { field: 'Base_MonthSpaceContrib', header: '本期月坪貢獻', visible: false, format: (value) => formatAmountWithDecimals(value, 0), align: 'right' },
 
-    { field: 'Comp_SaleAmt', header: '上期銷售金額', visible: true, format: formatAmount, align: 'right' },
+    { field: 'Comp_SaleAmt', header: '上期銷售金額', visible: true, format: formatReportInt, reportType: 'integer', align: 'right' },
     { field: 'Comp_TxnCnt', header: '上期交易筆數', visible: true, format: formatAmount, align: 'right' },
-    { field: 'Comp_AvgTicket', header: '上期客單價', visible: true, format: formatAmount, align: 'right' },
+    { field: 'Comp_AvgTicket', header: '上期客單價', visible: true, format: formatReportInt, reportType: 'integer', align: 'right' },
     { field: 'Comp_MonthSpaceEff', header: '上期月坪效', visible: false, format: (value) => formatAmountWithDecimals(value, 0), align: 'right' },
     { field: 'Comp_MonthSpaceContrib', header: '上期月坪貢獻', visible: false, format: (value) => formatAmountWithDecimals(value, 0), align: 'right' },
 
-    { field: 'Growth_SaleAmtPct', header: '成長比', visible: true, format: (value) => formatPercentage(value, 2), align: 'right' },
-    { field: 'Diff_SaleAmt', header: '銷售金額差異', visible: true, format: formatAmount, align: 'right' },
+    { field: 'Growth_SaleAmtPct', header: '成長比', visible: true, format: formatReportRatio, reportType: 'ratio1', align: 'right' },
+    { field: 'Diff_SaleAmt', header: '銷售金額差異', visible: true, format: formatReportInt, reportType: 'integer', align: 'right' },
     { field: 'Diff_TxnCnt', header: '交易筆數差異', visible: true, format: formatAmount, align: 'right' },
-    { field: 'Diff_AvgTicket', header: '客單價差異', visible: true, format: formatAmount, align: 'right' },
+    { field: 'Diff_AvgTicket', header: '客單價差異', visible: true, format: formatReportInt, reportType: 'integer', align: 'right' },
     { field: 'Diff_MonthSpaceEff', header: '月坪效差異', visible: false, format: (value) => formatAmountWithDecimals(value, 0), align: 'right' },
     { field: 'Diff_MonthSpaceContrib', header: '月坪貢獻差異', visible: false, format: (value) => formatAmountWithDecimals(value, 0), align: 'right' },
 
-    { field: 'Space', header: '營業坪數', visible: true, format: (value) => formatAmountWithDecimals(value, 2), align: 'right' },
+    { field: 'Space', header: '營業坪數', visible: true, format: formatReportSpace, exportFormat: 'decimal2', align: 'right' },
   ];
 
   ngOnChanges(changes: SimpleChanges): void {

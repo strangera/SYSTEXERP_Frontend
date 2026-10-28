@@ -3,6 +3,7 @@ import { Component, DestroyRef, inject, OnInit } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormGroup, FormsModule, ReactiveFormsModule, Validators } from '@angular/forms';
 import { TranslateModule } from '@ngx-translate/core';
+import { formatReportInt, formatReportRatio } from '@pages/tls/TLS30000/common/report-number-format.util';
 import { TLS26050Service } from '@service/api/tls/tls26050.service';
 import { TLS32070Request, TLS32070Response, TLS32070Service } from '@service/api/tls/tls32070.service';
 import { getSYS1000Options$ } from '@service/system/sys1000.service';
@@ -16,7 +17,7 @@ import { InputTextComponent } from '@shared/components/input-text/input-text.com
 import { MultiSelectComponent } from '@shared/components/multi-select/multi-select.component';
 import { RadiobuttonComponent } from '@shared/components/radiobutton/radiobutton.component';
 import { TableReportComponent } from '@shared/components/table-report/table-report.component';
-import { formatAmountWithDecimals, formatPercentage, ReportColumn } from '@shared/components/table-report/table-report.model';
+import { formatAmountWithDecimals, ReportColumn } from '@shared/components/table-report/table-report.model';
 import { AccordionModule } from 'primeng/accordion';
 import { ButtonModule } from 'primeng/button';
 import { CheckboxModule } from 'primeng/checkbox';
@@ -27,8 +28,7 @@ const today = new Date();
 const yesterday = new Date(today);
 yesterday.setDate(yesterday.getDate() - 1);
 
-// TLS32070 專用：金額類欄位（銷售金額/交易筆數/客單價/預售金額/消費人數/消費客單/差異）四捨五入至整數後再套千分位，
-// 與後端 PDF/Excel 匯出的 "#,##0" 格式（ToString 預設四捨五入away-from-zero）對齊，不修改共用的 formatAmount。
+// 交易筆數／消費人數（通則未列）維持四捨五入至整數；銷售金額／客單價／預售金額／消費客單改用共用 formatReportInt。
 const formatAmountRounded = (val: number | string): string => {
   const num = Number(val);
   if (isNaN(num)) return '0';
@@ -217,36 +217,36 @@ export class TLS32070Component extends BasicQueryPageComponent<TLS32070Response>
     // 跟畫面上 format callback 是兩條獨立路徑，兩邊都要設才能讓畫面跟匯出檔顯示一致。
     { field: 'Base_LocationNo', header: '位置編號', align: 'left', groupField: '比較期' },
     { field: 'Base_Space', header: '坪數', align: 'right', format: this.blankInGrandTotal((v) => formatAmountWithDecimals(v, 2)), exportFormat: 'decimal2', groupField: '比較期' },
-    { field: 'Base_SaleAmt', header: '銷售金額', align: 'right', format: formatAmountRounded, reportType: 'integer', groupField: '比較期' },
+    { field: 'Base_SaleAmt', header: '銷售金額', align: 'right', format: formatReportInt, reportType: 'integer', groupField: '比較期' },
     { field: 'Base_TxnCnt', header: '交易筆數', align: 'right', format: formatAmountRounded, reportType: 'integer', groupField: '比較期' },
-    { field: 'Base_AvgTicket', header: '客單價', align: 'right', format: formatAmountRounded, reportType: 'integer', groupField: '比較期' },
-    { field: 'Base_PreOrderAmt', header: '預售金額', align: 'right', format: formatAmountRounded, reportType: 'integer', groupField: '比較期', visible: this.isPreSale },
+    { field: 'Base_AvgTicket', header: '客單價', align: 'right', format: formatReportInt, reportType: 'integer', groupField: '比較期' },
+    { field: 'Base_PreOrderAmt', header: '預售金額', align: 'right', format: formatReportInt, reportType: 'integer', groupField: '比較期', visible: this.isPreSale },
     { field: 'Base_ConsumerNum', header: '消費人數', align: 'right', format: formatAmountRounded, reportType: 'integer', groupField: '比較期', visible: this.isConsumerNum },
-    { field: 'Base_ConsumerOrder', header: '消費客單', align: 'right', format: formatAmountRounded, reportType: 'integer', groupField: '比較期', visible: this.isConsumerNum },
+    { field: 'Base_ConsumerOrder', header: '消費客單', align: 'right', format: formatReportInt, reportType: 'integer', groupField: '比較期', visible: this.isConsumerNum },
 
     // 基準期 (藍、右；對應右邊日期)
     { field: 'Comp_LocationNo', header: '位置編號', align: 'left', groupField: '基準期' },
     { field: 'Comp_Space', header: '坪數', align: 'right', format: this.blankInGrandTotal((v) => formatAmountWithDecimals(v, 2)), exportFormat: 'decimal2', groupField: '基準期' },
-    { field: 'Comp_SaleAmt', header: '銷售金額', align: 'right', format: formatAmountRounded, reportType: 'integer', groupField: '基準期' },
+    { field: 'Comp_SaleAmt', header: '銷售金額', align: 'right', format: formatReportInt, reportType: 'integer', groupField: '基準期' },
     { field: 'Comp_TxnCnt', header: '交易筆數', align: 'right', format: formatAmountRounded, reportType: 'integer', groupField: '基準期' },
-    { field: 'Comp_AvgTicket', header: '客單價', align: 'right', format: formatAmountRounded, reportType: 'integer', groupField: '基準期' },
-    { field: 'Comp_PreOrderAmt', header: '預售金額', align: 'right', format: formatAmountRounded, reportType: 'integer', groupField: '基準期', visible: this.isPreSale },
+    { field: 'Comp_AvgTicket', header: '客單價', align: 'right', format: formatReportInt, reportType: 'integer', groupField: '基準期' },
+    { field: 'Comp_PreOrderAmt', header: '預售金額', align: 'right', format: formatReportInt, reportType: 'integer', groupField: '基準期', visible: this.isPreSale },
     { field: 'Comp_ConsumerNum', header: '消費人數', align: 'right', format: formatAmountRounded, reportType: 'integer', groupField: '基準期', visible: this.isConsumerNum },
-    { field: 'Comp_ConsumerOrder', header: '消費客單', align: 'right', format: formatAmountRounded, reportType: 'integer', groupField: '基準期', visible: this.isConsumerNum },
+    { field: 'Comp_ConsumerOrder', header: '消費客單', align: 'right', format: formatReportInt, reportType: 'integer', groupField: '基準期', visible: this.isConsumerNum },
 
-    // 成長率 Group（原始值是比例小數，用 reportType: 'percentage' 換算成 ×100 兩位小數 + %，
+    // 成長率 Group（原始值是比例小數，通則：×100 後 1 位小數 + %，reportType 'ratio1'）；
     // 跟 tls2g030 的「平均抽成率」欄位是同一套既有機制，只是後端先前沒有真的實作，這次一併補上）
-    { field: 'Growth_SaleAmtPct', header: '銷售金額', align: 'right', format: (v) => formatPercentage(v), reportType: 'percentage', groupField: '成長率' },
-    { field: 'Growth_TxnCntPct', header: '交易筆數', align: 'right', format: (v) => formatPercentage(v), reportType: 'percentage', groupField: '成長率' },
-    { field: 'Growth_AvgTicketPct', header: '客單價', align: 'right', format: (v) => formatPercentage(v), reportType: 'percentage', groupField: '成長率' },
+    { field: 'Growth_SaleAmtPct', header: '銷售金額', align: 'right', format: formatReportRatio, reportType: 'ratio1', groupField: '成長率' },
+    { field: 'Growth_TxnCntPct', header: '交易筆數', align: 'right', format: formatReportRatio, reportType: 'ratio1', groupField: '成長率' },
+    { field: 'Growth_AvgTicketPct', header: '客單價', align: 'right', format: formatReportRatio, reportType: 'ratio1', groupField: '成長率' },
 
     // 差異 Group
-    { field: 'Diff_SaleAmt', header: '銷售金額', align: 'right', format: formatAmountRounded, reportType: 'integer', groupField: '差異' },
+    { field: 'Diff_SaleAmt', header: '銷售金額', align: 'right', format: formatReportInt, reportType: 'integer', groupField: '差異' },
     { field: 'Diff_TxnCnt', header: '交易筆數', align: 'right', format: formatAmountRounded, reportType: 'integer', groupField: '差異' },
-    { field: 'Diff_AvgTicket', header: '客單價', align: 'right', format: formatAmountRounded, reportType: 'integer', groupField: '差異' },
-    { field: 'Diff_PreOrderAmt', header: '預售金額', align: 'right', format: formatAmountRounded, reportType: 'integer', groupField: '差異', visible: this.isPreSale },
+    { field: 'Diff_AvgTicket', header: '客單價', align: 'right', format: formatReportInt, reportType: 'integer', groupField: '差異' },
+    { field: 'Diff_PreOrderAmt', header: '預售金額', align: 'right', format: formatReportInt, reportType: 'integer', groupField: '差異', visible: this.isPreSale },
     { field: 'Diff_ConsumerNum', header: '消費人數', align: 'right', format: formatAmountRounded, reportType: 'integer', groupField: '差異', visible: this.isConsumerNum },
-    { field: 'Diff_ConsumerOrder', header: '消費客單', align: 'right', format: formatAmountRounded, reportType: 'integer', groupField: '差異', visible: this.isConsumerNum },
+    { field: 'Diff_ConsumerOrder', header: '消費客單', align: 'right', format: formatReportInt, reportType: 'integer', groupField: '差異', visible: this.isConsumerNum },
   ];
 
   // 跨欄 Group 表頭

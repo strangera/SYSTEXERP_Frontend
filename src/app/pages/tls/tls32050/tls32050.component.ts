@@ -3,7 +3,7 @@ import { Component, inject, OnInit, PLATFORM_ID } from '@angular/core';
 import { FormGroup, FormsModule, ReactiveFormsModule, Validators } from '@angular/forms';
 import { untilDestroyed } from '@ngneat/until-destroy';
 import { TranslateModule } from '@ngx-translate/core';
-import { formatAmount, formatPercentage } from '@others/component/table/table.model';
+import { formatAmount } from '@others/component/table/table.model';
 import { TLS26050Service } from '@service/api/tls/tls26050.service';
 import { TLS32050Request, TLS32050Response, TLS32050Service } from '@service/api/tls/tls32050.service';
 import { DropDownListService, IDropdownItem, ITLTBUSSCLASSInfo } from '@service/utility/dropDownList.service';
@@ -25,6 +25,7 @@ import { ButtonComponent } from '../../../shared/components/button/button.compon
 import { CalendarComponent } from '../../../shared/components/calendar/calendar.component';
 import { MenubarComponent } from '../../../shared/components/menubar/menubar.component';
 import { Tls32050CRUComponent } from './tls32050-cru/tls32050-cru.component';
+import { formatReportInt, formatReportRate, formatReportRatio, formatReportSpace } from '@pages/tls/TLS30000/common/report-number-format.util';
 
 @Component({
   selector: 'app-tls32050',
@@ -164,43 +165,43 @@ export class TLS32050Component extends BasicQueryPageComponent<TLS32050Response>
     { field: 'BusClassName', header: '中分類名稱', visible: true, align: 'left' },
 
     // ================= 本期 Group =================
-    { field: 'Base_Target', header: '本期銷售目標', visible: true, format: formatAmount, align: 'right', width: '100px', groupField: '本期' },
-    { field: 'Base_SaleAmt', header: '本期銷售金額', visible: true, format: formatAmount, align: 'right', width: '100px', groupField: '本期' },
-    { field: 'Base_AchieveRate', header: '本期達成率', visible: true, format: (value) => formatPercentage(value, 2), align: 'right', groupField: '本期' },
+    { field: 'Base_Target', header: '本期銷售目標', visible: true, format: formatReportInt, reportType: 'integer', align: 'right', width: '100px', groupField: '本期' },
+    { field: 'Base_SaleAmt', header: '本期銷售金額', visible: true, format: formatReportInt, reportType: 'integer', align: 'right', width: '100px', groupField: '本期' },
+    { field: 'Base_AchieveRate', header: '本期達成率', visible: true, format: formatReportRate, exportFormat: 'percentage1', align: 'right', groupField: '本期' },
     { field: 'Base_TxnCnt', header: '本期交易筆數', visible: true, format: formatAmount, align: 'right', groupField: '本期' },
-    { field: 'Base_AvgTicket', header: '本期客單價', visible: true, format: formatAmount, align: 'right', groupField: '本期' },
-    { field: 'Base_PrePerformance', header: '本期預售實績', visible: this.isPreSale, format: formatAmount, align: 'right', groupField: '本期' },
+    { field: 'Base_AvgTicket', header: '本期客單價', visible: true, format: formatReportInt, reportType: 'integer', align: 'right', groupField: '本期' },
+    { field: 'Base_PrePerformance', header: '本期預售實績', visible: this.isPreSale, format: formatReportInt, reportType: 'integer', align: 'right', groupField: '本期' },
     { field: 'Base_ConsumerNum', header: '本期消費人數', visible: this.isConsumerNum, format: formatAmount, align: 'right', groupField: '本期' },
-    { field: 'Base_ConsumerOrder', header: '本期消費客單', visible: this.isConsumerNum, format: formatAmount, align: 'right', groupField: '本期' },
+    { field: 'Base_ConsumerOrder', header: '本期消費客單', visible: this.isConsumerNum, format: formatReportInt, reportType: 'integer', align: 'right', groupField: '本期' },
     { field: 'Base_MonthSpaceEff', header: '月坪效', visible: false, format: (value) => formatAmountWithDecimals(value, 0), align: 'right', groupField: '本期' },
     { field: 'Base_MonthSpaceContrib', header: '月坪貢獻', visible: false, format: (value) => formatAmountWithDecimals(value, 0), align: 'right', groupField: '本期' },
 
     // ================= 上期 Group =================
-    { field: 'Comp_SaleAmt', header: '上期銷售金額', visible: true, format: formatAmount, align: 'right', width: '100px', groupField: '上期' },
+    { field: 'Comp_SaleAmt', header: '上期銷售金額', visible: true, format: formatReportInt, reportType: 'integer', align: 'right', width: '100px', groupField: '上期' },
     { field: 'Comp_TxnCnt', header: '上期交易筆數', visible: true, format: formatAmount, align: 'right', groupField: '上期' },
-    { field: 'Comp_AvgTicket', header: '上期客單價', visible: true, format: formatAmount, align: 'right', groupField: '上期' },
-    { field: 'Comp_PrePerformance', header: '上期預售實績', visible: this.isPreSale, format: formatAmount, align: 'right', groupField: '上期' },
+    { field: 'Comp_AvgTicket', header: '上期客單價', visible: true, format: formatReportInt, reportType: 'integer', align: 'right', groupField: '上期' },
+    { field: 'Comp_PrePerformance', header: '上期預售實績', visible: this.isPreSale, format: formatReportInt, reportType: 'integer', align: 'right', groupField: '上期' },
     { field: 'Comp_ConsumerNum', header: '上期消費人數', visible: this.isConsumerNum, format: formatAmount, align: 'right', groupField: '上期' },
-    { field: 'Comp_ConsumerOrder', header: '上期消費客單', visible: this.isConsumerNum, format: formatAmount, align: 'right', groupField: '上期' },
+    { field: 'Comp_ConsumerOrder', header: '上期消費客單', visible: this.isConsumerNum, format: formatReportInt, reportType: 'integer', align: 'right', groupField: '上期' },
     { field: 'Comp_MonthSpaceEff', header: '月坪效', visible: false, format: (value) => formatAmountWithDecimals(value, 0), align: 'right', groupField: '上期' },
     { field: 'Comp_MonthSpaceContrib', header: '月坪貢獻', visible: false, format: (value) => formatAmountWithDecimals(value, 0), align: 'right', groupField: '上期' },
 
     // ================= 差異 Group =================
-    { field: 'Growth_SaleAmtPct', header: '成長比', visible: true, format: (value) => formatPercentage(value, 2), align: 'right', groupField: '差異' },
-    { field: 'Diff_SaleAmt', header: '銷售金額差異', visible: true, format: formatAmount, align: 'right', width: '100px', groupField: '差異' },
+    { field: 'Growth_SaleAmtPct', header: '成長比', visible: true, format: formatReportRate, exportFormat: 'percentage1', align: 'right', groupField: '差異' },
+    { field: 'Diff_SaleAmt', header: '銷售金額差異', visible: true, format: formatReportInt, reportType: 'integer', align: 'right', width: '100px', groupField: '差異' },
     { field: 'Diff_TxnCnt', header: '交易筆數差異', visible: true, format: formatAmount, align: 'right', groupField: '差異' },
-    { field: 'Diff_AvgTicket', header: '客單價差異', visible: true, format: formatAmount, align: 'right', groupField: '差異' },
-    { field: 'Diff_PrePerformance', header: '預售實績差異', visible: this.isPreSale, format: formatAmount, align: 'right', groupField: '差異' },
+    { field: 'Diff_AvgTicket', header: '客單價差異', visible: true, format: formatReportInt, reportType: 'integer', align: 'right', groupField: '差異' },
+    { field: 'Diff_PrePerformance', header: '預售實績差異', visible: this.isPreSale, format: formatReportInt, reportType: 'integer', align: 'right', groupField: '差異' },
     { field: 'Diff_ConsumerNum', header: '消費人數差異', visible: this.isConsumerNum, format: formatAmount, align: 'right', groupField: '差異' },
-    { field: 'Diff_ConsumerOrder', header: '消費客單差異', visible: this.isConsumerNum, format: formatAmount, align: 'right', groupField: '差異' },
+    { field: 'Diff_ConsumerOrder', header: '消費客單差異', visible: this.isConsumerNum, format: formatReportInt, reportType: 'integer', align: 'right', groupField: '差異' },
     { field: 'Diff_MonthSpaceEff', header: '月坪效差異', visible: false, format: (value) => formatAmountWithDecimals(value, 0), align: 'right', groupField: '差異' },
     { field: 'Diff_MonthSpaceContrib', header: '月坪貢獻差異', visible: false, format: (value) => formatAmountWithDecimals(value, 0), align: 'right', groupField: '差異' },
 
     // ================= 坪效 Group =================
-    { field: 'Space', header: '營業坪數', visible: true, format: (value) => formatAmountWithDecimals(value, 2), align: 'right', width: '100px', groupField: '坪效' },
+    { field: 'Space', header: '營業坪數', visible: true, format: formatReportSpace, exportFormat: 'decimal2', align: 'right', width: '100px', groupField: '坪效' },
 
     // 保留原預售金額獨立欄位 (依需求保留)
-    { field: 'AVN_PreOrderAmt', header: '預售金額', visible: true, format: formatAmount, align: 'right' },
+    { field: 'AVN_PreOrderAmt', header: '預售金額', visible: true, format: formatReportInt, reportType: 'integer', align: 'right' },
   ];
 
   columnGroup: ColumnGroup[] = [

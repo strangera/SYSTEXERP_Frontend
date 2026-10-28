@@ -17,7 +17,8 @@ import { MenubarComponent } from '@shared/components/menubar/menubar.component';
 import { MultiSelectComponent } from '@shared/components/multi-select/multi-select.component';
 import { RadiobuttonComponent } from '@shared/components/radiobutton/radiobutton.component';
 import { TableReportComponent } from '@shared/components/table-report/table-report.component';
-import { formatAmount, formatAmountWithDecimals, ReportColumn } from '@shared/components/table-report/table-report.model';
+import { ReportColumn } from '@shared/components/table-report/table-report.model';
+import { formatReportInt, formatReportRatio, formatReportSpace } from '@pages/tls/TLS30000/common/report-number-format.util';
 import { FileExportService } from '@shared/service/file-export.service';
 import { AccordionModule } from 'primeng/accordion';
 import { ButtonModule } from 'primeng/button';
@@ -200,44 +201,44 @@ export class TLS32020Component extends BasicQueryPageComponent<TLS32020Data> imp
     { field: 'BuildingName', header: '館別', align: 'left', visible: this.isShowBuilding },
 
     // ======================= 比較期 (Compare) 欄位 =======================
-    { field: 'CompareTarget', header: '營業目標', align: 'right', format: formatAmount, isSubTotal: true, groupField: 'compareRevenue', topGroupField: 'compare' },
-    { field: 'CompareSale', header: '營業實績', align: 'right', format: formatAmount, isSubTotal: true, groupField: 'compareRevenue', topGroupField: 'compare' },
-    { field: 'CompareAchieveRate', header: '達成率', align: 'right', format: (value: number) => `${((value ?? 0) * 100).toFixed(1)}%`, isSubTotal: true, groupField: 'compareRevenue', topGroupField: 'compare' },
+    { field: 'CompareTarget', header: '營業目標', align: 'right', format: formatReportInt, isSubTotal: true, groupField: 'compareRevenue', topGroupField: 'compare' },
+    { field: 'CompareSale', header: '營業實績', align: 'right', format: formatReportInt, isSubTotal: true, groupField: 'compareRevenue', topGroupField: 'compare' },
+    { field: 'CompareAchieveRate', header: '達成率', align: 'right', format: formatReportRatio, isSubTotal: true, groupField: 'compareRevenue', topGroupField: 'compare' },
     { field: 'CompareTxnCnt', header: '交易筆數', align: 'right', format: formatInt, isSubTotal: true, groupField: 'compareATV', topGroupField: 'compare' },
-    { field: 'CompareTicket', header: '客單價', align: 'right', format: formatInt, isSubTotal: true, groupField: 'compareATV', topGroupField: 'compare' },
-    { field: 'CompareTltSpace', header: '坪數', align: 'right', format: this.blankInGrandTotal((value: number) => formatAmountWithDecimals(value, 2)), isSubTotal: true, groupField: 'compareSalesPerArea', topGroupField: 'compare' },
+    { field: 'CompareTicket', header: '客單價', align: 'right', format: formatReportInt, isSubTotal: true, groupField: 'compareATV', topGroupField: 'compare' },
+    { field: 'CompareTltSpace', header: '坪數', align: 'right', format: this.blankInGrandTotal(formatReportSpace), isSubTotal: true, groupField: 'compareSalesPerArea', topGroupField: 'compare' },
     { field: 'ComparePyeff', header: '月坪效', align: 'right', format: this.blankWhenWeekly(formatInt), isSubTotal: true, groupField: 'compareSalesPerArea', topGroupField: 'compare' },
     { field: 'ComparePyContrib', header: '月坪貢獻', align: 'right', format: this.blankWhenWeekly(formatInt), isSubTotal: true, groupField: 'compareSalesPerArea', topGroupField: 'compare' },
-    { field: 'Comp_PrePerformance', header: '預售實績', visible: this.isPreSale, align: 'right', format: formatAmount, isSubTotal: true, groupField: 'comparePreSaleConsumer', topGroupField: 'compare' },
+    { field: 'Comp_PrePerformance', header: '預售實績', visible: this.isPreSale, align: 'right', format: formatReportInt, isSubTotal: true, groupField: 'comparePreSaleConsumer', topGroupField: 'compare' },
     { field: 'Comp_ConsumerNum', header: '消費人數', visible: this.isConsumerNum, align: 'right', format: formatInt, isSubTotal: true, groupField: 'comparePreSaleConsumer', topGroupField: 'compare' },
-    { field: 'Comp_ConsumerOrder', header: '消費客單', visible: this.isConsumerNum, align: 'right', format: formatInt, isSubTotal: true, groupField: 'comparePreSaleConsumer', topGroupField: 'compare' },
-    { field: 'CompareMonthTarget', header: '月營業目標', align: 'right', format: formatAmount, isSubTotal: true, groupField: 'compareMonth', topGroupField: 'compare' },
-    { field: 'CompareMonthSale', header: '營業實績', align: 'right', format: formatAmount, isSubTotal: true, groupField: 'compareMonth', topGroupField: 'compare' },
-    { field: 'CompareMonthAchieveRate', header: '完成率', align: 'right', format: (value: number) => `${((value ?? 0) * 100).toFixed(1)}%`, isSubTotal: true, groupField: 'compareMonth', topGroupField: 'compare' },
+    { field: 'Comp_ConsumerOrder', header: '消費客單', visible: this.isConsumerNum, align: 'right', format: formatReportInt, isSubTotal: true, groupField: 'comparePreSaleConsumer', topGroupField: 'compare' },
+    { field: 'CompareMonthTarget', header: '月營業目標', align: 'right', format: formatReportInt, isSubTotal: true, groupField: 'compareMonth', topGroupField: 'compare' },
+    { field: 'CompareMonthSale', header: '營業實績', align: 'right', format: formatReportInt, isSubTotal: true, groupField: 'compareMonth', topGroupField: 'compare' },
+    { field: 'CompareMonthAchieveRate', header: '完成率', align: 'right', format: formatReportRatio, isSubTotal: true, groupField: 'compareMonth', topGroupField: 'compare' },
     // ======================= 基準期 (Base) 欄位 =======================
-    { field: 'BaseTarget', header: '營業目標', align: 'right', format: formatAmount, isSubTotal: true, groupField: 'revenue', topGroupField: 'base' },
-    { field: 'BaseSale', header: '營業實績', align: 'right', format: formatAmount, isSubTotal: true, groupField: 'revenue', topGroupField: 'base' },
-    { field: 'BaseAchieveRate', header: '達成率', align: 'right', format: (value: number) => `${((value ?? 0) * 100).toFixed(1)}%`, isSubTotal: true, groupField: 'revenue', topGroupField: 'base' },
+    { field: 'BaseTarget', header: '營業目標', align: 'right', format: formatReportInt, isSubTotal: true, groupField: 'revenue', topGroupField: 'base' },
+    { field: 'BaseSale', header: '營業實績', align: 'right', format: formatReportInt, isSubTotal: true, groupField: 'revenue', topGroupField: 'base' },
+    { field: 'BaseAchieveRate', header: '達成率', align: 'right', format: formatReportRatio, isSubTotal: true, groupField: 'revenue', topGroupField: 'base' },
     { field: 'BaseTxnCnt', header: '交易筆數', align: 'right', format: formatInt, isSubTotal: true, groupField: 'atv', topGroupField: 'base' },
-    { field: 'BaseTicket', header: '客單價', align: 'right', format: formatInt, isSubTotal: true, groupField: 'atv', topGroupField: 'base' },
-    { field: 'BaseTltSpace', header: '坪數', align: 'right', format: this.blankInGrandTotal((value: number) => formatAmountWithDecimals(value, 2)), isSubTotal: true, groupField: 'salesPerArea', topGroupField: 'base' },
+    { field: 'BaseTicket', header: '客單價', align: 'right', format: formatReportInt, isSubTotal: true, groupField: 'atv', topGroupField: 'base' },
+    { field: 'BaseTltSpace', header: '坪數', align: 'right', format: this.blankInGrandTotal(formatReportSpace), isSubTotal: true, groupField: 'salesPerArea', topGroupField: 'base' },
     { field: 'BasePyeff', header: '月坪效', align: 'right', format: this.blankWhenWeekly(formatInt), isSubTotal: true, groupField: 'salesPerArea', topGroupField: 'base' },
     { field: 'BasePyContrib', header: '月坪貢獻', align: 'right', format: this.blankWhenWeekly(formatInt), isSubTotal: true, groupField: 'salesPerArea', topGroupField: 'base' },
-    { field: 'Base_PrePerformance', header: '預售實績', visible: this.isPreSale, align: 'right', format: formatAmount, isSubTotal: true, groupField: 'preSaleConsumer', topGroupField: 'base' },
+    { field: 'Base_PrePerformance', header: '預售實績', visible: this.isPreSale, align: 'right', format: formatReportInt, isSubTotal: true, groupField: 'preSaleConsumer', topGroupField: 'base' },
     { field: 'Base_ConsumerNum', header: '消費人數', visible: this.isConsumerNum, align: 'right', format: formatInt, isSubTotal: true, groupField: 'preSaleConsumer', topGroupField: 'base' },
-    { field: 'Base_ConsumerOrder', header: '消費客單', visible: this.isConsumerNum, align: 'right', format: formatInt, isSubTotal: true, groupField: 'preSaleConsumer', topGroupField: 'base' },
+    { field: 'Base_ConsumerOrder', header: '消費客單', visible: this.isConsumerNum, align: 'right', format: formatReportInt, isSubTotal: true, groupField: 'preSaleConsumer', topGroupField: 'base' },
 
     // ======================= 差異 (Difference) 欄位 =======================
-    { field: 'DiffAmt', header: '業績差異', align: 'right', format: formatAmount, isSubTotal: true, groupField: 'diffRevenue', topGroupField: 'diff' },
-    { field: 'GrowthRate', header: '成長率', align: 'right', format: (value: number) => `${((value ?? 0) * 100).toFixed(1)}%`, isSubTotal: true, groupField: 'diffRevenue', topGroupField: 'diff' },
+    { field: 'DiffAmt', header: '業績差異', align: 'right', format: formatReportInt, isSubTotal: true, groupField: 'diffRevenue', topGroupField: 'diff' },
+    { field: 'GrowthRate', header: '成長率', align: 'right', format: formatReportRatio, isSubTotal: true, groupField: 'diffRevenue', topGroupField: 'diff' },
     { field: 'DiffTxn', header: '交易筆數差異', align: 'right', format: formatInt, isSubTotal: true, groupField: 'diffATV', topGroupField: 'diff' },
-    { field: 'DiffTicket', header: '客單價差異', align: 'right', format: formatInt, isSubTotal: true, groupField: 'diffATV', topGroupField: 'diff' },
-    { field: 'DiffSquare', header: '坪數差異', align: 'right', format: this.blankInGrandTotal((value: number) => formatAmountWithDecimals(value, 2)), isSubTotal: true, groupField: 'diffSalesPerArea', topGroupField: 'diff' },
+    { field: 'DiffTicket', header: '客單價差異', align: 'right', format: formatReportInt, isSubTotal: true, groupField: 'diffATV', topGroupField: 'diff' },
+    { field: 'DiffSquare', header: '坪數差異', align: 'right', format: this.blankInGrandTotal(formatReportSpace), isSubTotal: true, groupField: 'diffSalesPerArea', topGroupField: 'diff' },
     { field: 'DiffPyeff', header: '月坪效差異', align: 'right', format: this.blankWhenWeekly(formatInt), isSubTotal: true, groupField: 'diffSalesPerArea', topGroupField: 'diff' },
     { field: 'DiffPyContrib', header: '月坪貢獻差異', align: 'right', format: this.blankWhenWeekly(formatInt), isSubTotal: true, groupField: 'diffSalesPerArea', topGroupField: 'diff' },
-    { field: 'Diff_PrePerformance', header: '預售實績差異', visible: this.isPreSale, align: 'right', format: formatAmount, isSubTotal: true, groupField: 'diffPreSaleConsumer', topGroupField: 'diff' },
+    { field: 'Diff_PrePerformance', header: '預售實績差異', visible: this.isPreSale, align: 'right', format: formatReportInt, isSubTotal: true, groupField: 'diffPreSaleConsumer', topGroupField: 'diff' },
     { field: 'Diff_ConsumerNum', header: '消費人數差異', visible: this.isConsumerNum, align: 'right', format: formatInt, isSubTotal: true, groupField: 'diffPreSaleConsumer', topGroupField: 'diff' },
-    { field: 'Diff_ConsumerOrder', header: '消費客單差異', visible: this.isConsumerNum, align: 'right', format: formatInt, isSubTotal: true, groupField: 'diffPreSaleConsumer', topGroupField: 'diff' },
+    { field: 'Diff_ConsumerOrder', header: '消費客單差異', visible: this.isConsumerNum, align: 'right', format: formatReportInt, isSubTotal: true, groupField: 'diffPreSaleConsumer', topGroupField: 'diff' },
 
     //先拿掉 { field: 'BasePreOrderAmt', header: '預售業績', visible: this.isPreSale, format: formatAmount, align: 'right', isSubTotal: true },
   ];
