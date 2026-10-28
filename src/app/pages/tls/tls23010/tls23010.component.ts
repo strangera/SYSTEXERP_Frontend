@@ -47,8 +47,8 @@ import { InputTextRange2Component } from './input-text-range2/input-text-range2.
 
     .summary-mode app-table-report .p-datatable-tbody > tr,
     .summary-mode app-table-report .p-datatable-tbody > tr > td {
-      height: 40px !important;
-      min-height: 40px !important;
+      height: 60px !important;
+      min-height: 60px !important;
     }
   }
 `],
