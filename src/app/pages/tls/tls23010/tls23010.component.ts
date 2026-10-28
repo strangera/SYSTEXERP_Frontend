@@ -37,6 +37,21 @@ import { InputTextRange2Component } from './input-text-range2/input-text-range2.
   selector: 'app-tls23010',
   templateUrl: './tls23010.component.html',
   standalone: true,
+  styles: [`
+  :host ::ng-deep {
+    app-table-report .p-datatable-tbody > tr,
+    app-table-report .p-datatable-tbody > tr > td {
+      height: 60px !important;
+      min-height: 60px !important;
+    }
+
+    .summary-mode app-table-report .p-datatable-tbody > tr,
+    .summary-mode app-table-report .p-datatable-tbody > tr > td {
+      height: 40px !important;
+      min-height: 40px !important;
+    }
+  }
+`],
   imports: [
     CommonModule,
     MenubarComponent,
