@@ -157,7 +157,7 @@ export class TLS23010Component extends BasicQueryPageComponent<any> implements O
 
     showSummary: [false],
 
-    pageSize: [1000],
+    pageSize: [30],
     pageIndex: [1],
 
     SortBy: [[
