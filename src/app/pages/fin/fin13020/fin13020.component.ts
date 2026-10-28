@@ -13,7 +13,6 @@ import { DropDownListService } from '@service/utility/dropDownList.service';
 // UI
 import { TableReportComponent } from '@shared/components/table-report/table-report.component';
 import type { AddButton } from '@shared/components/table-report/table-report.model';
-import { ValidationService } from '@shared/service/validation.service';
 import { environment } from 'src/environments/environment';
 import { ButtonComponent } from '../../../shared/components/button/button.component';
 import { CalendarRangeComponent } from '../../../shared/components/calendar-range/calendar-range.component';
@@ -102,7 +101,6 @@ export class FIN13020Component extends BasicQueryPageComponent<any> implements O
 
   constructor(
     private fin13020Service: FIN13020Service,
-    private validationService: ValidationService,
     private dropDownListService: DropDownListService
   ) {
     super();
@@ -171,7 +169,7 @@ export class FIN13020Component extends BasicQueryPageComponent<any> implements O
     if (v === null || v === undefined) return '';
     const n = Number(v);
     if (isNaN(n)) return '';
-    return n.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    return n.toLocaleString('en-US', { minimumFractionDigits: 0, maximumFractionDigits: 0 });
   }
 
   onSubmit(form: FormGroup): void {
