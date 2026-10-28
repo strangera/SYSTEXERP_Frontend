@@ -1026,9 +1026,9 @@ export class FIN53010CRUComponent extends BasicCruPageComponent<QueryFIN53010Det
   ];
 
   public readonly stepSalesColumns: EditColumn[] = [
-    { field: 'invoice_type', header: '發票格式', type: 'dropdown', options: () => this.service.purGUIPaperOptions().filter(o => o.value === '31' || o.value === '32' || o.value === '35'), optionLabel: 'label', optionValue: 'value', textAlign: 'left' },
-    { field: 'invoice_prefix', header: '字軌', type: 'input', maxLength: 2, textAlign: 'left', validate: [this.validateSalesInvoicePrefix.bind(this)], readonly: (_v, _i, rd) => (rd as FIN53010StepSalesInvoiceRow)?.invoice_type === '35' },
-    { field: 'invoice_no', header: '發票號碼', type: 'input', maxLength: 8, textAlign: 'left', validate: [this.validateSalesInvoiceNo.bind(this)], readonly: (_v, _i, rd) => (rd as FIN53010StepSalesInvoiceRow)?.invoice_type === '35', onDblClick: (rowData, _v, _col, index) => this.openSalesInvoicePickerDialog(rowData as FIN53010StepSalesInvoiceRow, index ?? 0) },
+    { field: 'invoice_type', header: '發票格式', type: 'dropdown', options: () => this.service.purGUIPaperOptions().filter(o => o.value === '31' || o.value === '32' || o.value === '35'), optionLabel: 'label', optionValue: 'value', textAlign: 'left', disabled: (_v, _i, rd) => !!(rd as FIN53010StepSalesInvoiceRow)?.id },
+    { field: 'invoice_prefix', header: '字軌', type: 'input', maxLength: 2, textAlign: 'left', validate: [this.validateSalesInvoicePrefix.bind(this)], disabled: (_v, _i, rd) => !!(rd as FIN53010StepSalesInvoiceRow)?.id || (rd as FIN53010StepSalesInvoiceRow)?.invoice_type === '35' },
+    { field: 'invoice_no', header: '發票號碼', type: 'input', maxLength: 8, textAlign: 'left', validate: [this.validateSalesInvoiceNo.bind(this)], disabled: (_v, _i, rd) => !!(rd as FIN53010StepSalesInvoiceRow)?.id || (rd as FIN53010StepSalesInvoiceRow)?.invoice_type === '35', onDblClick: (rowData, _v, _col, index) => { if ((rowData as FIN53010StepSalesInvoiceRow).id) return; this.openSalesInvoicePickerDialog(rowData as FIN53010StepSalesInvoiceRow, index ?? 0); } },
     { field: 'invoice_date', header: '發票日期', textAlign: 'left', width: '10rem', type: 'date' },
     { field: 'declare_ym', header: '申報年月', textAlign: 'left', width: '10rem', type: 'date', view: 'month', dateFormat: 'yy/mm' },
     { field: 'buyer_uniform', header: '買受人統一編號', textAlign: 'left', type: 'dropdown', options: () => this.service.vendorUniformOptions(), optionLabel: 'label', optionValue: 'value', allowCustomValue: true, showClear: true, validate: [this.validateUniformNumber.bind(this)] },
@@ -1043,8 +1043,8 @@ export class FIN53010CRUComponent extends BasicCruPageComponent<QueryFIN53010Det
 
   public readonly stepPurchaseColumns: EditColumn[] = [
     { field: 'voucher_type', header: '發票格式', type: 'dropdown', options: () => this.service.purGUIPaperOptions().filter(o => o.value === '21' || o.value === '22' || o.value === '25'), optionLabel: 'label', optionValue: 'value', textAlign: 'left' },
-    { field: 'track_no', header: '字軌', type: 'input', maxLength: 2, textAlign: 'left', validate: [this.validatePurchaseTrackNo.bind(this)] },
-    { field: 'invoice_no', header: '發票號碼', type: 'input', maxLength: 8, textAlign: 'left', validate: [this.validatePurchaseInvoiceNo.bind(this)], onDblClick: (rowData, _v, _col, index) => this.openPurchaseInvoicePickerDialog(rowData as FIN53010StepPurchaseInvoiceRow, index ?? 0) },
+    { field: 'track_no', header: '字軌', type: 'input', maxLength: 2, textAlign: 'left', validate: [this.validatePurchaseTrackNo.bind(this)], disabled: (_v, _i, rd) => !!(rd as FIN53010StepPurchaseInvoiceRow)?.id },
+    { field: 'invoice_no', header: '發票號碼', type: 'input', maxLength: 8, textAlign: 'left', validate: [this.validatePurchaseInvoiceNo.bind(this)], disabled: (_v, _i, rd) => !!(rd as FIN53010StepPurchaseInvoiceRow)?.id, onDblClick: (rowData, _v, _col, index) => { if ((rowData as FIN53010StepPurchaseInvoiceRow).id) return; this.openPurchaseInvoicePickerDialog(rowData as FIN53010StepPurchaseInvoiceRow, index ?? 0); } },
     { field: 'invoice_date', header: '發票日期', textAlign: 'left', width: '10rem', type: 'date', validate: [this.validateRequired.bind(this)] },
     { field: 'declare_ym', header: '申報年月', textAlign: 'left', width: '10rem', type: 'date', view: 'month', dateFormat: 'yy/mm' },
     { field: 'vendor_tax_id', header: '廠商統一編號', textAlign: 'left', type: 'dropdown', options: () => this.service.vendorUniformOptions(), optionLabel: 'label', optionValue: 'value', allowCustomValue: true, validate: [this.validateRequired.bind(this), this.validateUniformNumber.bind(this)] },
@@ -1183,7 +1183,7 @@ export class FIN53010CRUComponent extends BasicCruPageComponent<QueryFIN53010Det
   /** 進項折讓發票欄位定義（格式 23/24） */
   public readonly stepPurchaseAllowanceColumns: EditColumn[] = [
     { field: 'voucher_type', header: '發票格式', type: 'dropdown', options: () => this.service.purGUIPaperOptions().filter(o => o.value === '23' || o.value === '24'), optionLabel: 'label', optionValue: 'value', textAlign: 'left' },
-    { field: 'invoice_no', header: '原始發票號碼', type: 'input', maxLength: 10, textAlign: 'left', onFocus: (rowData, _v, _col, index) => this.openPurchaseAllowancePickerDialog(rowData as FIN53010StepPurchaseInvoiceRow, index ?? 0) },
+    { field: 'invoice_no', header: '原始發票號碼', type: 'input', maxLength: 10, textAlign: 'left', disabled: (_v, _i, rd) => !!(rd as FIN53010StepPurchaseInvoiceRow)?.id, onFocus: (rowData, _v, _col, index) => { if ((rowData as FIN53010StepPurchaseInvoiceRow).id) return; this.openPurchaseAllowancePickerDialog(rowData as FIN53010StepPurchaseInvoiceRow, index ?? 0); } },
     { field: 'invoice_date', header: '原發票日期', type: 'date', disabled: () => true, textAlign: 'left', width: '10rem' },
     { field: 'credit_date', header: '退出/折讓日期', textAlign: 'left', width: '10rem', type: 'date' },
     { field: 'declare_ym', header: '申報年月', textAlign: 'left', width: '10rem', type: 'date', view: 'month', dateFormat: 'yy/mm' },
@@ -1200,7 +1200,7 @@ export class FIN53010CRUComponent extends BasicCruPageComponent<QueryFIN53010Det
   /** 銷項折讓發票欄位定義（格式 33/34） */
   public readonly stepSalesAllowanceColumns: EditColumn[] = [
     { field: 'invoice_type', header: '發票格式', type: 'dropdown', options: () => this.service.purGUIPaperOptions().filter(o => o.value === '33' || o.value === '34'), optionLabel: 'label', optionValue: 'value', textAlign: 'left' },
-    { field: 'invoice_no', header: '原始發票號碼', type: 'input', maxLength: 10, textAlign: 'left', onFocus: (rowData, _v, _col, index) => this.openSalesAllowancePickerDialog(rowData as FIN53010StepSalesInvoiceRow, index ?? 0) },
+    { field: 'invoice_no', header: '原始發票號碼', type: 'input', maxLength: 10, textAlign: 'left', disabled: (_v, _i, rd) => !!(rd as FIN53010StepSalesInvoiceRow)?.id, onFocus: (rowData, _v, _col, index) => { if ((rowData as FIN53010StepSalesInvoiceRow).id) return; this.openSalesAllowancePickerDialog(rowData as FIN53010StepSalesInvoiceRow, index ?? 0); } },
     { field: 'invoice_date', header: '原發票日期', type: 'date', disabled: () => true, textAlign: 'left', width: '10rem' },
     { field: 'credit_date', header: '退出/折讓日期', textAlign: 'left', width: '10rem', type: 'date' },
     { field: 'declare_ym', header: '申報年月', textAlign: 'left', width: '10rem', type: 'date', view: 'month', dateFormat: 'yy/mm' },
@@ -3310,6 +3310,14 @@ export class FIN53010CRUComponent extends BasicCruPageComponent<QueryFIN53010Det
     }
     this.stepARRows.set(data.map((row, i) => ({ ...row, SerNo: i + 1 })));
   }
+
+  public readonly invoiceBeforeDelete = (rows: any[]): Observable<boolean> => {
+    if (rows.some((r: any) => (r?.id ?? 0) > 0)) {
+      this.messageService.errorBubble('該發票已存入媒申系統，無法從傳票直接刪除，請至發票系統刪除');
+      return of(false);
+    }
+    return of(true);
+  };
 
   public onStepSalesDataChange(data: FIN53010StepSalesInvoiceRow[]): void {
     this.stepSalesRows.set(data.map((row, i) => ({ ...row, SerNo: i + 1 })));
