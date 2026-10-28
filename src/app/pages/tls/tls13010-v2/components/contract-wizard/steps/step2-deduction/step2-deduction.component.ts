@@ -12,7 +12,7 @@
 import { DecimalPipe, NgClass, NgFor, NgIf } from '@angular/common';
 import { ChangeDetectorRef, Component, EventEmitter, Input, OnChanges, OnDestroy, OnInit, Output, SimpleChanges } from '@angular/core';
 import { FormGroup } from '@angular/forms';
-import { Subscription } from 'rxjs';
+import { Subject, Subscription, debounceTime } from 'rxjs';
 
 import { AccordionModule } from 'primeng/accordion';
 import { ButtonModule } from 'primeng/button';
@@ -125,6 +125,8 @@ export class Step2DeductionComponent implements OnInit, OnChanges, OnDestroy {
   showCalculationDialog = false;
   calculationResult: { totalAmount: number; periods: number; monthlyAmount: number; downPayment: number } | null = null;
   private currentCalculatingItem: FareItem | null = null;
+
+  private autoCalcSubject$ = new Subject<FareItem>();
   private currentCalculatingCapType = '';
 
   constructor(
@@ -147,6 +149,12 @@ export class Step2DeductionComponent implements OnInit, OnChanges, OnDestroy {
     if (!this.fareItems || this.fareItems.length === 0) {
       this.loadFareData();
     }
+
+    this.subscriptions.push(
+      this.autoCalcSubject$.pipe(debounceTime(600)).subscribe(rowData => {
+        this.autoCalculateTypeC(rowData);
+      })
+    );
   }
 
   ngOnChanges(changes: SimpleChanges): void {
@@ -437,12 +445,12 @@ export class Step2DeductionComponent implements OnInit, OnChanges, OnDestroy {
     // 執行計算
     this.performCalculation(rowData, capType);
 
-    // C 類：填入總金額後彈窗詢問是否自動計算
+    // C 類：填入總金額後彈窗詢問是否自動計算（debounce 避免每次 keystroke 觸發）
     if (capType === 'C' && fieldName === 'tpy_totalamt') {
       const total = parseFloat(String(newValue || 0));
       const periods = this.calculatePeriods(rowData.tpy_bdate, rowData.tpy_edate);
       if (total > 0 && periods > 1) {
-        this.autoCalculateTypeC(rowData);
+        this.autoCalcSubject$.next(rowData);
       }
     }
 

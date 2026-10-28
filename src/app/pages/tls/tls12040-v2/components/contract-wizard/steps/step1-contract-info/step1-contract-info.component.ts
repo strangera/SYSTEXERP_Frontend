@@ -117,6 +117,10 @@ export class Step1ContractInfoComponent implements OnInit, OnChanges, OnDestroy 
     { field: 'tlt_space', header: '營業坪數', minWidth: '120px' },
     { field: 'tlt_bdate', header: '起始日', type: 'date', dateFormat: 'yy/mm/dd', minWidth: '130px' },
     { field: 'tlt_edate', header: '截止日', type: 'date', dateFormat: 'yy/mm/dd', minWidth: '130px' },
+    {
+      field: 'sale_rate', header: '業績分攤(%)', type: 'inputNumber',
+      min: 0, max: 100, maxFractionDigits: 2, suffix: '%', minWidth: '130px'
+    },
   ];
 
   selectedLocationRows: LocationItem[] = [];
@@ -131,6 +135,7 @@ export class Step1ContractInfoComponent implements OnInit, OnChanges, OnDestroy 
     area_no: '',
     area_desc: '',
     tlt_space: 0,
+    sale_rate: null,
     tlt_bdate: null,
     tlt_edate: null
   };

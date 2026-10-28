@@ -3,7 +3,7 @@ import { ChangeDetectorRef, Component, EventEmitter, Input, OnChanges, OnDestroy
 import { FormGroup } from '@angular/forms';
 import { TranslateModule } from '@ngx-translate/core';
 import { AccordionModule } from 'primeng/accordion';
-import { Subscription } from 'rxjs';
+import { Subject, Subscription, debounceTime } from 'rxjs';
 
 import { TLS13010DropdownService } from '@pages/tls/shared/constants/tls13010.dropdown';
 import { ButtonComponent } from '@shared/components/button/button.component';
@@ -116,6 +116,8 @@ export class Step2DeductionComponent implements OnInit, OnChanges, OnDestroy {
   calculationResult: CalculationResult | null = null;
   currentCalculatingItem: FareItem | null = null;
 
+  private autoCalcSubject$ = new Subject<{ rowData: FareItem; capType: string }>();
+
   constructor(
     private locationOptionsService: LocationOptionsService,
     private dropdownService: TLS13010DropdownService,
@@ -131,6 +133,14 @@ export class Step2DeductionComponent implements OnInit, OnChanges, OnDestroy {
     this.setupContractInfo();
     this.groupFaresByType();
     this.shouldForceEdit = !this.isViewMode;
+
+    this.subscriptions.push(
+      this.autoCalcSubject$.pipe(debounceTime(600)).subscribe(({ rowData, capType }) => {
+        this.autoCalculateTypeC(rowData);
+        this.updateItemStatus(rowData, capType);
+        this.emitDataChange();
+      })
+    );
   }
 
   ngOnChanges(changes: SimpleChanges): void {
@@ -527,14 +537,12 @@ export class Step2DeductionComponent implements OnInit, OnChanges, OnDestroy {
       rowData.tpy_qty = this.totalLocationSpace;
     }
 
-    // C 類型：輸入總金額後彈出自動計算確認視窗
+    // C 類型：輸入總金額後彈出自動計算確認視窗（debounce 避免每次 keystroke 觸發）
     if (capType === 'C' && fieldName === 'tpy_totalamt') {
       const total = parseFloat(String(newValue || 0));
       const periods = this.calculatePeriods(rowData.tpy_bdate, rowData.tpy_edate);
       if (total > 0 && periods > 1) {
-        this.autoCalculateTypeC(rowData);
-        this.updateItemStatus(rowData, capType);
-        this.emitDataChange();
+        this.autoCalcSubject$.next({ rowData, capType });
         return;
       }
     }

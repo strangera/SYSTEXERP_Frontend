@@ -1156,7 +1156,10 @@ export class ContractWizardComponent extends BasicCruPageComponent<any> implemen
         area_no: loc.area_no,
         tlt_space: loc.tlt_space,
         draw_x: loc.draw_x,
-        draw_y: loc.draw_y
+        draw_y: loc.draw_y,
+        sale_rate: loc.sale_rate ?? null,
+        tlt_bdate: loc.tlt_bdate || null,
+        tlt_edate: loc.tlt_edate || null
       }));
 
     return {

@@ -77,6 +77,8 @@ export interface TLS12080LocationData {
   tlt_space?: number;
   draw_x?: string;
   draw_y?: string;
+  tlt_bdate?: string | null;
+  tlt_edate?: string | null;
 }
 
 export interface TLS12080SubmitRequest {

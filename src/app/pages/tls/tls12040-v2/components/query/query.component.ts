@@ -84,12 +84,12 @@ export class QueryComponent extends BasicQueryPageComponent<ContractItem> implem
       action: (rowData: ContractItem) => this.onApprove(rowData),
       disabled: (rowData: ContractItem) => rowData.approve_status !== '1' || !this.hasPermission(Actions.Audit)
     },
-    {
-      label: '反審核',
-      icon: 'pi pi-undo text-orange-500',
-      action: (rowData: ContractItem) => this.onUnapprove(rowData),
-      disabled: (rowData: ContractItem) => !rowData.CanUnapprove || !this.hasPermission(Actions.AntiAudit)
-    },
+    // {
+    //   label: '反審核',
+    //   icon: 'pi pi-undo text-orange-500',
+    //   action: (rowData: ContractItem) => this.onUnapprove(rowData),
+    //   disabled: (rowData: ContractItem) => !rowData.CanUnapprove || !this.hasPermission(Actions.AntiAudit)
+    // },
     {
       label: '作廢',
       icon: 'pi pi-times-circle text-red-500',
@@ -151,7 +151,7 @@ export class QueryComponent extends BasicQueryPageComponent<ContractItem> implem
     { field: 'apply_no', header: '專櫃招募編號', visible: true },
     { field: 'tlt_no', header: '專櫃編號', visible: true },
     { field: 'tlt_name', header: '櫃位名稱', visible: true },
-    { field: 'approve_status', header: '合約狀態', visible: true, format: formatApproveStatus }
+    { field: 'approve_status', header: '要約書狀態', visible: true, format: formatApproveStatus }
   ];
 
   // ========== 下拉選單選項 ==========
