@@ -1141,6 +1141,8 @@ export interface FIN53010StepSalesInvoiceRow {
   id?: number;
   /** 顯示用序號（10 為單位遞增），不送 API */
   SerNo?: number;
+  /** 傳票號碼（從 DB 載入時帶入，picker 挑選不帶入；用於判斷是否已存入傳票） */
+  voucher_no?: string;
   invoice_type?: string;
   invoice_prefix?: string;
   invoice_no?: string;
@@ -1178,6 +1180,8 @@ export interface FIN53010StepPurchaseInvoiceRow {
   id?: number;
   /** 顯示用序號（10 為單位遞增），不送 API */
   SerNo?: number;
+  /** 傳票號碼（從 DB 載入時帶入，picker 挑選不帶入；用於判斷是否已存入傳票） */
+  voucher_no?: string;
   voucher_type?: string;
   track_no?: string;
   invoice_no?: string;
