@@ -3767,8 +3767,6 @@ export class FIN53010CRUComponent extends BasicCruPageComponent<QueryFIN53010Det
           break;
 
         case 'ORG_ID':
-          // 設定目前選擇的組織代號
-          this.selectedOrgId.set(String(event.value));
           rowData.ReflNo = '';
           break;
 
