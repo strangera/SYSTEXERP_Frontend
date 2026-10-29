@@ -26,10 +26,10 @@ import { AccordionModule } from 'primeng/accordion';
 import { ButtonModule } from 'primeng/button';
 import { InputTextModule } from 'primeng/inputtext';
 import { BasicQueryPageComponent } from 'src/app/shared/componentextends/basic-qpage/basic-query-page.component';
-import { MenubarComponent } from '../../../shared/components/menubar/menubar.component';
 import { ButtonComponent } from '../../../shared/components/button/button.component';
 import { CalendarRangeComponent } from '../../../shared/components/calendar-range/calendar-range.component';
 import { DropdownComponent } from '../../../shared/components/dropdown/dropdown.component';
+import { MenubarComponent } from '../../../shared/components/menubar/menubar.component';
 import { MultiSelectComponent } from '../../../shared/components/multi-select/multi-select.component';
 import { RadiobuttonComponent } from '../../../shared/components/radiobutton/radiobutton.component';
 
@@ -80,7 +80,7 @@ export class TLS23110Component extends BasicQueryPageComponent<any> implements O
       TXN_Month: [null],
       TXN_DateStart: [this.yesterday, [Validators.required]],
       TXN_DateEnd: [this.yesterday, [Validators.required]],
-      tlt_term_type: [null],
+      tlt_id: [null],
       rece_yn: ['Y'],
       IsNoPLU_No: [null],
       TLT_No: [null],
@@ -228,7 +228,7 @@ export class TLS23110Component extends BasicQueryPageComponent<any> implements O
       const payload: any = {
         TXN_DateStart: this.toDateOnly(val?.TXN_DateStart),
         TXN_DateEnd: this.toDateOnly(val?.TXN_DateEnd),
-        tlt_term_type: this.toStringOrUndef(val?.tlt_term_type),
+        tlt_id: this.toStringOrUndef(val?.tlt_id),
         rece_yn: val?.rece_yn ?? undefined,
         IsNoPLU_No: toTF(val?.IsNoPLU_No),
         TLT_No: asArr(val?.TLT_No),
@@ -304,7 +304,7 @@ export class TLS23110Component extends BasicQueryPageComponent<any> implements O
       ...body,
       TXN_DateStart: this.toDateOnly(body?.TXN_DateStart ?? this.queryForm.value?.TXN_DateStart),
       TXN_DateEnd: this.toDateOnly(body?.TXN_DateEnd ?? this.queryForm.value?.TXN_DateEnd),
-      tlt_term_type: this.toStringOrUndef(body?.tlt_term_type ?? this.queryForm.value?.tlt_term_type),
+      tlt_id: this.toStringOrUndef(body?.tlt_id ?? this.queryForm.value?.tlt_id),
       pageSize: body?.pageSize ?? 1000, // ⬅️ 固定 1000 規格
     }).pipe(
       map((res: any) => {
