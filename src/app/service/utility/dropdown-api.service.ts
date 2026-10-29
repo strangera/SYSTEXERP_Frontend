@@ -996,6 +996,42 @@ export class DropdownApiService {
     );
   }
 
+  /**
+   * 自營專用：查詢可看倉庫(POS2034)，依登入者＋作業代碼過濾（不限=全部、無權限=空陣列）
+   * @param progNo 作業代碼，例如 'TLS57120'
+   */
+  querySelfOpPos2034(progNo: string): Observable<Option[] | null> {
+    return this.queryAndMapDropdown<IDropdownItem, { ProgNo: string }>(
+      '/querySelfOpPOS2034_DropDownList', 'No', 'Name', { ProgNo: progNo }
+    ).pipe(
+      shareReplay({ bufferSize: 1, refCount: true })// 避免重複查詢
+    );
+  }
+
+  /**
+   * 自營專用：查詢可看品牌(PLULOGO)，依登入者＋作業代碼過濾（不限=全部、無權限=空陣列）
+   * @param progNo 作業代碼，例如 'TLS57120'
+   */
+  querySelfOpPluLogo(progNo: string): Observable<Option[] | null> {
+    return this.queryAndMapDropdown<IDropdownItem, { ProgNo: string }>(
+      '/querySelfOpPLULOGO_DropDownList', 'No', 'Name', { ProgNo: progNo }
+    ).pipe(
+      shareReplay({ bufferSize: 1, refCount: true })// 避免重複查詢
+    );
+  }
+
+  /**
+   * 自營專用：查詢可看自營專櫃(TLTTALENT store_way=2)，依登入者＋作業代碼過濾（不限=全部、無權限=空陣列）
+   * @param progNo 作業代碼，例如 'TLS57120'
+   */
+  querySelfOpTltTalent(progNo: string): Observable<Option[] | null> {
+    return this.queryAndMapDropdown<IDropdownItem, { ProgNo: string }>(
+      '/querySelfOpTLTTALENT_DropDownList', 'No', 'Name', { ProgNo: progNo }
+    ).pipe(
+      shareReplay({ bufferSize: 1, refCount: true })// 避免重複查詢
+    );
+  }
+
   /** 查詢收銀機群組(POS1002GRM) */
   queryPos1002Grm(): Observable<Option[] | null> {
     return this.queryAndMapDropdown<IDropdownItem>('/queryPOS1002GRM_DropDownList', 'No', 'Name').pipe(

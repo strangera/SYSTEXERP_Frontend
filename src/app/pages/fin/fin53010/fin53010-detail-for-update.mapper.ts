@@ -102,6 +102,7 @@ export function mapPos4023RowToStepSales(row: Pos4023): FIN53010StepSalesInvoice
   const id = typeof idRaw === 'number' && !Number.isNaN(idRaw) ? idRaw : undefined;
   return {
     ...(id !== undefined ? { id } : {}),
+    voucher_no: row.Voucher_No ?? undefined,
     _invoiceValidated: true,
     invoice_type: row.INV_GUIType ?? undefined,
     invoice_prefix: row.INV_GUITrack ?? undefined,
@@ -137,6 +138,7 @@ export function mapAps4023RowToStepSales(row: APS4023): FIN53010StepSalesInvoice
   const isVoid = row.Invoice_Cancel === 'Y';
   return {
     ...(id !== undefined ? { id } : {}),
+    voucher_no: row.Voucher_No ?? undefined,
     _invoiceValidated: true,
     invoice_type: row.InvoiceType ?? undefined,
     invoice_prefix: prefix || undefined,
@@ -186,6 +188,7 @@ export function mapAps2002RowToStepPurchase(row: APS2002): FIN53010StepPurchaseI
   const isAllowance = voucherType === '23' || voucherType === '24';
   return {
     ...(typeof id === 'number' && !Number.isNaN(id) ? { id } : {}),
+    voucher_no: row.Voucher_No ?? undefined,
     voucher_type: row.PUR_VoucherType ?? undefined,
     track_no: isAllowance ? undefined : (trackNo || undefined),
     // 23/24 折讓：完整 10 碼存入 invoice_no（同銷項 33/34 做法），payload mapper 直接用整串

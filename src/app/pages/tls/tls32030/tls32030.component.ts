@@ -4,6 +4,7 @@ import { FormsModule, ReactiveFormsModule, Validators } from '@angular/forms';
 import { untilDestroyed } from '@ngneat/until-destroy';
 import { TranslateModule } from '@ngx-translate/core';
 import { formatPercentage } from '@others/component/table/table.model';
+import { formatReportInt, formatReportRate, formatReportSpace } from '@pages/tls/TLS30000/common/report-number-format.util';
 import { getSYS1000Options } from '@service/system/sys1000.service';
 import { BusClassItem, BusSClassItem, IDropdownItem, Option } from '@service/utility/dropdown-api.model';
 import { DropdownApiService } from '@service/utility/dropdown-api.service';
@@ -183,7 +184,7 @@ export class TLS32030Component extends BasicQueryPageComponent<TLS32030Data> imp
     (value: number, _rowIndex?: number, row?: unknown): string => row === this.footerData ? '' : fmt(value);
 
   private readonly monthFmt = this.blankInGrandTotal((value) => formatAmountWithDecimals(value, 0));
-  private readonly monthPctFmt = this.blankInGrandTotal((value) => formatPercentage(value, 2));
+  private readonly monthPctFmt = this.blankInGrandTotal(formatReportRate);
   // 月坪效/月坪貢獻欄位只在「上次查詢」的報表類型為月/半年/年時顯示，不跟著目前單選鈕變動
   private monthSpaceVisible = false;
   private static readonly MONTH_SPACE_FIELDS = [
@@ -199,49 +200,49 @@ export class TLS32030Component extends BasicQueryPageComponent<TLS32030Data> imp
     { field: 'TltName', header: '專櫃名稱', align: 'left' },
 
     { field: 'Comp_LocationNo', header: '位置編號', align: 'left', groupField: '比較' },
-    { field: 'Comp_Space', header: '坪數', align: 'right', groupField: '比較', format: this.blankInGrandTotal((value) => formatAmountWithDecimals(value, 2)) },
-    { field: 'Comp_SaleAmt', header: '銷售總金額', align: 'right', groupField: '比較', format: formatAmount },
+    { field: 'Comp_Space', header: '坪數', align: 'right', groupField: '比較', format: this.blankInGrandTotal(formatReportSpace), exportFormat: 'decimal2' },
+    { field: 'Comp_SaleAmt', header: '銷售總金額', align: 'right', groupField: '比較', format: formatReportInt, reportType: 'integer' },
     { field: 'Comp_TxnCnt', header: '交易筆數', align: 'right', groupField: '比較', format: formatAmount },
-    { field: 'Comp_Target', header: '目標', align: 'right', width: '75px', groupField: '比較', format: formatAmount },
+    { field: 'Comp_Target', header: '目標', align: 'right', width: '75px', groupField: '比較', format: formatReportInt, reportType: 'integer' },
     { field: 'Comp_MonthSpaceEff', header: '月坪效', align: 'right', groupField: '比較', format: this.monthFmt, visible: false },
     { field: 'Comp_MonthSpaceContrib', header: '月坪貢獻', align: 'right', groupField: '比較', format: this.monthFmt, visible: false },
-    { field: 'Comp_AchieveRate', header: '達成率', exportFormat: 'percentage', align: 'right', groupField: '比較', format: (value) => formatPercentage(value, 2) },
-    { field: 'Comp_AvgTicket', header: '客單價', align: 'right', groupField: '比較', format: formatAmount },
-    { field: 'Comp_PrePerformance', header: '預售實績', align: 'right', groupField: '比較', format: formatAmount, visible: this.isPreSale },
+    { field: 'Comp_AchieveRate', header: '達成率', exportFormat: 'percentage1', align: 'right', groupField: '比較', format: formatReportRate },
+    { field: 'Comp_AvgTicket', header: '客單價', align: 'right', groupField: '比較', format: formatReportInt, reportType: 'integer' },
+    { field: 'Comp_PrePerformance', header: '預售實績', align: 'right', groupField: '比較', format: formatReportInt, reportType: 'integer', visible: this.isPreSale },
     { field: 'Comp_ConsumerNum', header: '消費人數', align: 'right', groupField: '比較', format: formatAmount, visible: this.isConsumerNum },
-    { field: 'Comp_ConsumerOrder', header: '消費客單', align: 'right', groupField: '比較', format: formatAmount, visible: this.isConsumerNum },
+    { field: 'Comp_ConsumerOrder', header: '消費客單', align: 'right', groupField: '比較', format: formatReportInt, reportType: 'integer', visible: this.isConsumerNum },
     { field: 'Base_LocationNo', header: '位置編號', align: 'left', groupField: '基準' },
-    { field: 'Base_Space', header: '坪數', align: 'right', groupField: '基準', format: this.blankInGrandTotal((value) => formatAmountWithDecimals(value, 2)) },
-    { field: 'Base_SaleAmt', header: '銷售總金額', align: 'right', groupField: '基準', format: formatAmount },
+    { field: 'Base_Space', header: '坪數', align: 'right', groupField: '基準', format: this.blankInGrandTotal(formatReportSpace), exportFormat: 'decimal2' },
+    { field: 'Base_SaleAmt', header: '銷售總金額', align: 'right', groupField: '基準', format: formatReportInt, reportType: 'integer' },
     { field: 'Base_TxnCnt', header: '交易筆數', align: 'right', groupField: '基準', format: formatAmount },
-    { field: 'Base_Target', header: '目標', align: 'right', width: '75px', groupField: '基準', format: formatAmount },
+    { field: 'Base_Target', header: '目標', align: 'right', width: '75px', groupField: '基準', format: formatReportInt, reportType: 'integer' },
     { field: 'Base_MonthSpaceEff', header: '月坪效', align: 'right', groupField: '基準', format: this.monthFmt, visible: false },
     { field: 'Base_MonthSpaceContrib', header: '月坪貢獻', align: 'right', groupField: '基準', format: this.monthFmt, visible: false },
-    { field: 'Base_AchieveRate', header: '達成率', exportFormat: 'percentage', align: 'right', groupField: '基準', format: (value) => formatPercentage(value, 2) },
-    { field: 'Base_AvgTicket', header: '客單價', align: 'right', groupField: '基準', format: formatAmount },
-    { field: 'Base_PrePerformance', header: '預售實績', align: 'right', groupField: '基準', format: formatAmount, visible: this.isPreSale },
+    { field: 'Base_AchieveRate', header: '達成率', exportFormat: 'percentage1', align: 'right', groupField: '基準', format: formatReportRate },
+    { field: 'Base_AvgTicket', header: '客單價', align: 'right', groupField: '基準', format: formatReportInt, reportType: 'integer' },
+    { field: 'Base_PrePerformance', header: '預售實績', align: 'right', groupField: '基準', format: formatReportInt, reportType: 'integer', visible: this.isPreSale },
     { field: 'Base_ConsumerNum', header: '消費人數', align: 'right', groupField: '基準', format: formatAmount, visible: this.isConsumerNum },
-    { field: 'Base_ConsumerOrder', header: '消費客單', align: 'right', groupField: '基準', format: formatAmount, visible: this.isConsumerNum },
-    { field: 'Diff_SaleAmt', header: '銷售總金額', align: 'right', groupField: '差異', format: formatAmount },
+    { field: 'Base_ConsumerOrder', header: '消費客單', align: 'right', groupField: '基準', format: formatReportInt, reportType: 'integer', visible: this.isConsumerNum },
+    { field: 'Diff_SaleAmt', header: '銷售總金額', align: 'right', groupField: '差異', format: formatReportInt, reportType: 'integer' },
     { field: 'Diff_TxnCnt', header: '交易筆數', align: 'right', groupField: '差異', format: formatAmount },
-    { field: 'Diff_Target', header: '目標', width: '75px', align: 'right', groupField: '差異', format: formatAmount },
+    { field: 'Diff_Target', header: '目標', width: '75px', align: 'right', groupField: '差異', format: formatReportInt, reportType: 'integer' },
     { field: 'Diff_MonthSpaceEff', header: '月坪效', align: 'right', groupField: '差異', format: this.monthFmt, visible: false },
     { field: 'Diff_MonthSpaceContrib', header: '月坪貢獻', align: 'right', groupField: '差異', format: this.monthFmt, visible: false },
-    { field: 'Diff_AchieveRate', header: '達成率', exportFormat: 'percentage', align: 'right', groupField: '差異', format: (value) => formatPercentage(value, 2) },
-    { field: 'Diff_AvgTicket', header: '客單價', align: 'right', groupField: '差異', format: formatAmount },
-    { field: 'Diff_PrePerformance', header: '預售實績', align: 'right', groupField: '差異', format: formatAmount, visible: this.isPreSale },
+    { field: 'Diff_AchieveRate', header: '達成率', exportFormat: 'percentage1', align: 'right', groupField: '差異', format: formatReportRate },
+    { field: 'Diff_AvgTicket', header: '客單價', align: 'right', groupField: '差異', format: formatReportInt, reportType: 'integer' },
+    { field: 'Diff_PrePerformance', header: '預售實績', align: 'right', groupField: '差異', format: formatReportInt, reportType: 'integer', visible: this.isPreSale },
     { field: 'Diff_ConsumerNum', header: '消費人數', align: 'right', groupField: '差異', format: formatAmount, visible: this.isConsumerNum },
-    { field: 'Diff_ConsumerOrder', header: '消費客單', align: 'right', groupField: '差異', format: formatAmount, visible: this.isConsumerNum },
-    { field: 'Growth_SaleAmtPct', header: '銷售總金額', exportFormat: 'percentage', align: 'right', groupField: '成長率', format: (value) => formatPercentage(value, 2) },
-    { field: 'Growth_TxnCntPct', header: '交易筆數', exportFormat: 'percentage', align: 'right', groupField: '成長率', format: (value) => formatPercentage(value, 2) },
-    { field: 'Growth_TargetPct', header: '營業目標(預算)', exportFormat: 'percentage', align: 'right', groupField: '成長率', format: (value) => formatPercentage(value, 2) },
-    { field: 'Growth_MonthSpaceEffPct', header: '月坪效', exportFormat: 'percentage', align: 'right', groupField: '成長率', format: this.monthPctFmt, visible: false },
-    { field: 'Growth_MonthSpaceContribPct', header: '月坪貢獻', exportFormat: 'percentage', align: 'right', groupField: '成長率', format: this.monthPctFmt, visible: false },
-    { field: 'Growth_AchieveRatePct', header: '達成率', exportFormat: 'percentage', align: 'right', groupField: '成長率', format: (value) => formatPercentage(value, 2) },
-    { field: 'Growth_AvgTicketPct', header: '客單價', exportFormat: 'percentage', align: 'right', groupField: '成長率', format: (value) => formatPercentage(value, 2) },
-    { field: 'Growth_PrePerformancePct', header: '預售實績', exportFormat: 'percentage', align: 'right', groupField: '成長率', format: (value) => formatPercentage(value, 2), visible: this.isPreSale },
-    { field: 'Growth_ConsumerNumPct', header: '消費人數', exportFormat: 'percentage', align: 'right', groupField: '成長率', format: (value) => formatPercentage(value, 2), visible: this.isConsumerNum },
-    { field: 'Growth_ConsumerOrderPct', header: '消費客單', exportFormat: 'percentage', align: 'right', groupField: '成長率', format: (value) => formatPercentage(value, 2), visible: this.isConsumerNum },
+    { field: 'Diff_ConsumerOrder', header: '消費客單', align: 'right', groupField: '差異', format: formatReportInt, reportType: 'integer', visible: this.isConsumerNum },
+    { field: 'Growth_SaleAmtPct', header: '銷售總金額', exportFormat: 'percentage1', align: 'right', groupField: '成長率', format: formatReportRate },
+    { field: 'Growth_TxnCntPct', header: '交易筆數', exportFormat: 'percentage1', align: 'right', groupField: '成長率', format: formatReportRate },
+    { field: 'Growth_TargetPct', header: '營業目標(預算)', exportFormat: 'percentage1', align: 'right', groupField: '成長率', format: formatReportRate },
+    { field: 'Growth_MonthSpaceEffPct', header: '月坪效', exportFormat: 'percentage1', align: 'right', groupField: '成長率', format: this.monthPctFmt, visible: false },
+    { field: 'Growth_MonthSpaceContribPct', header: '月坪貢獻', exportFormat: 'percentage1', align: 'right', groupField: '成長率', format: this.monthPctFmt, visible: false },
+    { field: 'Growth_AchieveRatePct', header: '達成率', exportFormat: 'percentage1', align: 'right', groupField: '成長率', format: formatReportRate },
+    { field: 'Growth_AvgTicketPct', header: '客單價', exportFormat: 'percentage1', align: 'right', groupField: '成長率', format: formatReportRate },
+    { field: 'Growth_PrePerformancePct', header: '預售實績', exportFormat: 'percentage1', align: 'right', groupField: '成長率', format: formatReportRate, visible: this.isPreSale },
+    { field: 'Growth_ConsumerNumPct', header: '消費人數', exportFormat: 'percentage1', align: 'right', groupField: '成長率', format: formatReportRate, visible: this.isConsumerNum },
+    { field: 'Growth_ConsumerOrderPct', header: '消費客單', exportFormat: 'percentage1', align: 'right', groupField: '成長率', format: formatReportRate, visible: this.isConsumerNum },
   ];
   columnGroup = [
     { header: '基準', field: '基準' },

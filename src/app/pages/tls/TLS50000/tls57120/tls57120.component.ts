@@ -71,9 +71,9 @@ export class TLS57120Component extends BasicQueryPageComponent<QueryTLS57120Data
 
   // Dropdown options
   /** 倉別選項 */
-  warehouseOptions = this.dropdown.queryPos2034();
+  warehouseOptions = this.dropdown.querySelfOpPos2034('TLS57120');
   /** 品牌選項 */
-  brandCodeOptions = this.dropdown.queryPluLogo();
+  brandCodeOptions = this.dropdown.querySelfOpPluLogo('TLS57120');
   /** 顯示方式選項 */
   showTypeOptions = [
     { value: QueryTLS57120ShowType.Summary, label: '彙總' },

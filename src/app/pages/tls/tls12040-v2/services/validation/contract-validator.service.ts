@@ -106,7 +106,8 @@ export class ContractValidatorService {
       { field: 'tlt_contract_edate', label: '營運截止日' },
       { field: 'tlt_term_type', label: '抽成別' },
       { field: 'comm_comp_type', label: '抽成額計算方式' },
-      { field: 'invoice_type', label: '發票類型' }
+      { field: 'invoice_type', label: '發票類型' },
+      { field: 'check_day', label: '結帳後幾日付款' }
     ];
 
     requiredFields.forEach(({ field, label }) => {
@@ -244,6 +245,23 @@ export class ContractValidatorService {
         });
       }
     });
+
+    // C 類：(期數-1)*每月金額 + 首期金額 必須等於總金額
+    fareDataByType['C']
+      ?.filter(item => item.is_selected && item._status !== 'deleted')
+      .forEach(item => {
+        const rec = item as unknown as Record<string, unknown>;
+        const total = Math.round(parseFloat(String(item.tpy_totalamt || 0)));
+        const monthly = Math.round(parseFloat(String(item.tpy_amount || 0)));
+        const down = Math.round(parseFloat(String(item.down_payment || 0)));
+        const periods = parseInt(String(item.period_nos || 1), 10);
+        if (total > 0 && monthly > 0 && periods >= 1) {
+          const calculated = (periods - 1) * monthly + down;
+          if (calculated !== total) {
+            allErrors.push(`【平均分攤C】${rec['cap_item_name'] || item.cap_item}：(期數-1)*每月金額+頭期款金額(${calculated.toLocaleString()})，不等於總金額(${total.toLocaleString()})`);
+          }
+        }
+      });
 
     return {
       isValid: allErrors.length === 0,

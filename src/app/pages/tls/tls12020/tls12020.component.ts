@@ -10,6 +10,7 @@ import { finalize } from 'rxjs';
 import { transformOptionsForExport } from 'src/app/others/componentextends/basic-print/basic-print-data.component';
 import { TLS12020Service } from '../../../service/api/tls/tls12020.service';
 import { DropDownListService, IDropdownItem } from '../../../service/utility/dropDownList.service';
+import { VendorCategoryOptionsService } from '../../../others/services/dropdownservice/vendor-category-options.service';
 import { MenubarComponent } from '../../../shared/components/menubar/menubar.component';
 import { BasicQueryPageComponent } from '../../../shared/componentextends/basic-qpage/basic-query-page.component';
 import { ButtonComponent } from '../../../shared/components/button/button.component';
@@ -87,7 +88,8 @@ export class TLS12020Component extends BasicQueryPageComponent<any> implements O
   buildingNoOptions: IDropdownItem[] = [];
   constructor(
     public readonly tls12020Service: TLS12020Service,
-    private dropDownListService: DropDownListService
+    private dropDownListService: DropDownListService,
+    private vendorCategoryService: VendorCategoryOptionsService
   ) {
     super();
   }
@@ -126,29 +128,18 @@ export class TLS12020Component extends BasicQueryPageComponent<any> implements O
         }));
       });
 
-    // 統編 API (POS2013)：顯示採用 `${item.No}-${item.Name}` 並去重相同 No+Name
-    this.dropDownListService.queryPOS2013_DropDownList()
+    // 統編（從潛在客戶）
+    this.vendorCategoryService.getPotentialCustomerVendorOptions()
       .pipe(untilDestroyed(this))
-      .subscribe(res => {
-        const data = res.Data || [];
-        const seen = new Set<string>();
-        this.vendorUIDOptions = [];
-        for (const item of data) {
-          const baseNo = item.No ?? '';
-          const name = item.Name ?? item.ShortName ?? '';
-          const key = `${baseNo}|${name}`; // 去重依據仍為 No + Name
-          if (seen.has(key)) continue;
-          seen.add(key);
-          const displayNo = item.VEN_No ?? baseNo; // 下拉顯示使用 VEN_No（若存在）否則回落為 No
-          this.vendorUIDOptions.push({
-            label: `${displayNo}-${name}`,
-            value: baseNo,
-            Name: name,
-            No: baseNo,
-            ShortName: item.ShortName,
-            VEN_No: item.VEN_No
-          });
-        }
+      .subscribe(options => {
+        this.vendorUIDOptions = options.map(x => ({
+          label: x.label,
+          value: x.No,
+          Name: x.Name,
+          No: x.No,
+          ShortName: '',
+          VEN_No: x.VEN_No
+        }));
       });
 
     this.dropDownListService.queryTBLUSER_DropDownList().pipe(untilDestroyed(this)).subscribe(res => {

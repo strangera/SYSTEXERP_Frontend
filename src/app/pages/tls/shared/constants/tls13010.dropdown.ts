@@ -384,19 +384,19 @@ export class TLS13010DropdownService {
  * 載入 POS2013 選項（含重試）
  */
   private initPOS2013OptionsWithRetry(): Observable<Pos2013DropdownOption[]> {
-    console.log('🔄 開始載入 POS2013 選項');
+    console.log('🔄 開始載入廠商選項（從潛在客戶）');
 
-    return this.vendorCategoryService.getVendorCategoryNoNameOptions("1").pipe(
+    return this.vendorCategoryService.getPotentialCustomerVendorOptions().pipe(
       retry({
         count: 2,
         delay: () => timer(1000)
       }),
       tap((response: any[]) => {
         this.pos2013Options = response;
-        console.log('✅ POS2013選項載入完成:', this.pos2013Options.length);
+        console.log('✅ 廠商選項載入完成:', this.pos2013Options.length);
       }),
       catchError(error => {
-        console.error('❌ 載入POS2013選項失敗:', error);
+        console.error('❌ 載入廠商選項失敗:', error);
         this.pos2013Options = [];
         return of<Pos2013DropdownOption[]>([]);
       })

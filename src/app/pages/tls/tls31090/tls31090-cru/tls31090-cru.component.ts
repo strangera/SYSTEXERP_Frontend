@@ -5,8 +5,8 @@ import { DropDownListService, IDropdownItem } from '@service/utility/dropDownLis
 import { TableReportComponent } from '@shared/components/table-report/table-report.component';
 import { DialogModule } from 'primeng/dialog';
 import { finalize } from 'rxjs';
-import { ReportColumn } from '../../tls2f010-cru/tls2f010-table-report.model';
-import { filterHourColumns } from '../../TLS30000/common/report-hour-columns.const';
+import { ReportColumn } from '@shared/components/table-report/table-report.model';
+import { filterHourColumns, formatHourReportInt } from '../../TLS30000/common/report-hour-columns.const';
 
 @Component({
   selector: 'app-tls31090-cru',
@@ -60,12 +60,12 @@ export class Tls31090CRUComponent implements OnChanges, OnInit {
       { field: 'floor_desc', header: '樓層名稱', visible: true, align: 'left' },
       { field: 'TimeType', header: '時段類型', visible: true, align: 'left' },
       ...filteredHours,
-      { field: 'ReentryAmt', header: '補登', visible: true, format: formatAmount, align: 'right' },
-      { field: 'PresaleCheckoutAmt', header: '預售結帳', visible: true, format: formatAmount, align: 'right' },
-      { field: 'PrePerformance', header: '預售業績', visible: PreSale === true, format: formatAmount, align: 'right' },
+      { field: 'ReentryAmt', header: '補登', visible: true, align: 'right', format: formatHourReportInt, reportType: 'integer' },
+      { field: 'PresaleCheckoutAmt', header: '預售結帳', visible: true, align: 'right', format: formatHourReportInt, reportType: 'integer' },
+      { field: 'PrePerformance', header: '預售業績', visible: PreSale === true, align: 'right', format: formatHourReportInt, reportType: 'integer' },
       { field: 'ConsumerNum', header: '消費人數', visible: ConsumerNum === true, format: formatAmount, align: 'right' },
-      { field: 'ConsumerOrder', header: '消費客單', visible: ConsumerNum === true, format: formatAmount, align: 'right' },
-      { field: 'SubTotal', header: '小計', visible: true, format: formatAmount, align: 'right' },
+      { field: 'ConsumerOrder', header: '消費客單', visible: ConsumerNum === true, align: 'right', format: formatHourReportInt, reportType: 'integer' },
+      { field: 'SubTotal', header: '小計', visible: true, align: 'right', format: formatHourReportInt, reportType: 'integer' },
     ];
   }
 
@@ -121,7 +121,7 @@ export class Tls31090CRUComponent implements OnChanges, OnInit {
           PrePerformance: t.PrePerformance ?? 0,
           ConsumerNum: t.ConsumerNum ?? 0,
           ConsumerOrder: t.ConsumerOrder ?? 0,
-          SubTotal: t.Sales ?? 0,
+          SubTotal: t.SubTotal ?? 0,
         } : null;
         this.totalRecords = this.data.length;
       });

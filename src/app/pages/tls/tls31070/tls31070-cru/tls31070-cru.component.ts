@@ -7,8 +7,10 @@ import { DialogModule } from 'primeng/dialog';
 import { finalize } from 'rxjs';
 import { environment } from 'src/environments/environment';
 import { NotificationService } from '../../../../shared/components/notification-message/notification.service';
-import { ColumnGroup, formatAmount, formatAmountWithDecimals, formatPercentage, ReportColumn } from '../../tls2f010-cru/tls2f010-table-report.model';
+import { ReportColumn } from '@shared/components/table-report/table-report.model';
+import { ColumnGroup, formatAmount, formatPercentage } from '@pages/tls/tls2f010-cru/tls2f010-table-report.model';
 import { applyDisplayStatusVisibility } from '../../TLS30000/common/report-display-status.util';
+import { formatReportInt, formatReportRate, formatReportSpace } from '@pages/tls/TLS30000/common/report-number-format.util';
 
 @Component({
   selector: 'app-tls31070-cru',
@@ -39,22 +41,22 @@ export class Tls31070CRUComponent implements OnChanges {
   columns: ReportColumn[] = [
     { field: 'tlt_no', header: '專櫃編號', align: 'left' },
     { field: 'tlt_name', header: '專櫃名稱', align: 'left' },
-    { field: 'budget', header: '營業目標', groupField: '營業額', format: formatAmount, align: 'right' },
-    { field: 'AVN_TotSaleAmt', header: '營業實績', groupField: '營業額', format: formatAmount, align: 'right' },
-    { field: 'AchievementRate', header: '達成率', groupField: '營業額', format: (v) => formatPercentage(v, 2), align: 'right' },
+    { field: 'budget', header: '營業目標', groupField: '營業額', align: 'right', format: formatReportInt, reportType: 'integer' },
+    { field: 'AVN_TotSaleAmt', header: '營業實績', groupField: '營業額', align: 'right', format: formatReportInt, reportType: 'integer' },
+    { field: 'AchievementRate', header: '達成率', groupField: '營業額', align: 'right', format: formatReportRate, exportFormat: 'percentage1' },
     { field: 'BudgetRate', header: '營業目標佔比', groupField: '營業佔比', format: (v) => formatPercentage(v, 2), align: 'right' },
     { field: 'PerformanceRate', header: '營業實績佔比', groupField: '營業佔比', format: (v) => formatPercentage(v, 2), align: 'right' },
     { field: 'TxnCount', header: '交易筆數', groupField: '客單價', format: formatAmount, align: 'right' },
-    { field: 'AvgTicket', header: '客單價', groupField: '客單價', format: formatAmount, align: 'right' },
-    { field: 'tlt_space', header: '坪數', groupField: '營業坪效', format: (v) => formatAmountWithDecimals(v, 2), align: 'right' },
+    { field: 'AvgTicket', header: '客單價', groupField: '客單價', align: 'right', format: formatReportInt, reportType: 'integer' },
+    { field: 'tlt_space', header: '坪數', groupField: '營業坪效', align: 'right', format: formatReportSpace, exportFormat: 'decimal2' },
     { field: 'MonthlyPSM', header: '坪效', groupField: '營業坪效', format: (v) => v === undefined ? '' : formatAmount(v), align: 'right' },
-    { field: 'MonthlyBudgetTotal', header: '月營業目標', groupField: '月累計', format: formatAmount, align: 'right' },
-    { field: 'MonthlySalesTotal', header: '月營業實績', groupField: '月累計', format: formatAmount, align: 'right' },
-    { field: 'CompletionRate', header: '完成率', groupField: '月累計', format: (v) => formatPercentage(v, 2), align: 'right' },
+    { field: 'MonthlyBudgetTotal', header: '月營業目標', groupField: '月累計', align: 'right', format: formatReportInt, reportType: 'integer' },
+    { field: 'MonthlySalesTotal', header: '月營業實績', groupField: '月累計', align: 'right', format: formatReportInt, reportType: 'integer' },
+    { field: 'CompletionRate', header: '完成率', groupField: '月累計', align: 'right', format: formatReportRate, exportFormat: 'percentage1' },
 
-    { field: 'PrePerformance', header: '預售業績', visible: false, format: formatAmount, align: 'right' },
+    { field: 'PrePerformance', header: '預售業績', visible: false, align: 'right', format: formatReportInt, reportType: 'integer' },
     { field: 'ConsumerNum', header: '消費人數', visible: false, format: formatAmount, align: 'right' },
-    { field: 'ConsumerOrder', header: '消費客單', visible: false, format: formatAmount, align: 'right' },
+    { field: 'ConsumerOrder', header: '消費客單', visible: false, align: 'right', format: formatReportInt, reportType: 'integer' },
   ];
 
   // --- 動態欄位重構點 --- (Detail buildRequest 同步開關與內部 setColumns)
@@ -147,6 +149,7 @@ export class Tls31070CRUComponent implements OnChanges {
           MonthlySalesTotal: this.footerTotal.TotalMonthlySales,
           AchievementRate: this.footerTotal.AvgAchievementRate,
           CompletionRate: this.footerTotal.AvgCompletionRate,
+          PrePerformance: this.footerTotal.TotalPrePerformance,
         } : null;
         this.totalRecords = res.TotalCount;
       });

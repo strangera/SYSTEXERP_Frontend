@@ -91,7 +91,7 @@ export const TLS_COMMON_FORM_DEFAULTS = {
   check_typeList: ['1', '2', '3'],   // 對帳方式：郵寄 + 網路（複選）
   paytype: '1',                      // 付款方式：匯款
   invoice_type: '0',                 // 請款單據別：發票
-  check_day: 0,                      // 結帳後幾日付款
+  check_day: null as number | null,  // 結帳後幾日付款
 
   // ========== 目標營業額 ==========
   total_amt: '',                     // 會被 SPECIFIC_DEFAULTS 覆蓋
