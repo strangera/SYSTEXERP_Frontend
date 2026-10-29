@@ -75,25 +75,16 @@ export class Tls32040CRUComponent implements OnChanges {
     { field: 'Diff_MonthSpaceEff', header: '月坪效差異', visible: false, format: (value) => formatAmountWithDecimals(value, 0), align: 'right' },
     { field: 'Diff_MonthSpaceContrib', header: '月坪貢獻差異', visible: false, format: (value) => formatAmountWithDecimals(value, 0), align: 'right' },
 
-    { field: 'Space', header: '營業坪數', visible: true, format: formatReportSpace, exportFormat: 'decimal2', align: 'right' },
+    { field: 'Space', header: '營業坪數', visible: true, format: (value) => formatAmountWithDecimals(value, 2), exportFormat: 'decimal2', align: 'right' },
+    { field: 'Base_DaySpaceEff', header: '本期日平均坪效', visible: true, format: formatAmount, align: 'right' },
   ];
 
   ngOnChanges(changes: SimpleChanges): void {
     if (changes['visible']?.currentValue === true && this.rowData && this.queryConditions) {
       this.data = [];
       this.totalRecords = 0;
-      this.setMonthSpaceColumnsVisible(['MONTH', 'HALFYEAR', 'YEAR'].includes(this.queryConditions.ReportType));
       this.queryDetail();
     }
-  }
-
-  private setMonthSpaceColumnsVisible(visible: boolean): void {
-    const fields = [
-      'Base_MonthSpaceEff', 'Base_MonthSpaceContrib',
-      'Comp_MonthSpaceEff', 'Comp_MonthSpaceContrib',
-      'Diff_MonthSpaceEff', 'Diff_MonthSpaceContrib',
-    ];
-    this.columns = this.columns.map(col => fields.includes(col.field) ? { ...col, visible } : col);
   }
 
   // 沿用主查詢頁的 historyRequestBody，僅將被點擊列的 OrgId 帶入 OrgList

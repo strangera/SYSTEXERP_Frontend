@@ -19,7 +19,7 @@ import { ButtonModule } from 'primeng/button';
 import { ChartModule } from 'primeng/chart';
 import { CheckboxModule } from 'primeng/checkbox';
 import { TableModule } from 'primeng/table';
-import { debounceTime, finalize, map, of, switchMap } from 'rxjs';
+import { debounceTime, finalize, map, of, switchMap, tap } from 'rxjs';
 import { ButtonComponent } from '../../../shared/components/button/button.component';
 import { CalendarComponent } from '../../../shared/components/calendar/calendar.component';
 import { MenubarComponent } from '../../../shared/components/menubar/menubar.component';
@@ -250,7 +250,8 @@ export class TLS32040Component extends BasicQueryPageComponent<TLS32040Response>
     { field: 'Diff_MonthSpaceContrib', header: '月坪貢獻差異', visible: false, format: (value) => formatAmountWithDecimals(value, 0), align: 'right', groupField: '差異' },
 
     // ================= 坪效 Group =================
-    { field: 'Space', header: '營業坪數', visible: true, format: formatReportSpace, exportFormat: 'decimal2', align: 'right', groupField: '坪效' },
+    { field: 'Space', header: '營業坪數', visible: true, format: (value) => formatAmountWithDecimals(value, 2), exportFormat: 'decimal2', align: 'right', groupField: '坪效' },
+    { field: 'Base_DaySpaceEff', header: '本期日平均坪效', visible: true, format: formatAmount, align: 'right', groupField: '坪效' },
   ];
   // 報表分組標頭：本期/上期/差異/坪效，基本資訊與預售/消費人數欄位維持無群組（比照 TLS31010 既有慣例）
   columnGroup: ColumnGroup[] = [
@@ -434,6 +435,10 @@ export class TLS32040Component extends BasicQueryPageComponent<TLS32040Response>
         return this.dropDownListService.queryTLTBUSSCLASS_DropDownList_new({ queryTLTBUSSCLASSInfos }).pipe(
           map(res => ({ selectedMValues, data: res.Data }))
         );
+      }),
+
+      tap(result => {
+        console.log('所有 API 呼叫結果：', result);
       })
     ).subscribe(result => {
 
@@ -471,6 +476,7 @@ export class TLS32040Component extends BasicQueryPageComponent<TLS32040Response>
       }, {} as Record<string, any>);
 
       this.bus_sclass_Option = Object.values(groupedData);
+      console.log('最終分組後的小分類選項：', this.bus_sclass_Option);
     });
 
     this.dropDownListService.querySYS3100_DropDownList().pipe(untilDestroyed(this)).subscribe(res => {
@@ -516,14 +522,14 @@ export class TLS32040Component extends BasicQueryPageComponent<TLS32040Response>
 
       } as TLS32040Request;
 
-      const showMonthSpace = ['MONTH', 'HALFYEAR', 'YEAR'].includes(formValue.ReportType);
+      console.log('主查詢請求', formValue);
 
       this.tls32040Service.queryTLS32040(formValue).pipe(finalize(() => this.loading = false), untilDestroyed(this)).subscribe(res => {
 
-        this.setMonthSpaceColumnsVisible(showMonthSpace);
         this.data = res.Data ?? [];                           // 查詢資料
         this.historyRequestBody = formValue;                  // 查詢條件
         this.totalRecords = res.Data.length;              // 等候端
+        console.log('主查詢結果', res.Data);
         this.queryStateService.setQueryState(this.ProgNo, frm.getRawValue());
         // ---同步儲存比較表單的query資訊---
         this.queryStateService.setQueryState('tls32040_Date', this.dateForm);
@@ -648,6 +654,7 @@ export class TLS32040Component extends BasicQueryPageComponent<TLS32040Response>
           const chartData = this.buildLineChartData(res.Data);
           this.chartData = chartData;   // 綁定資料
           this.initChart();     // 初始化 options
+          console.log('圖表資料', chartData);
         }
       });
   }
@@ -813,6 +820,8 @@ export class TLS32040Component extends BasicQueryPageComponent<TLS32040Response>
 
   // 活動下拉改變
   queryEvent(event: any) {
+    console.log(event);
+    console.log(this.EventIDOptions);
     this.dateForm.controls['event_startdate'].setValue(this.EventIDOptions.find(x => x.value === event)?.BaseDateFrom ?? null);
     this.dateForm.controls['event_enddate'].setValue(this.EventIDOptions.find(x => x.value === event)?.BaseDateTo ?? null);
   }
@@ -1072,15 +1081,6 @@ export class TLS32040Component extends BasicQueryPageComponent<TLS32040Response>
     const yearStart = new Date(date.getFullYear(), 0, 1);
     const weekNo = Math.ceil((((date.getTime() - yearStart.getTime()) / 86400000) + 1) / 7);
     return String(weekNo);
-  }
-
-  private setMonthSpaceColumnsVisible(visible: boolean) {
-    const fields = [
-      'Base_MonthSpaceEff', 'Base_MonthSpaceContrib',
-      'Comp_MonthSpaceEff', 'Comp_MonthSpaceContrib',
-      'Diff_MonthSpaceEff', 'Diff_MonthSpaceContrib',
-    ];
-    this.columns = this.columns.map(col => fields.includes(col.field) ? { ...col, visible } : col);
   }
 
   setColumns() {

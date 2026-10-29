@@ -92,7 +92,7 @@ export class TLS31080Component extends BasicQueryPageComponent<TLS31080Response>
 
   columns: ReportColumn[] = this.buildColumns('A', null, null);
 
-  private readonly formatReportAmount = (value: number | string) => {
+  private readonly formatReportAmount = (value: any) => {
     if (typeof value === 'string' && value.endsWith('%')) {
       return value;
     }
