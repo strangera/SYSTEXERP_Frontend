@@ -20,6 +20,7 @@ import { MenubarComponent } from '../../../shared/components/menubar/menubar.com
 import { ButtonComponent } from '../../../shared/components/button/button.component';
 import { DropdownComponent } from '../../../shared/components/dropdown/dropdown.component';
 import { InputTextComponent } from '../../../shared/components/input-text/input-text.component';
+import { InputNumberComponent } from '../../../shared/components/input-number/input-number.component';
 import { MultiSelectComponent } from '../../../shared/components/multi-select/multi-select.component';
 
 @Component({
@@ -34,6 +35,7 @@ import { MultiSelectComponent } from '../../../shared/components/multi-select/mu
     FormsModule,
     ReactiveFormsModule,
     InputTextComponent,
+    InputNumberComponent,
     DropdownComponent,
     MultiSelectComponent,
     NgIf,
@@ -49,6 +51,10 @@ export class TLS11020CRUComponent extends BasicCruPageComponent<any> {
     { value: 'C', label: 'C-平均分攤' },
     { value: 'D', label: 'D-比率分攤' },
     { value: 'Z', label: 'Z-其他扣款' },
+  ];
+
+  edcSrcOptions = [
+    { value: 'L', label: 'L - 甲方提供信用卡設備' },
   ];
 
   accountOptions: any[] = [];
@@ -86,6 +92,9 @@ export class TLS11020CRUComponent extends BasicCruPageComponent<any> {
     DOWN_PAYMENT: [null as number | null],
     OVER_BASE_RATE: [null as number | null],
     CALC_SOURCE: [null as string | null],
+    edc_src: [null as string | null, [Validators.maxLength(1)]],
+    print_group: [null as string | null, [Validators.maxLength(20)]],
+    sort_order: [null as number | null],
   });
 
   constructor(
@@ -321,6 +330,9 @@ export class TLS11020CRUComponent extends BasicCruPageComponent<any> {
       DOWN_PAYMENT: null,
       OVER_BASE_RATE: null,
       CALC_SOURCE: null,
+      edc_src: null,
+      print_group: null,
+      sort_order: null,
     });
     this.dataForm.markAsPristine();
   }

@@ -89,13 +89,42 @@
         ></app-dropdown>
       </div>
 
-      <!-- 合約列印區分 / 分攤比率 -->
+      <!-- 合約列印區分 / 活動分組 / 顯示順序 / 信用卡設備來源 -->
       <div class="col-12 md:col-6 lg:col-4">
         <app-input-text
           label="合約列印區分"
           [control]="dataForm.controls.Print_Area"
           placeholder="請輸入合約列印區分"
         ></app-input-text>
+      </div>
+
+      <div class="col-12 md:col-6 lg:col-4">
+        <app-input-text
+          label="活動分組"
+          [control]="dataForm.controls.print_group"
+          placeholder="例：母親節、週年慶"
+        ></app-input-text>
+      </div>
+
+      <div class="col-12 md:col-6 lg:col-4">
+        <app-input-number
+          label="顯示順序"
+          [control]="dataForm.controls.sort_order"
+          placeholder="數字越小越前面"
+          [useGrouping]="false"
+        ></app-input-number>
+      </div>
+
+      <div class="col-12 md:col-6 lg:col-4">
+        <app-dropdown
+          label="信用卡設備來源"
+          [control]="dataForm.controls.edc_src"
+          [options]="edcSrcOptions"
+          optionLabel="label"
+          optionValue="value"
+          [showClear]="true"
+          placeholder="不適用"
+        ></app-dropdown>
       </div>
 
       <div class="col-12 md:col-6 lg:col-4" *ngIf="isBaseRateVisible">
