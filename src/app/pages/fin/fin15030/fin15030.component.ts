@@ -17,14 +17,14 @@ import { finalize } from 'rxjs';
 import { map, tap } from 'rxjs/operators';
 import { InputTextComponent } from 'src/app/shared/components/input-text/input-text.component';
 import { environment } from '../../../../environments/environment';
-import { MenubarComponent } from '../../../shared/components/menubar/menubar.component';
+import { createPaginationConfig } from '../../../others/component/table/table.model';
 import { BasicQueryPageComponent } from '../../../shared/componentextends/basic-qpage/basic-query-page.component';
 import { ButtonComponent } from '../../../shared/components/button/button.component';
 import { CalendarRangeComponent } from '../../../shared/components/calendar-range/calendar-range.component';
 import { CalendarComponent } from '../../../shared/components/calendar/calendar.component';
 import { DropdownComponent } from '../../../shared/components/dropdown/dropdown.component';
 import { InputTextRangeComponent } from '../../../shared/components/input-text-range/input-text-range.component';
-import { createPaginationConfig } from '../../../others/component/table/table.model';
+import { MenubarComponent } from '../../../shared/components/menubar/menubar.component';
 import { YearMonthComponent } from '../fin11020/query-year-month.component';
 
 export interface Option {
@@ -66,9 +66,9 @@ export class FIN15030Component extends BasicQueryPageComponent<FIN15030Data> imp
     TXN_Date_S: [null],                                         // 退出/折讓日期起 (date picker)
     TXN_Date_E: [null],                                         // 退出/折讓日期訖 (date picker)
     Credit_Type: [null],                                        // 區別 (dropdown)
-    INV_YM: ['', [Validators.required]],                      // 申報年月 (必填, date picker)
-    INV_Data_YM_S: [''],                                      // 資料所屬年月起 (date picker)
-    INV_Data_YM_E: [''],                                      // 資料所屬年月訖 (date picker)
+    INV_YM: [''],          // 申報年月
+    INV_Data_YM_S: [''],   // 資料所屬年月起
+    INV_Data_YM_E: [''],   // 資料所屬年月訖
     Source_Doc_No_S: ['', [Validators.maxLength(16)]],          // 憑證單號起 (string(16))
     Source_Doc_No_E: ['', [Validators.maxLength(16)]],          // 憑證單號訖 (string(16))
     Voucher_No_S: ['', [Validators.maxLength(16)]],             // 傳票號碼起 (string(16))
@@ -94,7 +94,7 @@ export class FIN15030Component extends BasicQueryPageComponent<FIN15030Data> imp
   btnLoading = false;
 
   columns: ReportColumn[] = [
-   
+
     { field: 'INV_Remark', header: '退出/折讓單號', visible: true },
     { field: 'INV_GUIType', header: '發票格式', visible: true, format: (value: string) => this.invoiceFormatOptions.find(opt => opt.value === value)?.label ?? value },
     { field: 'GUI_Track', header: '字軌', visible: true },
@@ -145,13 +145,8 @@ export class FIN15030Component extends BasicQueryPageComponent<FIN15030Data> imp
   ngOnInit(): void {
     this.initializePage('FIN15030', 'fin/fin15030', this.queryForm, (form) => this.onSubmit(form));
     this.loadDropdownOptions();
-    // 設定INV_YM預設值
-    const currentDate = new Date();
-    const currentMonth = currentDate.getMonth() + 1; // getMonth() returns 0-11
-    if (currentMonth % 2 !== 0) {
-      currentDate.setMonth(currentDate.getMonth() + 1);
-    }
-    this.queryForm.get('INV_YM')?.setValue(this.datePipe.transform((currentDate), 'yyyyMM'));
+  
+
   }
 
   private buildRequest(body?: { pageSize?: number; PageSize?: number; pageIndex?: number; PageIndex?: number; SortBy?: unknown }): FIN15030QueryRequest {
@@ -198,6 +193,12 @@ export class FIN15030Component extends BasicQueryPageComponent<FIN15030Data> imp
   isRowSelectable = (_rowData: FIN15030Data): boolean => true;
 
   onSubmit(frm: FormGroup): void {
+
+    // 申報年月或資料所屬年月二擇一必填
+    if (!this.validateRequiredFields()) {
+      return;
+    }
+
     this.handleSubmit(frm, () => {
       this.lastQueryBody = this.buildRequest({
         pageSize: frm.get('pageSize')?.value ?? 30,
@@ -207,6 +208,7 @@ export class FIN15030Component extends BasicQueryPageComponent<FIN15030Data> imp
 
       this.tableLoading.set(true);
       this.queryStateService.setQueryState(this.ProgNo, frm.getRawValue());
+
       this.queryFunction(this.lastQueryBody)
         .pipe(
           untilDestroyed(this),
@@ -254,17 +256,17 @@ export class FIN15030Component extends BasicQueryPageComponent<FIN15030Data> imp
   }
 
   private validateRequiredFields(): boolean {
-    if (this.queryForm.invalid) {
-      const errors: string[] = [];
-      if (!this.queryForm.get('INV_YM')?.value) errors.push('請填寫申報年月');
-      if (errors.length > 0) {
-        this.messageService.errorBubble(errors.join('<br>'));
-        return false;
-      }
+    const invYM = this.queryForm.get('INV_YM')?.value;
+    const dataYMS = this.queryForm.get('INV_Data_YM_S')?.value;
+    const dataYME = this.queryForm.get('INV_Data_YM_E')?.value;
+
+    if (!invYM && !dataYMS && !dataYME) {
+      this.messageService.errorBubble('請輸入申報年月或資料所屬年月');
+      return false;
     }
+
     return true;
   }
-
   private openDownloadWindow(printUrl: string): void {
     const downloadUrl = `${environment.ApiUrl}${printUrl}`;
     globalThis.open(downloadUrl, '_blank', 'width=1024,height=768,scrollbars=yes,resizable=yes');
