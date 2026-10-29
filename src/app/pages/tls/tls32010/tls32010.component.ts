@@ -73,7 +73,7 @@ export class TLS32010Component extends BasicQueryPageComponent<TLS32010Data> imp
   isPreSale = this.queryForm.get('PreSale')?.value ?? false;
   isConsumerNum = this.queryForm.get('ConsumerNum')?.value ?? false;
 
-  columns: ReportColumn[] = this.withPartialPeriodClass([
+  columns: ReportColumn[] = [
     { field: 'BuildingDesc', header: '館別', align: 'left' },
     { field: 'OrgName', header: '組織名稱', align: 'left' },
     { field: 'CabinetKindName', header: '櫃別', align: 'left' },
@@ -99,7 +99,7 @@ export class TLS32010Component extends BasicQueryPageComponent<TLS32010Data> imp
     { field: 'PreOrderAmt', header: '預售業績', visible: this.isPreSale, format: formatReportInt, align: 'right', isTotal: true },
     { field: 'ConsumerNum', header: '消費人數', visible: this.isConsumerNum, format: formatAmount, align: 'right', isTotal: true },
     { field: 'ConsumerOrder', header: '消費客單', visible: this.isConsumerNum, format: formatReportInt, align: 'right', isTotal: true },
-  ]);
+  ];
   columnGroup = [
     { field: '單位', header: '單位' },
     { field: '排名順位', header: '排名順位' }

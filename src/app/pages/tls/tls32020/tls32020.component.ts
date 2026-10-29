@@ -17,7 +17,7 @@ import { MenubarComponent } from '@shared/components/menubar/menubar.component';
 import { MultiSelectComponent } from '@shared/components/multi-select/multi-select.component';
 import { RadiobuttonComponent } from '@shared/components/radiobutton/radiobutton.component';
 import { TableReportComponent } from '@shared/components/table-report/table-report.component';
-import { ReportColumn } from '@shared/components/table-report/table-report.model';
+import { formatAmountWithDecimals, ReportColumn } from '@shared/components/table-report/table-report.model';
 import { formatReportInt, formatReportRatio, formatReportSpace } from '@pages/tls/TLS30000/common/report-number-format.util';
 import { FileExportService } from '@shared/service/file-export.service';
 import { AccordionModule } from 'primeng/accordion';
