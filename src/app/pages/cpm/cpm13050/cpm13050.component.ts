@@ -204,7 +204,7 @@ export class CPM13050Component extends BasicQueryPageComponent<any> implements O
     this.cpm13050Service.exportCPM13050PDF(this.historyRequestBody)
       .pipe(finalize(() => this.btnLoading = false))
       .subscribe({
-        next: (res) => this.downloadFile(res.body ?? new Blob(), 'CPM13050_專櫃停車折扣報表.pdf'),
+        next: (res) => this.downloadFile(res.body ?? new Blob(), '阜爾APS停車抵扣表.pdf'),
       });
   }
 
@@ -218,7 +218,7 @@ export class CPM13050Component extends BasicQueryPageComponent<any> implements O
     this.cpm13050Service.exportCPM13050(this.historyRequestBody)
       .pipe(finalize(() => this.btnLoading2 = false))
       .subscribe({
-        next: (res) => this.downloadFile(res.body ?? new Blob(), 'CPM13050_專櫃停車折扣報表.xlsx'),
+        next: (res) => this.downloadFile(res.body ?? new Blob(), '阜爾APS停車抵扣表.xlsx'),
       });
   }
 
