@@ -41,7 +41,8 @@ export class TLS2E090Component extends BasicQueryPageComponent<Tls2e090Data> imp
     sam_yyymm_Start: [new Date()],
     sam_yyymm_End: [new Date()],
     money_typeList: [null],
-    ven_no: [],
+    sam_termnoList: [null],
+    ven_noList: [null],
     tlt_noList: [null],
     org_idList: [null],
     tlt_floorList: [null],
@@ -86,6 +87,7 @@ export class TLS2E090Component extends BasicQueryPageComponent<Tls2e090Data> imp
 
   money_typeOptions = getSYS1000Options('money_type');
   tlt_term_typeOptions = getSYS1000Options('tlt_term_type');
+  sam_termnoOptions = [{ label: '1', value: '1' }, { label: '2', value: '2' }, { label: '3', value: '3' }];
   ven_noOptions = this.dropdown.queryPos2013({ VEN_Flag: '' });
   tlt_noOptions = this.dropdown.queryTltTalent();
   org_idOptions = this.dropdown.querySys3100();

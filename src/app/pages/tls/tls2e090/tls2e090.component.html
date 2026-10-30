@@ -18,6 +18,11 @@
               [submitted]="submitted"></app-multi-select>
           </div>
           <div class="col-12 md:col-6 lg:col-4">
+            <app-multi-select label="帳次" controlName="sam_termnoList" [options]="sam_termnoOptions"
+              optionLabel="label" optionValue="value" [control]="queryForm.controls.sam_termnoList"
+              [submitted]="submitted"></app-multi-select>
+          </div>
+          <div class="col-12 md:col-6 lg:col-4">
             <app-multi-select label="抽成方式" controlName="tlt_term_typeList" [options]="tlt_term_typeOptions"
               optionLabel="label" optionValue="value" [control]="queryForm.controls.tlt_term_typeList"
               [submitted]="submitted"></app-multi-select>
@@ -25,8 +30,9 @@
         </div>
         <div class="grid p-fluid">
           <div class="col-12 md:col-6 lg:col-4">
-            <app-dropdown label="廠商編號/名稱" controlName="ven_no" [options]="ven_noOptions | async" optionLabel="label"
-              optionValue="value" [control]="queryForm.controls.ven_no" [submitted]="submitted"></app-dropdown>
+            <app-multi-select label="廠商編號/名稱" controlName="ven_noList" [options]="ven_noOptions | async"
+              optionLabel="label" optionValue="value" [control]="queryForm.controls.ven_noList"
+              [submitted]="submitted"></app-multi-select>
           </div>
           <div class="col-12 md:col-6 lg:col-4">
             <app-multi-select label="專櫃編號/名稱" controlName="tlt_noList" [options]="tlt_noOptions | async"

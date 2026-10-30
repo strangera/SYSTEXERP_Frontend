@@ -21,7 +21,8 @@ export interface Tls2e090QueryBody {
   sam_yyymm_End: string;
   money_typeList: string[];
   tlt_term_typeList: string[];
-  ven_no: string;
+  sam_termnoList?: string[];
+  ven_noList?: string[];
   tlt_noList: string[];
   org_idList: string[];
   tlt_floorList: string[];
