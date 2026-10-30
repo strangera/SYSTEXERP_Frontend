@@ -1,6 +1,6 @@
 import { DatePipe } from '@angular/common';
-import { ChangeDetectionStrategy, Component, computed, effect, inject, OnInit, signal, untracked, viewChild } from '@angular/core';
-import { toSignal } from '@angular/core/rxjs-interop';
+import { ChangeDetectionStrategy, Component, computed, DestroyRef, effect, inject, OnInit, signal, untracked, viewChild } from '@angular/core';
+import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { FormControl, FormsModule, ReactiveFormsModule, Validators } from '@angular/forms';
 import { TranslateModule } from '@ngx-translate/core';
 import { TableComponent } from '@others/component/table/table.component';
@@ -23,7 +23,7 @@ import { ErrorReportService } from '@shared/service/error-report.service';
 import { NGXLogger } from 'ngx-logger';
 import { FileUpload, FileUploadHandlerEvent, FileUploadModule } from 'primeng/fileupload';
 import { PanelModule } from 'primeng/panel';
-import { finalize, map, Observable, tap } from 'rxjs';
+import { debounceTime, filter, finalize, map, merge, Observable, switchMap, tap } from 'rxjs';
 import { DropdownApiService } from 'src/app/service/utility/dropdown-api.service';
 import * as XLSX from 'xlsx-js-style';
 import { WorkBook, WorkSheet } from 'xlsx-js-style';
@@ -62,6 +62,7 @@ export class TLS26080CRUComponent extends BasicCruPageComponent<TLS26080Data> im
   private readonly tltIdFetchingSet = new Set<number>();
 
   private readonly erroreportService = inject(ErrorReportService);
+  private readonly destroyRef = inject(DestroyRef);
 
   public readonly campaignForm = this.formBuilder.group({
     CampaignId: new FormControl<string | undefined>(undefined), // 活動編號
@@ -173,10 +174,10 @@ export class TLS26080CRUComponent extends BasicCruPageComponent<TLS26080Data> im
 
   public readonly queryTalentDialog = () => {
     this.dialogLoading.set(true);
-    const campaign = this.selectedCampaign();
+    // 一律以畫面上的活動起始日(起迄)查詢，不論是選活動帶入或手動調整
     return this.service.searchTltTalentForDialog({
-      tlt_bdate: campaign ? new Date(campaign.StartTime) : this.df().pod_sdate.value,
-      tlt_edate: campaign ? new Date(campaign.EndTime) : this.df().pod_edate.value,
+      tlt_bdate: this.df().pod_sdate.value,
+      tlt_edate: this.df().pod_edate.value,
     }).pipe(
       map(res => {
         const { tlt_no, tlt_name } = this.dialogQueryForm.getRawValue();
@@ -192,11 +193,9 @@ export class TLS26080CRUComponent extends BasicCruPageComponent<TLS26080Data> im
         this.dialogData.set(res);
         this.dialogLoading.set(false);
       }),
-      map(res => ({ Status: '0000', Data: res, TotalCount: res.length }))
     );
   };
 
-  private readonly lastOpenFlagCampaignId = signal<string | undefined>(undefined);
   private readonly lastDetailCampaignId = signal<string | undefined>(undefined);
 
   public readonly calcDateType = [
@@ -298,32 +297,6 @@ export class TLS26080CRUComponent extends BasicCruPageComponent<TLS26080Data> im
     this.logger.debug(`campaignEffect:`, [podDesc, selected]);
   }, { allowSignalWrites: true });
 
-  /** 活動切換後，依新活動日期重載專櫃選項（openflag API） */
-  public readonly campaignTalentOptionsEffect = effect(() => {
-    const selected = this.selectedCampaign();
-    if (!selected) return;
-    if (this.lastOpenFlagCampaignId() === selected.CampaignId) return;
-    this.lastOpenFlagCampaignId.set(selected.CampaignId);
-
-    this.fetchTltTalentOptions({
-      ven_no: '',
-      tlt_bdate: new Date(selected.StartTime),
-      tlt_edate: new Date(selected.EndTime),
-    }).subscribe({
-      next: res => {
-        const options = res.map(item => ({
-          ...item,
-          No: item['No'] ?? item.value,
-          Name: item['Name'] ?? item.label,
-          value: item.value ?? item['No'],
-          label: item.label ?? `${item['No']}-${item['Name']}`,
-          talent_id: item.talent_id,
-        }));
-        this.service.tltTalentOptions.set(options);
-      },
-    });
-  }, { allowSignalWrites: true });
-
   /** 新增模式選活動後，主動查詢 detail 並帶回合約分攤欄位 */
   public readonly createCampaignDetailEffect = effect(() => {
     if (!this.isFormCreateable) return;
@@ -405,15 +378,17 @@ export class TLS26080CRUComponent extends BasicCruPageComponent<TLS26080Data> im
 
     return [
       {
-        field: 'tlt_no',
+        // 同一專櫃編號可能有多份契約，下拉以 talent_id（契約層級）作為值，才能分辨選到哪份契約
+        field: 'talent_id',
         header: '專櫃編號',
         type: this.isFormReadable ? undefined : 'dropdown',
         showClear: false,
-        options: this.service.tltTalentOptions(),
+        options: (r: TLS26080EditTable) => this.getTalentOptionsForRow(r),
         optionLabel: 'label',
-        optionValue: 'No',
+        optionValue: 'talent_id',
         templateLabel: 'label',
-        validate: [validateRequired],
+        format: (_v, _i, r) => r?.tlt_no ?? '',
+        validate: [(v, r, d, f, h) => validateRequired(v ? String(v) : '', r, d, f, h)],
         disabled: (r) => r.pod_status !== '0',
       },
       {
@@ -513,8 +488,8 @@ export class TLS26080CRUComponent extends BasicCruPageComponent<TLS26080Data> im
       || this.uploadLoading()
       || this.downloadLoading()
       || this.campaignLoading()
-      || this.service.capItemsLoading()
-      || this.service.tltTalentOptionsLoading();
+      || this.service.capItemsLoading();
+    // 不含 tltTalentOptionsLoading：活動日期異動重抓專櫃選項不卡畫面，選到舊期間契約由存檔時的期間檢查擋下
   });
 
   constructor(
@@ -546,6 +521,14 @@ export class TLS26080CRUComponent extends BasicCruPageComponent<TLS26080Data> im
       });
 
     this.fetchTltTalentOptions({ ven_no: '', tlt_bdate: this.df().pod_sdate.value, tlt_edate: this.df().pod_edate.value }).subscribe();
+
+    // 活動起始日(起迄)異動（選活動帶入或手動調整）後，依畫面日期重載專櫃選項
+    merge(this.df().pod_sdate.valueChanges, this.df().pod_edate.valueChanges).pipe(
+      debounceTime(300),
+      filter(() => this.df().pod_sdate.value != null && this.df().pod_edate.value != null),
+      switchMap(() => this.fetchTltTalentOptions({ ven_no: '', tlt_bdate: this.df().pod_sdate.value, tlt_edate: this.df().pod_edate.value })),
+      takeUntilDestroyed(this.destroyRef),
+    ).subscribe();
 
     this.logger.debug(`init:`, [this.rowdata, this.campaignData()]);
   }
@@ -584,16 +567,6 @@ export class TLS26080CRUComponent extends BasicCruPageComponent<TLS26080Data> im
         return;
       }
 
-      const tltTalentMap = this.service.tltTalentMap();
-      const hasUnknownTlt = validTableData.some(
-        item => !tltTalentMap.has(String(item.tlt_no)),
-      );
-      if (hasUnknownTlt) {
-        this.messageService.errorBubble('專案編號不存在，無法儲存');
-        this.tableLoading.set(false);
-        return;
-      }
-
       // 逐筆驗證表格資料
       for (const item of validTableData) {
         if (!item.tlt_no || !item.calc_date_type) {
@@ -628,6 +601,16 @@ export class TLS26080CRUComponent extends BasicCruPageComponent<TLS26080Data> im
         }
       }
 
+      // 選完專櫃後活動日期仍可調整，存檔前再檢查專櫃營運期間是否與活動期間重疊
+      const outOfPeriodApplyNos = this.getOutOfPeriodApplyNos(validTableData, d.pod_sdate, d.pod_edate);
+      if (outOfPeriodApplyNos.length) {
+        const period = `${this.datePipe.transform(d.pod_sdate, 'yyyy/MM/dd')}~${this.datePipe.transform(d.pod_edate, 'yyyy/MM/dd')}`;
+        this.messageService.errorBubble(outOfPeriodApplyNos.map(no => `招募編號(${no})不在活動期間(${period})內`).join('\n'));
+        this.tableLoading.set(false);
+        return;
+      }
+
+
       const raw = {
         ...d,
         pod_no: d.pod_no ?? '',
@@ -645,8 +628,9 @@ export class TLS26080CRUComponent extends BasicCruPageComponent<TLS26080Data> im
           return {
             ...row,
             pod_no: d.pod_no ?? '',
-            tlt_no: this.service.tltTalentMap().get(item.tlt_no)?.value ?? '',
-            tlt_name: this.service.tltTalentMap().get(item.tlt_no)?.['Name'] ?? '',
+            // 專櫃編號/名稱直接取自列上所選契約，不再反查目前活動期間的下拉選項
+            tlt_no: item.tlt_no ?? '',
+            tlt_name: item.tlt_name ?? '',
             calc_date_type: item.calc_date_type ?? 'Y',
             cap_item_D16: item.cap_item_D16 ?? 'D16',
             cap_item_D17: item.cap_item_D17 ?? 'D17',
@@ -681,6 +665,10 @@ export class TLS26080CRUComponent extends BasicCruPageComponent<TLS26080Data> im
   }
 
   public openDialog(): void {
+    if (this.df().pod_sdate.value == null || this.df().pod_edate.value == null) {
+      this.messageService.errorBubble('請先填寫活動起始日(起迄)');
+      return;
+    }
     this.selectedItemsDialog.set([]);
     this.displayDialog.set(true);
     this.onQueryDialog();
@@ -801,42 +789,66 @@ export class TLS26080CRUComponent extends BasicCruPageComponent<TLS26080Data> im
     ).subscribe({
       next: res => {
         const data = res.queryTLS26080_DetailResponses || [];
+        let added = 0;
+        let updated = 0;
+        let skipped = 0;
         if (data.length > 0) {
           const ids = data.map((item: any) => Number(item.talent_id)).filter(Boolean);
           this.batchFetchTltIdOptions(ids);
-          this.tableData.update(td => {
-            if (td.length === 0) return data.map(item => ({
-              ...item,
-              _rowKey: crypto.randomUUID(),
-              tlt_id_desc: this.service.tltTalentMap().get(item.tlt_no)?.['tlt_id_desc'] || '',
-              tlt_name: this.service.tltTalentMap().get(item.tlt_no)?.['Name'] || '',
-              pod_no: item.pod_no ?? this.getPodNo()!,
+
+          // 以「合約(talent_id) + 抽成類別」判斷是否為同一列：同專櫃不同合約視為不同列
+          const rowKey = (r: { talent_id: number; tlt_id: string }) => `${r.talent_id}|${r.tlt_id}`;
+          const rows = [...this.tableData()];
+          const originalLength = rows.length;
+          const indexByKey = new Map(rows.map((r, i) => [rowKey(r), i]));
+
+          for (const item of data) {
+            const imported = {
+              ...item, // 櫃位名稱/抽成類別名稱/招募編號/營運起訖皆由後端依選定合約帶入
               tpy_rate_D16: Number(item.tpy_rate_D16),
               tpy_rate_D17: Number(item.tpy_rate_D17),
-            }));
-            return [
-              ...td,
-              ...data.map(item => ({
-                ...item,
-                _rowKey: crypto.randomUUID(),
-                tlt_id_desc: this.service.tltTalentMap().get(item.tlt_no)?.['tlt_id_desc'] || '',
-                tlt_name: this.service.tltTalentMap().get(item.tlt_no)?.['Name'] || '',
-                pod_no: item.pod_no ?? this.getPodNo()!,
-                tpy_rate_D16: Number(item.tpy_rate_D16),
-                tpy_rate_D17: Number(item.tpy_rate_D17),
-              })).filter(newItem => !td.some(existingItem => existingItem.tlt_no === newItem.tlt_no && existingItem.tlt_id === newItem.tlt_id)),
-            ];
-          });
+            };
+            const key = rowKey(item);
+            const index = indexByKey.get(key);
+
+            if (index === undefined) {
+              indexByKey.set(key, rows.length);
+              rows.push({ ...imported, _rowKey: crypto.randomUUID(), pod_no: item.pod_no ?? this.getPodNo()! });
+              added++;
+              continue;
+            }
+
+            const existing = rows[index];
+            // 已核准的列表格不可編輯，匯入也不覆蓋
+            if (existing.pod_status !== '0') {
+              skipped++;
+              continue;
+            }
+            // 重複列以 Excel 為準覆蓋；保留原列的識別與狀態欄位（id/_rowKey/pod_no/pod_status）。
+            // Excel 內同一合約+抽成類別重複時，後面的列會覆蓋前面的
+            rows[index] = {
+              ...existing,
+              ...imported,
+              id: existing.id,
+              _rowKey: existing._rowKey,
+              pod_no: existing.pod_no,
+              pod_status: existing.pod_status,
+            };
+            if (index < originalLength) updated++; // Excel 內重複只算一次新增，不計入更新
+          }
+          this.tableData.set(rows);
         }
+
+        const summary = `新增 ${added} 筆、更新 ${updated} 筆${skipped ? `、已核准略過 ${skipped} 筆` : ''}`;
         if (!res.Success) {
           // Success = false 代表有部分失敗，提示匯入結果並提供錯誤檔
           this.erroreportService.showImportError(
             res.ErrorFilePath,
-            `匯入完畢：成功 ${res.SuccessCount} 筆，失敗 ${res.ErrorCount} 筆`
+            `匯入完畢：成功 ${res.SuccessCount} 筆（${summary}），失敗 ${res.ErrorCount} 筆`
           );
         } else {
           // 全部成功
-          this.messageService.successBubble('上傳成功');
+          this.messageService.successBubble(`上傳成功：${summary}`);
         }
       },
       error: err => this.messageService.errorBubble(err.message || '上傳失敗'),
@@ -853,21 +865,18 @@ export class TLS26080CRUComponent extends BasicCruPageComponent<TLS26080Data> im
     talentId: number
   ): void {
     switch (event.field) {
-      case 'tlt_no': {
-        // if (!this.duplicateVal(event.value, rowData).isValid) {
-        //   this.messageService.errorBubble('專櫃編號重複');
-        //   this.fieldChanges.set(undefined);
-        //   this.tableData.update(td => [...td]);
-        //   return;
-        // }
-        const newTalentId = this.service.tltTalentOptions().find(o => o.value === event.value)?.talent_id;
-        if (newTalentId == null) {
+      case 'talent_id': {
+        // talent_id 為契約唯一值，專櫃編號/名稱/招募編號/營運起迄日一律取自同一筆選中的契約
+        const talent = this.service.tltTalentOptions().find(o => o.talent_id === Number(event.value));
+        if (!talent) {
           rowData._err = true;
           this.messageService.errorBubble('無法取得專櫃 ID');
           return;
         }
+        const newTalentId = talent.talent_id;
+        const newTltNo = (talent['No'] as string) ?? talent.value;
 
-        this.service.queryTLS26080TLTTALENT_D16_D17({ tlt_no: event.value, tlt_id: '0' })
+        this.service.queryTLS26080TLTTALENT_D16_D17({ tlt_no: newTltNo, tlt_id: '0' })
           .subscribe(d16Res => {
             const d16d17 = d16Res.Status === '0000' && d16Res.Data ? d16Res.Data : null;
 
@@ -884,8 +893,11 @@ export class TLS26080CRUComponent extends BasicCruPageComponent<TLS26080Data> im
                   return {
                     ...t,
                     talent_id: newTalentId,
-                    tlt_no: event.value,
-                    tlt_name: this.service.tltTalentMap().get(event.value)?.['Name'] ?? '',
+                    tlt_no: newTltNo,
+                    tlt_name: (talent['Name'] as string) ?? '',
+                    apply_no: (talent['apply_no'] as string | null) ?? null,
+                    tlt_contract_bdate: (talent['tlt_contract_bdate'] as string | null) ?? null,
+                    tlt_contract_edate: (talent['tlt_contract_edate'] as string | null) ?? null,
                     tlt_id: tltId,
                     tlt_id_desc: tltIdDesc,
                     tpy_rate_D16: d16d17 ? this.parseRateValue(d16d17.tpy_rate_D16) : t.tpy_rate_D16,
@@ -929,6 +941,11 @@ export class TLS26080CRUComponent extends BasicCruPageComponent<TLS26080Data> im
   }
 
   public async onExportExcelTemplate(): Promise<void> { // 加入 async
+    // 範例資料依活動起始日(起迄)查詢可選專櫃（與新增專櫃彈窗同規則），未填日期不可匯出
+    if (this.df().pod_sdate.value == null || this.df().pod_edate.value == null) {
+      this.messageService.errorBubble('請先填寫活動起始日(起迄)');
+      return;
+    }
     const exampleByApi = true;
     const headerRow1 = ['專櫃編號', '櫃位名稱', '抽成類別', '抽成類別名稱', '正檔起日計算', '匯入分攤', null, '合約建檔'];
     const headerRow2 = [null, null, null, null, null, 'D16', 'D17', 'D16', 'D17'];
@@ -1093,6 +1110,38 @@ export class TLS26080CRUComponent extends BasicCruPageComponent<TLS26080Data> im
     const fallback = 0;
     const parsed = Number(value);
     return Number.isNaN(parsed) ? fallback : parsed;
+  }
+
+  /** 回傳營運期間與活動期間沒有重疊的招募編號（營運起迄日缺漏也視為不符合） */
+  private getOutOfPeriodApplyNos(rows: TLS26080EditTable[], sdate: Date | null, edate: Date | null): string[] {
+    const toDay = (v: Date | string | null | undefined) => this.datePipe.transform(v, 'yyyy-MM-dd');
+    const podS = toDay(sdate);
+    const podE = toDay(edate);
+    if (!podS || !podE) return [];
+
+    const applyNos = rows
+      .filter(row => {
+        const contractS = toDay(row.tlt_contract_bdate);
+        const contractE = toDay(row.tlt_contract_edate);
+        // 與後端 queryTLTTALENT_tlt_openflag_DropDownList 同規則：契約起 <= 活動迄 且 契約迄 >= 活動起
+        return !contractS || !contractE || contractS > podE || contractE < podS;
+      })
+      .map(row => row.apply_no ?? '');
+    return Array.from(new Set(applyNos));
+  }
+
+  /**
+   * 表格專櫃下拉選項（以 talent_id 為值）。
+   * 調整活動日期後選項會依新期間重抓，該列原契約若已不在選項內，補回一筆讓畫面仍顯示原專櫃編號-名稱，
+   * 改由存檔時的期間檢查提示。
+   */
+  private getTalentOptionsForRow(row: TLS26080EditTable): (Option & { talent_id: number })[] {
+    const options = this.service.tltTalentOptions();
+    if (!row?.talent_id || options.some(o => o.talent_id === row.talent_id)) return options;
+    return [
+      ...options,
+      { value: row.tlt_no, label: `${row.tlt_no}-${row.tlt_name ?? ''}`, talent_id: row.talent_id },
+    ];
   }
 
   private mapDetailRows(data: TLS26080EditTable[]): TLS26080EditTable[] {
