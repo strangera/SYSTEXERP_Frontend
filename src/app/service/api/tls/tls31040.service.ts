@@ -24,6 +24,8 @@ export interface TLS31040Request {
   ConsumerNum?: boolean;
   pageSize?: number;
   pageIndex?: number;
+  /** 報表類型 1 日／2 週／3 月／4 半年／5 年／6 區間（匯出依此切換表頭；查詢 API 不使用） */
+  ReportType?: string;
 }
 
 export interface TLS31040Item {
@@ -76,6 +78,8 @@ export interface TLS31040DetailRequest {
   ConsumerNum?: boolean;
   pageSize?: number;
   pageIndex?: number;
+  /** 報表類型 1~6（匯出依此切換表頭；查詢 API 不使用） */
+  ReportType?: string;
 }
 
 export interface TLS31040PrintDetailRequest extends TLS31040DetailRequest {
@@ -101,6 +105,8 @@ export interface TLS31040DetailItem {
   tlt_space: number;
   MonthlyPSM: number;
   MonthlyPayment: number;
+  /** 櫃位營業期間不足查詢區間（月／半年／年報表整列標紅用） */
+  IsPartialPeriod: boolean;
   MonthlyBudgetTotal: number;
   MonthlySalesTotal: number;
   CompletionRate: number;

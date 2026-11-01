@@ -12,6 +12,7 @@ import { ReportColumn } from '@shared/components/table-report/table-report.model
 import { ColumnGroup, formatAmount } from '@pages/tls/tls2f010-cru/tls2f010-table-report.model';
 import { applyDisplayStatusVisibility } from '../../TLS30000/common/report-display-status.util';
 import { formatReportInt, formatReportRate, formatReportSpace } from '@pages/tls/TLS30000/common/report-number-format.util';
+import { isMonthlyReportType } from '@pages/tls/TLS30000/common/report-date-range.util';
 
 @Component({
   selector: 'app-tls31040-cru',
@@ -37,6 +38,9 @@ export class Tls31040CRUComponent implements OnChanges {
   footershowTotal: footerShowTotal | null = null;
   historyRequestBody: TLS31040DetailRequest | null = null;
 
+  /** 上次明細查詢是月/半年/年報表：顯示月坪效＋月坪貢獻，且營業期間不足的列標紅 */
+  private monthSpaceVisible = false;
+
   readonly detailQueryFn = (body: TLS31040DetailRequest) =>
     this.tls31040Service.queryTLS31040Detail(body);
 
@@ -56,6 +60,7 @@ export class Tls31040CRUComponent implements OnChanges {
     { field: 'AvgTicket', header: '客單價', groupField: '客單價', align: 'right', format: formatReportInt, reportType: 'integer' },
     { field: 'tlt_space', header: '坪數', groupField: '營業坪效', align: 'right', format: formatReportSpace, exportFormat: 'decimal2' },
     { field: 'MonthlyPSM', header: '坪效', groupField: '營業坪效', format: (v) => v === undefined ? '' : formatAmount(v), align: 'right' },
+    { field: 'MonthlyPayment', header: '月坪貢獻', groupField: '營業坪效', format: (v) => v === undefined ? '' : formatAmount(v), align: 'right', visible: false },
     { field: 'MonthlyBudgetTotal', header: '月營業目標', groupField: '月累計', align: 'right', format: formatReportInt, reportType: 'integer' },
     { field: 'MonthlySalesTotal', header: '月營業實績', groupField: '月累計', align: 'right', format: formatReportInt, reportType: 'integer' },
     { field: 'CompletionRate', header: '完成率', groupField: '月累計', align: 'right', format: formatReportRate, exportFormat: 'percentage1' },
@@ -64,6 +69,27 @@ export class Tls31040CRUComponent implements OnChanges {
     { field: 'ConsumerNum', header: '消費人數', visible: false, format: formatAmount, align: 'right' },
     { field: 'ConsumerOrder', header: '消費客單', visible: false, align: 'right', format: formatReportInt, reportType: 'integer' }
   ];
+
+  constructor() {
+    // 整列紅字：每個欄位的 cellClass 都看同一個旗標與列的 IsPartialPeriod（總計列 field='footer' 不標）
+    this.columns = this.columns.map((col) => ({
+      ...col,
+      cellClass: (row: TLS31040DetailItem, field?: string) => (this.isPartialPeriod(row, field) ? 'text-red-500' : ''),
+    }));
+  }
+
+  private isPartialPeriod(row: TLS31040DetailItem, field?: string): boolean {
+    return this.monthSpaceVisible && field !== 'footer' && row.IsPartialPeriod === true;
+  }
+
+  private setMonthSpaceColumnsVisible(monthly: boolean) {
+    this.monthSpaceVisible = monthly;
+    this.columns = this.columns.map((col) => {
+      if (col.field === 'MonthlyPSM') return { ...col, header: monthly ? '月坪效' : '坪效' };
+      if (col.field === 'MonthlyPayment') return { ...col, visible: monthly };
+      return col;
+    });
+  }
 
   // --- 動態欄位重構點 --- (在 queryDetail / sync 呼叫時根據主查詢帶入 visible 狀態)
   private syncColumnsVisibility(): void {
@@ -97,6 +123,7 @@ export class Tls31040CRUComponent implements OnChanges {
       PreSale: q.PreSale,
       ConsumerNum: q.ConsumerNum,
       pageSize: 100,
+      ReportType: q.ReportType,
     };
   }
 
@@ -108,6 +135,7 @@ export class Tls31040CRUComponent implements OnChanges {
     this.tls31040Service.queryTLS31040Detail(request)
       .pipe(finalize(() => this.loading = false))
       .subscribe(res => {
+        this.setMonthSpaceColumnsVisible(isMonthlyReportType(request.ReportType));
         this.data = res.Data ?? [];
         this.footerTotal = res.TotalData ?? null;
         this.footershowTotal = this.footerTotal ? {
@@ -115,6 +143,8 @@ export class Tls31040CRUComponent implements OnChanges {
           AVN_TotSaleAmt: this.footerTotal.TotalSales,
           TxnCount: this.footerTotal.TotalTxnCount,
           AvgTicket: this.footerTotal.AvgTicket,
+          MonthlyPSM: this.footerTotal.AvgPSM,
+          MonthlyPayment: this.footerTotal.AvgMonthlyPayment,
           MonthlyBudgetTotal: this.footerTotal.TotalMonthlyBudget,
           MonthlySalesTotal: this.footerTotal.TotalMonthlySales,
           AchievementRate: this.footerTotal.AvgAchievementRate,
