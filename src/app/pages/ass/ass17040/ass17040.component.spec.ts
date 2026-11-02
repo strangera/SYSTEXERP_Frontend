@@ -1,8 +1,6 @@
-import { provideHttpClient } from '@angular/common/http';
-import { provideHttpClientTesting } from '@angular/common/http/testing';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { RouterTestingModule } from '@angular/router/testing';
-import { of } from 'rxjs';
+import { providePageTestDeps } from '@shared/testing/page-test-providers';
+import { EMPTY, of } from 'rxjs';
 import { CurrentPageService } from '../../../core/layout/app.menulist/current-page.service';
 import { ASS17040Service } from '../../../service/api/ass/ass17040.service';
 import { AuthService } from '../../../service/system/auth.service';
@@ -19,10 +17,9 @@ describe('ASS17040Component', () => {
 
   beforeEach(async () => {
     await TestBed.configureTestingModule({
-      imports: [ASS17040Component, RouterTestingModule],
+      imports: [ASS17040Component],
       providers: [
-        provideHttpClient(),
-        provideHttpClientTesting(),
+        providePageTestDeps('ASS17040'),
         {
           provide: ASS17040Service,
           useValue: {
@@ -63,6 +60,7 @@ describe('ASS17040Component', () => {
             getQueryState: () => of(null),
             setQueryState: (): void => { },
             getQueryStateValue: () => null,
+            stateSet$: EMPTY,
           },
         },
         {
@@ -79,6 +77,7 @@ describe('ASS17040Component', () => {
             getUserPermissions: () => ({
               PrivilegeBehavior: [{ function_code: '10' }],
             }),
+            menuUpdated: of([]),
           },
         },
         { provide: PermissionGuardService, useValue: { hasPermission: () => true } },
