@@ -42,7 +42,7 @@ export class Tls31070CRUComponent implements OnChanges {
   readonly detailQueryFn = (body: TLS31070DetailRequest) =>
     this.tls31070Service.queryTLS31070Detail(body);
   // --- 動態欄位重構點 --- (Detail columns 補齊動態欄位)
-  columns: ReportColumn[] = [
+  columns: ReportColumn[] = this.withPartialRowClass([
     { field: 'tlt_no', header: '專櫃編號', align: 'left' },
     { field: 'tlt_name', header: '專櫃名稱', align: 'left' },
     { field: 'budget', header: '營業目標', groupField: '營業額', align: 'right', format: formatReportInt, reportType: 'integer' },
@@ -62,11 +62,11 @@ export class Tls31070CRUComponent implements OnChanges {
     { field: 'PrePerformance', header: '預售業績', visible: false, align: 'right', format: formatReportInt, reportType: 'integer' },
     { field: 'ConsumerNum', header: '消費人數', visible: false, format: formatAmount, align: 'right' },
     { field: 'ConsumerOrder', header: '消費客單', visible: false, align: 'right', format: formatReportInt, reportType: 'integer' },
-  ];
+  ]);
 
-  constructor() {
-    // 整列紅字：每個欄位的 cellClass 都看同一個旗標與列的 IsPartialPeriod（總計列 field='footer' 不標）
-    this.columns = this.columns.map((col) => ({
+  /** 整列紅字：每個欄位的 cellClass 都看同一個旗標與列的 IsPartialPeriod（總計列 field='footer' 不標） */
+  private withPartialRowClass(cols: ReportColumn[]): ReportColumn[] {
+    return cols.map((col) => ({
       ...col,
       cellClass: (row: TLS31070DetailItem, field?: string) => (this.isPartialPeriod(row, field) ? 'text-red-500' : ''),
     }));

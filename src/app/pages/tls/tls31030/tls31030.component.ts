@@ -256,6 +256,7 @@ export class TLS31030Component extends BasicQueryPageComponent<TLS31030Item> imp
             AVN_TotSaleAmt: this.footerTotal.TotalSales,
             TxnCount: this.footerTotal.TotalTxnCount,
             AvgTicket: this.footerTotal.AvgTicket,
+            MonthlyPSM: this.footerTotal.AvgPSM,
             MonthlyPayment: this.footerTotal.AvgMonthlyPayment,
             TempCounterSaleAmt: this.footerTotal.TotalTempCounterSales,
             MonthlyBudgetTotal: this.footerTotal.TotalMonthlyBudget,

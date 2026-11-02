@@ -41,7 +41,7 @@ export class Tls31020CruComponent implements OnChanges {
   readonly detailQueryFn = (body: TLS31020DetailRequest) =>
     this.tls31020Service.queryTLS31020Detail(body);
 
-  columns: ReportColumn[] = [
+  columns: ReportColumn[] = this.withPartialRowClass([
     { field: 'building_desc', header: '館別', align: 'left' },
     { field: 'org_name', header: '組織名稱', align: 'left' },
     { field: 'tlt_kind', header: '櫃別', align: 'left' },
@@ -65,7 +65,7 @@ export class Tls31020CruComponent implements OnChanges {
     { field: 'PrePerformance', header: '預售業績', align: 'right', visible: false, format: formatReportInt, reportType: 'integer' },
     { field: 'ConsumerNum', header: '消費人數', format: formatAmount, align: 'right', visible: false },
     { field: 'ConsumerOrder', header: '消費客單', align: 'right', visible: false, format: formatReportInt, reportType: 'integer' }
-  ];
+  ]);
 
   columnGroup: ColumnGroup[] = [
     { field: '營業額', header: '營業額' },
@@ -75,9 +75,9 @@ export class Tls31020CruComponent implements OnChanges {
     { field: '月累計', header: '月累計' },
   ];
 
-  constructor() {
-    // 整列紅字：每個欄位的 cellClass 都看同一個旗標與列的 IsPartialPeriod（總計列 field='footer' 不標）
-    this.columns = this.columns.map((col) => ({
+  /** 整列紅字：每個欄位的 cellClass 都看同一個旗標與列的 IsPartialPeriod（總計列 field='footer' 不標） */
+  private withPartialRowClass(cols: ReportColumn[]): ReportColumn[] {
+    return cols.map((col) => ({
       ...col,
       cellClass: (row: TLS31020DetailItem, field?: string) => (this.isPartialPeriod(row, field) ? 'text-red-500' : ''),
     }));
