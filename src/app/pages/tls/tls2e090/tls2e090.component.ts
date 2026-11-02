@@ -1,5 +1,6 @@
 import { AsyncPipe, DatePipe } from '@angular/common'; // 加入 DatePipe
-import { Component, OnInit } from '@angular/core';
+import { Component, DestroyRef, inject, OnInit } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormGroup, FormsModule, ReactiveFormsModule } from '@angular/forms';
 import { untilDestroyed } from '@ngneat/until-destroy';
 import { TranslateModule } from '@ngx-translate/core';
@@ -28,6 +29,7 @@ import { DropdownComponent } from '../../../shared/components/dropdown/dropdown.
 import { MultiSelectComponent } from '../../../shared/components/multi-select/multi-select.component';
 import { columnGroup, columns1, columns2, columns3 } from './tls2e090.model';
 type ReportType = '1' | '2' | '3';
+type StoreCard = '1' | '2';
 type QueryApiFn = (body: Tls2e090QueryBody) => Observable<ApiResponse<any, any>>;
 
 @Component({
@@ -41,7 +43,8 @@ export class TLS2E090Component extends BasicQueryPageComponent<Tls2e090Data> imp
     sam_yyymm_Start: [new Date()],
     sam_yyymm_End: [new Date()],
     money_typeList: [null],
-    ven_no: [],
+    sam_termnoList: [null],
+    ven_noList: [null],
     tlt_noList: [null],
     org_idList: [null],
     tlt_floorList: [null],
@@ -86,6 +89,7 @@ export class TLS2E090Component extends BasicQueryPageComponent<Tls2e090Data> imp
 
   money_typeOptions = getSYS1000Options('money_type');
   tlt_term_typeOptions = getSYS1000Options('tlt_term_type');
+  sam_termnoOptions = [{ label: '1', value: '1' }, { label: '2', value: '2' }, { label: '3', value: '3' }];
   ven_noOptions = this.dropdown.queryPos2013({ VEN_Flag: '' });
   tlt_noOptions = this.dropdown.queryTltTalent();
   org_idOptions = this.dropdown.querySys3100();
@@ -95,8 +99,9 @@ export class TLS2E090Component extends BasicQueryPageComponent<Tls2e090Data> imp
   bus_classOptions: IDropdownItem[] = [];
   invoiceTypeOptions = getSYS1000Options('invoice_type');
   apiUrl = 'queryTLS2E090';
-  btnLoading = false;
-  btnLoading2 = false;
+  private readonly destroyRef = inject(DestroyRef);
+  private querySeq = 0; // 每次查詢遞增，丟棄過期回應
+  exporting = { pdf1: false, pdf2: false, xlsx1: false, xlsx2: false };
   constructor(
     public readonly tls2e090Service: Tls2e090Service,
     private readonly dropdown: DropdownApiService,
@@ -134,12 +139,8 @@ export class TLS2E090Component extends BasicQueryPageComponent<Tls2e090Data> imp
   switchReport(type: ReportType) {
     if (type === '2' || type === '3') this.isTaxed = true;
     this.columns = this.getDynamicColumns();
-    this.data1 = [];
-    this.data2 = [];
-    this.footerData1 = null;
-    this.footerData2 = null;
-    this.totalRecords1 = 0;
-    this.totalRecords2 = 0;
+    this.clearCard('1');
+    this.clearCard('2');
     this.onSubmit(this.queryForm);
   }
 
@@ -193,6 +194,7 @@ export class TLS2E090Component extends BasicQueryPageComponent<Tls2e090Data> imp
         cash_yn: '',
       };
 
+      const seq = ++this.querySeq;
       const queryFn = this.getCurrentQueryFunction();
       const sw = rawValue.store_way;
 
@@ -201,6 +203,7 @@ export class TLS2E090Component extends BasicQueryPageComponent<Tls2e090Data> imp
         queryFn({ ...baseBody, store_wayList: ['1'] })
           .pipe(untilDestroyed(this as any), finalize(() => this.loading = false))
           .subscribe(res => {
+            if (seq !== this.querySeq) return;
             this.data1 = res.Data;
             this.totalRecords1 = res.TotalCount;
             this.footerData1 = res.footerData?.[0] || null;
@@ -208,6 +211,7 @@ export class TLS2E090Component extends BasicQueryPageComponent<Tls2e090Data> imp
           });
       } else {
         this.loading = false;
+        this.clearCard('1');
       }
 
       // 只有在選「全部」或「自營」時才打第二個 API
@@ -215,6 +219,7 @@ export class TLS2E090Component extends BasicQueryPageComponent<Tls2e090Data> imp
         queryFn({ ...baseBody, store_wayList: ['2'] })
           .pipe(untilDestroyed(this as any), finalize(() => this.loading2 = false))
           .subscribe(res => {
+            if (seq !== this.querySeq) return;
             this.data2 = res.Data;
             this.totalRecords2 = res.TotalCount;
             this.footerData2 = res.footerData?.[0] || null;
@@ -222,61 +227,54 @@ export class TLS2E090Component extends BasicQueryPageComponent<Tls2e090Data> imp
           });
       } else {
         this.loading2 = false;
+        this.clearCard('2');
       }
     });
   }
 
-  onExportPDF() {
-    this.btnLoading = true;
-    const bodies: { body: Tls2e090QueryBody; storeLabel: string }[] = [];
-    if (this.lastQueryBody1) bodies.push({ body: this.lastQueryBody1, storeLabel: '專櫃' });
-    if (this.lastQueryBody2) bodies.push({ body: this.lastQueryBody2, storeLabel: '自營' });
-    if (bodies.length === 0) { this.btnLoading = false; return; }
-
-    let pending = bodies.length;
-    bodies.forEach(item => {
-      const call$ = this.reportType === '1'
-        ? this.tls2e090Service.exportTLS2E090PDF(item.body)
-        : this.reportType === '2'
-          ? this.tls2e090Service.exportTLS2E090SalChargePDF(item.body)
-          : this.tls2e090Service.exportTLS2E090SalChargeCategoryPDF(item.body);
-
-      call$.pipe(finalize(() => {
-        pending -= 1;
-        if (pending === 0) this.btnLoading = false;
-      }), untilDestroyed(this)).subscribe(blob => {
-        const stamp = this.datePipe.transform(new Date(), 'yyyyMMdd_HHmmss');
-        const typeLabel = this.typeOptions.find(t => t.value === this.reportType)?.label || 'report';
-        const filename = `${typeLabel}_${item.storeLabel}_${stamp}.pdf`;
-        this.downloadBlob(blob, filename);
-      });
-    });
+  /** 清掉某張卡的最後查詢條件、資料、筆數、合計（查詢時該卡櫃位類型沒涵蓋到） */
+  private clearCard(card: StoreCard) {
+    if (card === '1') {
+      this.data1 = [];
+      this.totalRecords1 = 0;
+      this.footerData1 = null;
+      this.lastQueryBody1 = null;
+    } else {
+      this.data2 = [];
+      this.totalRecords2 = 0;
+      this.footerData2 = null;
+      this.lastQueryBody2 = null;
+    }
   }
 
-  onExportExcel() {
-    this.btnLoading2 = true;
-    const bodies: { body: Tls2e090QueryBody; storeLabel: string }[] = [];
-    if (this.lastQueryBody1) bodies.push({ body: this.lastQueryBody1, storeLabel: '專櫃' });
-    if (this.lastQueryBody2) bodies.push({ body: this.lastQueryBody2, storeLabel: '自營' });
-    if (bodies.length === 0) { this.btnLoading2 = false; return; }
+  /** 匯出指定卡片（'1'=一般專櫃、'2'=自營專櫃）最後一次查詢的資料 */
+  onExportPDF(card: StoreCard) {
+    this.exportCard(card, 'pdf');
+  }
 
-    let pending = bodies.length;
-    bodies.forEach(item => {
-      const call$ = this.reportType === '1'
-        ? this.tls2e090Service.exportTLS2E090(item.body)
-        : this.reportType === '2'
-          ? this.tls2e090Service.exportTLS2E090SalCharge(item.body)
-          : this.tls2e090Service.exportTLS2E090SalChargeCategory(item.body);
+  onExportExcel(card: StoreCard) {
+    this.exportCard(card, 'xlsx');
+  }
 
-      call$.pipe(finalize(() => {
-        pending -= 1;
-        if (pending === 0) this.btnLoading2 = false;
-      }), untilDestroyed(this)).subscribe(blob => {
-        const stamp = this.datePipe.transform(new Date(), 'yyyyMMdd_HHmmss');
-        const typeLabel = this.typeOptions.find(t => t.value === this.reportType)?.label || 'report';
-        const filename = `${typeLabel}_${item.storeLabel}_${stamp}.xlsx`;
-        this.downloadBlob(blob, filename);
-      });
+  private exportCard(card: StoreCard, format: 'pdf' | 'xlsx') {
+    const body = card === '1' ? this.lastQueryBody1 : this.lastQueryBody2;
+    if (!body) return;
+    const storeLabel = card === '1' ? '專櫃' : '自營';
+    const svc = this.tls2e090Service;
+    const call$ = format === 'pdf'
+      ? (this.reportType === '1' ? svc.exportTLS2E090PDF(body)
+        : this.reportType === '2' ? svc.exportTLS2E090SalChargePDF(body)
+          : svc.exportTLS2E090SalChargeCategoryPDF(body))
+      : (this.reportType === '1' ? svc.exportTLS2E090(body)
+        : this.reportType === '2' ? svc.exportTLS2E090SalCharge(body)
+          : svc.exportTLS2E090SalChargeCategory(body));
+
+    const key = `${format}${card}` as 'pdf1' | 'pdf2' | 'xlsx1' | 'xlsx2';
+    this.exporting[key] = true;
+    call$.pipe(finalize(() => this.exporting[key] = false), takeUntilDestroyed(this.destroyRef)).subscribe(blob => {
+      const stamp = this.datePipe.transform(new Date(), 'yyyyMMdd_HHmmss');
+      const typeLabel = this.typeOptions.find(t => t.value === this.reportType)?.label || 'report';
+      this.downloadBlob(blob, `${typeLabel}_${storeLabel}_${stamp}.${format}`);
     });
   }
 

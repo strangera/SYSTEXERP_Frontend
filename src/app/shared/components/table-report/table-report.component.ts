@@ -233,6 +233,8 @@ export class TableReportComponent implements OnChanges, AfterViewInit, OnDestroy
       }
     });
     this.onScroll = this.onScroll.bind(this);
+    // trackByFn 會被 ngFor / p-scroller 以非本元件的 this 呼叫，未綁定時讀不到 dataKey，會退回用 index 追蹤列
+    this.trackByFn = this.trackByFn.bind(this);
   }
 
   // 權限傳聲筒
@@ -564,8 +566,13 @@ export class TableReportComponent implements OnChanges, AfterViewInit, OnDestroy
     }
   }
 
-  trackByFn(index: number, item: any) {
-    return (this.dataKey && item?.[this.dataKey]) || index;
+  /**
+   * 以 dataKey（無則物件本身，同 PrimeNG 預設）追蹤列，排序/虛擬捲動時列元件才會跟著資料走。
+   * 不可用 index：列元件會被重用來顯示別筆資料，而 p-tableCheckbox 只在 init 與勾選變動時重算勾選狀態，
+   * 勾選框會停在原本的列位置。
+   */
+  trackByFn(_index: number, item: any) {
+    return (this.dataKey ? item?.[this.dataKey] : undefined) ?? item;
   }
 
   getGroupHeader(groupField: string): string {
