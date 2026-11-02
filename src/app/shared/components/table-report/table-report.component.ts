@@ -25,7 +25,7 @@ import { TableReportPermissionService } from './services/table-report-permission
 import { TableReportSelectionService } from './services/table-report-selection.service';
 import { TableReportSubtotalService } from './services/table-report-subtotal.service';
 import { TableReportUtilityService } from './services/table-report-utility.service';
-import { ColumnWidthInfo, TableReportWidthService } from './services/table-report-width.service';
+import { ColumnWidthInfo, ColumnWidthStyle, TableReportWidthService } from './services/table-report-width.service';
 import { AddButton, ColumnGroup, ReportColumn, TableQueryPayload } from './table-report.model';
 
 @UntilDestroy()
@@ -251,24 +251,14 @@ export class TableReportComponent implements OnChanges, AfterViewInit, OnDestroy
     return this.widthService.serialColumnWidth;
   }
 
-  /** 資料列欄寬（th/td 共用）：有估算結果用估算值，否則維持 col.width / 預設最小寬度 */
-  getColWidth(col: ReportColumn): string | undefined {
-    return this.columnWidths[col.field]?.px ?? col.width;
-  }
-
-  getColMinWidth(col: ReportColumn): string {
-    return this.columnWidths[col.field]?.px ?? (col.width || '55px');
-  }
-
-  /** 只有內容超過上限被截斷的欄位才設 max-width（配合 CSS 省略號） */
-  getColMaxWidth(col: ReportColumn): string | null {
-    const info = this.columnWidths[col.field];
-    return info?.truncated ? info.px : null;
+  /** 欄寬樣式（th/td 共用）：決策全在 TableReportWidthService，模板只負責綁定 */
+  getColStyle(col: ReportColumn): ColumnWidthStyle {
+    return this.widthService.getColumnWidthStyle(col, this.columnWidths[col.field]);
   }
 
   /** 只有被截斷的欄位才回傳完整文字當原生 title，其餘回 null（不輸出 title 屬性） */
   getCellTitle(col: ReportColumn, rowData: any, rowIndex: number): string | null {
-    if (!this.columnWidths[col.field]?.truncated) return null;
+    if (this.getColStyle(col).maxWidth === null) return null;
     const text = String(this.tableUtility.getFormattedValue(col, rowData?.[col.field], rowIndex, rowData) ?? '');
     return col.type === 'html' ? this.widthService.stripHtml(text) : text;
   }

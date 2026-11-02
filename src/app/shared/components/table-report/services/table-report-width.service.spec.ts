@@ -89,3 +89,56 @@ describe('TableReportWidthService.mergeGrowOnly', () => {
     expect(merged['c'].px).toBe('70px');
   });
 });
+
+describe('TableReportWidthService.getColumnWidthStyle', () => {
+  const service = new TableReportWidthService();
+  const col = (extra: Partial<ReportColumn> = {}): ReportColumn => ({ field: 'f', header: '欄', ...extra });
+
+  it('一般欄：minWidth=估算值，width/maxWidth 為 null', () => {
+    expect(service.getColumnWidthStyle(col(), { px: '84px', truncated: false })).toEqual({
+      minWidth: '84px',
+      width: null,
+      maxWidth: null,
+    });
+  });
+
+  it('截斷欄：minWidth/width/maxWidth 都等於上限', () => {
+    expect(service.getColumnWidthStyle(col(), { px: '240px', truncated: true })).toEqual({
+      minWidth: '240px',
+      width: '240px',
+      maxWidth: '240px',
+    });
+    expect(service.getColumnWidthStyle(col({ maxWidth: '150px' }), { px: '150px', truncated: true })).toEqual({
+      minWidth: '150px',
+      width: '150px',
+      maxWidth: '150px',
+    });
+  });
+
+  it('不估算的欄位（無估算結果）：width/maxWidth 為 null，minWidth 為 col.width 或 55px', () => {
+    for (const type of ['button', 'image'] as const) {
+      expect(service.getColumnWidthStyle(col({ type }), undefined)).toEqual({
+        minWidth: '55px',
+        width: null,
+        maxWidth: null,
+      });
+      expect(service.getColumnWidthStyle(col({ type, width: '90px' }), undefined)).toEqual({
+        minWidth: '90px',
+        width: null,
+        maxWidth: null,
+      });
+    }
+  });
+
+  it('col.width 大於估算值：minWidth 等於 col.width，width 為 null', () => {
+    const c = col({ width: '200px' });
+    const info = service.calculateColumnWidths([c], [{ f: '短' }], 1, false, new Set())['f'];
+    expect(service.getColumnWidthStyle(c, info)).toEqual({ minWidth: '200px', width: null, maxWidth: null });
+  });
+
+  it('自訂 template 欄位不在估算表內：width/maxWidth 為 null', () => {
+    const c = col();
+    const widths = service.calculateColumnWidths([c], [{ f: '很長很長很長' }], 1, false, new Set(['f']));
+    expect(service.getColumnWidthStyle(c, widths['f'])).toEqual({ minWidth: '55px', width: null, maxWidth: null });
+  });
+});
