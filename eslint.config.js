@@ -41,6 +41,21 @@ module.exports = tseslint.config(
     },
   },
   {
+    // 頁面元件不寫 constructor：依賴用 inject() 當 class field，初始化放欄位初始化式或 ngOnInit（見 CLAUDE.md）。
+    // 既有頁面仍有大量舊式 constructor（技術負債），先設 warn；改到該頁時順手移除。
+    files: ["src/app/pages/**/*.component.ts"],
+    rules: {
+      "no-restricted-syntax": [
+        "warn",
+        {
+          selector: "MethodDefinition[kind='constructor']",
+          message:
+            "頁面元件不寫 constructor：依賴用 inject() 當 class field，初始化放欄位初始化式或 ngOnInit。",
+        },
+      ],
+    },
+  },
+  {
     files: ["**/*.html"],
     extends: [
       ...angular.configs.templateRecommended,
