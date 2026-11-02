@@ -95,6 +95,8 @@ export class TLS11020CRUComponent extends BasicCruPageComponent<any> {
     edc_src: [null as string | null, [Validators.maxLength(1)]],
     print_group: [null as string | null, [Validators.maxLength(20)]],
     sort_order: [null as number | null],
+    unit: [null as string | null, [Validators.maxLength(10)]],
+    float_label: [null as string | null, [Validators.maxLength(20)]],
   });
 
   constructor(
@@ -333,6 +335,8 @@ export class TLS11020CRUComponent extends BasicCruPageComponent<any> {
       edc_src: null,
       print_group: null,
       sort_order: null,
+      unit: null,
+      float_label: null,
     });
     this.dataForm.markAsPristine();
   }
