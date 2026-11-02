@@ -153,7 +153,7 @@ export class TLS31030Component extends BasicQueryPageComponent<TLS31030Item> imp
     { field: 'tlt_space', header: '坪數', visible: true, groupField: '營業坪效', align: 'right', format: formatReportSpace, exportFormat: 'decimal2' },
     // 月/半年/年報表：「坪效」欄標題改「月坪效」（同綁 MonthlyPSM，31030 的 MonthlyPSM 已是月坪效）並顯示「月坪貢獻」（見 setMonthSpaceColumnsVisible）
     { field: 'MonthlyPSM', header: '坪效', visible: true, groupField: '營業坪效', format: formatAmount, align: 'right' },
-    { field: 'MonthlyPayment', header: '月坪貢獻', visible: false, groupField: '營業坪效', format: formatAmount, align: 'right' },
+    { field: 'MonthlyPayment', header: '月坪貢獻', visible: false, groupField: '營業坪效', format: formatReportInt, align: 'right' },
     { field: 'TempCounterSaleAmt', header: '營業實績', visible: true, groupField: '臨時櫃', align: 'right', format: formatReportInt, reportType: 'integer' },
     { field: 'TempCounterSalesRate', header: '營業實績佔比', visible: true, groupField: '臨時櫃', format: formatAmount, align: 'right' },
     { field: 'TempCounterAmtRate', header: '臨時櫃業績佔比', visible: true, groupField: '臨時櫃', format: formatAmount, align: 'right' },
@@ -379,7 +379,7 @@ export class TLS31030Component extends BasicQueryPageComponent<TLS31030Item> imp
 
   private setMonthSpaceColumnsVisible(monthly: boolean) {
     this.columns = this.columns.map((col) => {
-      if (col.field === 'MonthlyPSM') return { ...col, header: monthly ? '月坪效' : '坪效' };
+      if (col.field === 'MonthlyPSM') return { ...col, header: monthly ? '月坪效' : '坪效', format: monthly ? formatReportInt : formatAmount };
       if (col.field === 'MonthlyPayment') return { ...col, visible: monthly };
       return col;
     });

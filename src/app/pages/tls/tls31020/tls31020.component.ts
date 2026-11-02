@@ -157,7 +157,7 @@ export class TLS31020Component extends BasicQueryPageComponent<TLS31020Item> imp
     { field: 'MonthlyPSM', header: '坪效', groupField: '營業坪效', format: formatAmount, align: 'right' },
     // 月坪效／月坪貢獻：月/半年/年報表才顯示（見 setMonthSpaceColumnsVisible）
     { field: 'MonthlyPyeff', header: '月坪效', groupField: '營業坪效', align: 'right', format: formatReportInt, reportType: 'integer', visible: false },
-    { field: 'MonthlyPayment', header: '月坪貢獻', groupField: '營業坪效', format: formatAmount, align: 'right', visible: false },
+    { field: 'MonthlyPayment', header: '月坪貢獻', groupField: '營業坪效', format: formatReportInt, align: 'right', visible: false },
     { field: 'TempCounterSaleAmt', header: '營業實績', groupField: '臨時櫃', align: 'right', format: formatReportInt, reportType: 'integer' },
     { field: 'TempCounterSalesRate', header: '營業實績佔比', groupField: '臨時櫃', format: (v) => formatPercentage(v, 1), exportFormat: 'suffix:%' as unknown as Record<string, string>[], align: 'right' },
     { field: 'TempCounterAmtRate', header: '臨時櫃業績佔比', groupField: '臨時櫃', format: (v) => formatPercentage(v, 1), exportFormat: 'suffix:%' as unknown as Record<string, string>[], align: 'right' },

@@ -60,7 +60,7 @@ export class Tls31040CRUComponent implements OnChanges {
     { field: 'AvgTicket', header: '客單價', groupField: '客單價', align: 'right', format: formatReportInt, reportType: 'integer' },
     { field: 'tlt_space', header: '坪數', groupField: '營業坪效', align: 'right', format: formatReportSpace, exportFormat: 'decimal2' },
     { field: 'MonthlyPSM', header: '坪效', groupField: '營業坪效', format: (v) => v === undefined ? '' : formatAmount(v), align: 'right' },
-    { field: 'MonthlyPayment', header: '月坪貢獻', groupField: '營業坪效', format: (v) => v === undefined ? '' : formatAmount(v), align: 'right', visible: false },
+    { field: 'MonthlyPayment', header: '月坪貢獻', groupField: '營業坪效', format: formatReportInt, align: 'right', visible: false },
     { field: 'MonthlyBudgetTotal', header: '月營業目標', groupField: '月累計', align: 'right', format: formatReportInt, reportType: 'integer' },
     { field: 'MonthlySalesTotal', header: '月營業實績', groupField: '月累計', align: 'right', format: formatReportInt, reportType: 'integer' },
     { field: 'CompletionRate', header: '完成率', groupField: '月累計', align: 'right', format: formatReportRate, exportFormat: 'percentage1' },
@@ -85,7 +85,7 @@ export class Tls31040CRUComponent implements OnChanges {
   private setMonthSpaceColumnsVisible(monthly: boolean) {
     this.monthSpaceVisible = monthly;
     this.columns = this.columns.map((col) => {
-      if (col.field === 'MonthlyPSM') return { ...col, header: monthly ? '月坪效' : '坪效' };
+      if (col.field === 'MonthlyPSM') return { ...col, header: monthly ? '月坪效' : '坪效', format: monthly ? formatReportInt : formatAmount };
       if (col.field === 'MonthlyPayment') return { ...col, visible: monthly };
       return col;
     });

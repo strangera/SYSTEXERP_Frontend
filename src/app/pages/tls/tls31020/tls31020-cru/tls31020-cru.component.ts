@@ -58,7 +58,7 @@ export class Tls31020CruComponent implements OnChanges {
     { field: 'tlt_space', header: '坪數', groupField: '營業坪效', align: 'right', format: formatReportSpace, exportFormat: 'decimal2' },
     { field: 'MonthlyPSM', header: '坪效', groupField: '營業坪效', format: formatAmount, align: 'right' },
     { field: 'MonthlyPyeff', header: '月坪效', groupField: '營業坪效', align: 'right', format: formatReportInt, reportType: 'integer', visible: false },
-    { field: 'MonthlyPayment', header: '月坪貢獻', groupField: '營業坪效', format: formatAmount, align: 'right', visible: false },
+    { field: 'MonthlyPayment', header: '月坪貢獻', groupField: '營業坪效', format: formatReportInt, align: 'right', visible: false },
     { field: 'MonthlyBudgetTotal', header: '月營業目標', groupField: '月累計', align: 'right', format: formatReportInt, reportType: 'integer' },
     { field: 'MonthlySalesTotal', header: '月營業實績', groupField: '月累計', align: 'right', format: formatReportInt, reportType: 'integer' },
     { field: 'CompletionRate', header: '完成率', groupField: '月累計', align: 'right', format: formatReportRate, exportFormat: 'percentage1' },
