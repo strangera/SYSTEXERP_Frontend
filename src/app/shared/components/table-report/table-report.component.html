@@ -116,6 +116,7 @@
         </th>
 
         <ng-container *ngFor="let col of columns; let i = index">
+          @let colStyle = getColStyle(col);
           <!-- 分組 Header -->
           <th
             *ngIf="tableUtility.shouldRenderGroupHeader(col, i, columns)"
@@ -130,8 +131,9 @@
               showSort ? col.sortField ?? col.field : undefined
             "
             [pSortableColumnDisabled]="col.showSort === false"
-            [style.min-width]="getColStyle(col).minWidth"
-            [style.width]="getColStyle(col).width"
+            [style.min-width]="colStyle.minWidth"
+            [style.width]="colStyle.width"
+            [style.max-width]="colStyle.maxWidth"
             [attr.draggable]="true"
             (dragstart)="onCustomDragStart($event, col, i)"
             (dragover)="onCustomDragOver($event, col)"
@@ -157,8 +159,9 @@
             pFrozenColumn
             [frozen]="!!col.frozen"
             [alignFrozen]="col.alignFrozen || 'right'"
-            [style.min-width]="getColStyle(col).minWidth"
-            [style.width]="getColStyle(col).width"
+            [style.min-width]="colStyle.minWidth"
+            [style.width]="colStyle.width"
+            [style.max-width]="colStyle.maxWidth"
             [attr.draggable]="true"
             (dragstart)="onCustomDragStart($event, col, i)"
             (dragover)="onCustomDragOver($event, col)"
@@ -188,6 +191,7 @@
       <!-- 分組子列 -->
       <tr>
         <ng-container *ngFor="let col of columns; let i = index">
+          @let colStyle = getColStyle(col);
           <th
             *ngIf="col.groupField"
             scope="col"
@@ -198,8 +202,9 @@
               showSort ? col.sortField ?? col.field : undefined
             "
             [pSortableColumnDisabled]="col.showSort === false"
-            [style.min-width]="getColStyle(col).minWidth"
-            [style.width]="getColStyle(col).width"
+            [style.min-width]="colStyle.minWidth"
+            [style.width]="colStyle.width"
+            [style.max-width]="colStyle.maxWidth"
             [attr.draggable]="true"
             (dragstart)="onCustomDragStart($event, col, i)"
             (dragover)="onCustomDragOver($event, col)"
@@ -257,6 +262,7 @@
         </th>
 
         <ng-container *ngFor="let col of columns; let i = index">
+          @let colStyle = getColStyle(col);
           <!-- 第三層分組 Header -->
           <th
             *ngIf="tableUtility.shouldRenderTopGroupHeader(col, i, columns)"
@@ -271,8 +277,9 @@
               showSort ? col.sortField ?? col.field : undefined
             "
             [pSortableColumnDisabled]="col.showSort === false"
-            [style.min-width]="getColStyle(col).minWidth"
-            [style.width]="getColStyle(col).width"
+            [style.min-width]="colStyle.minWidth"
+            [style.width]="colStyle.width"
+            [style.max-width]="colStyle.maxWidth"
             [attr.draggable]="true"
             (dragstart)="onCustomDragStart($event, col, i)"
             (dragover)="onCustomDragOver($event, col)"
@@ -298,8 +305,9 @@
             pFrozenColumn
             [frozen]="!!col.frozen"
             [alignFrozen]="col.alignFrozen || 'right'"
-            [style.min-width]="getColStyle(col).minWidth"
-            [style.width]="getColStyle(col).width"
+            [style.min-width]="colStyle.minWidth"
+            [style.width]="colStyle.width"
+            [style.max-width]="colStyle.maxWidth"
             [attr.draggable]="true"
             (dragstart)="onCustomDragStart($event, col, i)"
             (dragover)="onCustomDragOver($event, col)"
@@ -329,6 +337,7 @@
       <!-- 第二層分組 Header -->
       <tr>
         <ng-container *ngFor="let col of columns; let i = index">
+          @let colStyle = getColStyle(col);
           <th
             *ngIf="tableUtility.shouldRenderGroupHeader(col, i, columns)"
             scope="col"
@@ -342,8 +351,9 @@
               showSort ? col.sortField ?? col.field : undefined
             "
             [pSortableColumnDisabled]="col.showSort === false"
-            [style.min-width]="getColStyle(col).minWidth"
-            [style.width]="getColStyle(col).width"
+            [style.min-width]="colStyle.minWidth"
+            [style.width]="colStyle.width"
+            [style.max-width]="colStyle.maxWidth"
             [attr.draggable]="true"
             (dragstart)="onCustomDragStart($event, col, i)"
             (dragover)="onCustomDragOver($event, col)"
@@ -357,6 +367,7 @@
       <!-- 分組子列 (個別欄位) -->
       <tr>
         <ng-container *ngFor="let col of columns; let i = index">
+          @let colStyle = getColStyle(col);
           <th
             *ngIf="col.groupField"
             scope="col"
@@ -367,8 +378,9 @@
               showSort ? col.sortField ?? col.field : undefined
             "
             [pSortableColumnDisabled]="col.showSort === false"
-            [style.min-width]="getColStyle(col).minWidth"
-            [style.width]="getColStyle(col).width"
+            [style.min-width]="colStyle.minWidth"
+            [style.width]="colStyle.width"
+            [style.max-width]="colStyle.maxWidth"
             [attr.draggable]="true"
             (dragstart)="onCustomDragStart($event, col, i)"
             (dragover)="onCustomDragOver($event, col)"
@@ -407,24 +419,27 @@
           收合/展開
         </th>
 
-        <th
-          *ngFor="let col of columns"
-          scope="col"
-          pReorderableColumn
-          pResizableColumn
-          [pSortableColumn]="showSort ? col.sortField ?? col.field : undefined"
-          [pSortableColumnDisabled]="!showSort || col.showSort === false"
-          class="text-center wrap-header"
-          [ngClass]="{ 'multiline-header': allowMultilineHeader }"
-          [style.min-width]="getColStyle(col).minWidth"
-          [style.width]="getColStyle(col).width"
-        >
-          {{ col.header }}
-          <p-sortIcon
-            *ngIf="showSort && col.showSort !== false && data.length"
-            [field]="col.field"
-          />
-        </th>
+        <ng-container *ngFor="let col of columns">
+          @let colStyle = getColStyle(col);
+          <th
+            scope="col"
+            pReorderableColumn
+            pResizableColumn
+            [pSortableColumn]="showSort ? col.sortField ?? col.field : undefined"
+            [pSortableColumnDisabled]="!showSort || col.showSort === false"
+            class="text-center wrap-header"
+            [ngClass]="{ 'multiline-header': allowMultilineHeader }"
+            [style.min-width]="colStyle.minWidth"
+            [style.width]="colStyle.width"
+            [style.max-width]="colStyle.maxWidth"
+          >
+            {{ col.header }}
+            <p-sortIcon
+              *ngIf="showSort && col.showSort !== false && data.length"
+              [field]="col.field"
+            />
+          </th>
+        </ng-container>
 
         <th
           [hidden]="!showManage"
@@ -513,107 +528,109 @@
         />
       </td>
 
-      <td
-        *ngFor="let col of columns"
-        class="data-cell"
-        [class.truncate-cell]="getColStyle(col).maxWidth !== null"
-        [style.text-align]="col.align || 'center'"
-        [style.text-overflow]="'ellipsis'"
-        [style.min-width]="getColStyle(col).minWidth"
-        [style.width]="getColStyle(col).width"
-        [style.max-width]="getColStyle(col).maxWidth"
-        [attr.title]="getCellTitle(col, rowData, rowIndex)"
-        (dblclick)="detail.emit(rowData)"
-        [ngClass]="[col.cellClass ? col.cellClass(rowData) || '' : '']"
-      >
-        <ng-container *ngIf="customTemplates[col.field]; else defaultCell">
-          <ng-container
-            *ngTemplateOutlet="
-              customTemplates[col.field];
-              context: { $implicit: rowData, column: col, index: rowIndex }
-            "
-          ></ng-container>
-        </ng-container>
-        <ng-template #defaultCell>
-          <ng-container [ngSwitch]="col.type">
-            <div
-              *ngSwitchCase="'image'"
-              class="flex justify-content-center align-items-center"
-            >
-              <p-image
-                *ngIf="rowData[col.field] && !rowData[col.field + '_error']"
-                [src]="tableUtility.getImage(rowData[col.field])"
-                alt="Image"
-                width="50"
-                [preview]="true"
-                appendTo="body"
-                (onImageError)="rowData[col.field + '_error'] = true"
-              ></p-image>
-              <span
-                *ngIf="!rowData[col.field] || rowData[col.field + '_error']"
-                class="text-xs p-2 bg-gray-100 border-round text-500"
-              >
-                無法讀取圖片
-              </span>
-            </div>
-            <p-button
-              *ngSwitchCase="'button'"
-              [label]="col.buttonLabel ?? rowData?.[col.field]"
-              severity="info"
-              (click)="selectButton.emit(rowData)"
-              [disabled]="col.disabled ? col.disabled(rowData) : false"
-              [link]="col.link"
-            ></p-button>
-            <div
-              *ngSwitchCase="'html'"
-              [innerHTML]="
-                sanitizer.bypassSecurityTrustHtml(rowData[col.field])
+      <ng-container *ngFor="let col of columns">
+        @let colStyle = getColStyle(col);
+        <td
+          class="data-cell"
+          [class.truncate-cell]="colStyle.maxWidth !== null"
+          [style.text-align]="col.align || 'center'"
+          [style.text-overflow]="'ellipsis'"
+          [style.min-width]="colStyle.minWidth"
+          [style.width]="colStyle.width"
+          [style.max-width]="colStyle.maxWidth"
+          [attr.title]="getCellTitle(col, rowData, rowIndex)"
+          (dblclick)="detail.emit(rowData)"
+          [ngClass]="[col.cellClass ? col.cellClass(rowData) || '' : '']"
+        >
+          <ng-container *ngIf="customTemplates[col.field]; else defaultCell">
+            <ng-container
+              *ngTemplateOutlet="
+                customTemplates[col.field];
+                context: { $implicit: rowData, column: col, index: rowIndex }
               "
-              class="html-cell"
-            ></div>
-            <ng-container *ngSwitchCase="'link'">
-              <p-button
-                *ngIf="
-                  !(col.linkDisabled && col.linkDisabled(rowData));
-                  else linkDisabled
-                "
-                [link]="true"
-                [label]="
-                  col.format
-                    ? col.format(rowData?.[col.field], rowIndex, rowData)
-                    : rowData?.[col.field]
-                "
-                (click)="
-                  !(col.linkDisabled && col.linkDisabled(rowData)) &&
-                    linkClick.emit({ rowData: rowData, field: col.field })
-                "
-              ></p-button>
-              <ng-template #linkDisabled>
-                <span>
-                  {{
-                    tableUtility.getFormattedValue(
-                      col,
-                      rowData?.[col.field],
-                      rowIndex,
-                      rowData
-                    )
-                  }}
-                </span>
-              </ng-template>
-            </ng-container>
-            <span *ngSwitchDefault>
-              {{
-                tableUtility.getFormattedValue(
-                  col,
-                  rowData?.[col.field],
-                  rowIndex,
-                  rowData
-                )
-              }}
-            </span>
+            ></ng-container>
           </ng-container>
-        </ng-template>
-      </td>
+          <ng-template #defaultCell>
+            <ng-container [ngSwitch]="col.type">
+              <div
+                *ngSwitchCase="'image'"
+                class="flex justify-content-center align-items-center"
+              >
+                <p-image
+                  *ngIf="rowData[col.field] && !rowData[col.field + '_error']"
+                  [src]="tableUtility.getImage(rowData[col.field])"
+                  alt="Image"
+                  width="50"
+                  [preview]="true"
+                  appendTo="body"
+                  (onImageError)="rowData[col.field + '_error'] = true"
+                ></p-image>
+                <span
+                  *ngIf="!rowData[col.field] || rowData[col.field + '_error']"
+                  class="text-xs p-2 bg-gray-100 border-round text-500"
+                >
+                  無法讀取圖片
+                </span>
+              </div>
+              <p-button
+                *ngSwitchCase="'button'"
+                [label]="col.buttonLabel ?? rowData?.[col.field]"
+                severity="info"
+                (click)="selectButton.emit(rowData)"
+                [disabled]="col.disabled ? col.disabled(rowData) : false"
+                [link]="col.link"
+              ></p-button>
+              <div
+                *ngSwitchCase="'html'"
+                [innerHTML]="
+                  sanitizer.bypassSecurityTrustHtml(rowData[col.field])
+                "
+                class="html-cell"
+              ></div>
+              <ng-container *ngSwitchCase="'link'">
+                <p-button
+                  *ngIf="
+                    !(col.linkDisabled && col.linkDisabled(rowData));
+                    else linkDisabled
+                  "
+                  [link]="true"
+                  [label]="
+                    col.format
+                      ? col.format(rowData?.[col.field], rowIndex, rowData)
+                      : rowData?.[col.field]
+                  "
+                  (click)="
+                    !(col.linkDisabled && col.linkDisabled(rowData)) &&
+                      linkClick.emit({ rowData: rowData, field: col.field })
+                  "
+                ></p-button>
+                <ng-template #linkDisabled>
+                  <span>
+                    {{
+                      tableUtility.getFormattedValue(
+                        col,
+                        rowData?.[col.field],
+                        rowIndex,
+                        rowData
+                      )
+                    }}
+                  </span>
+                </ng-template>
+              </ng-container>
+              <span *ngSwitchDefault>
+                {{
+                  tableUtility.getFormattedValue(
+                    col,
+                    rowData?.[col.field],
+                    rowIndex,
+                    rowData
+                  )
+                }}
+              </span>
+            </ng-container>
+          </ng-template>
+        </td>
+    </ng-container>
 
       <td
         [hidden]="!showManage"
