@@ -136,6 +136,18 @@ describe('TableReportWidthService.getColumnWidthStyle', () => {
     expect(service.getColumnWidthStyle(c, info)).toEqual({ minWidth: '200px', width: null, maxWidth: null });
   });
 
+  it('經 calculateColumnWidths 算出的截斷欄（長文字超過 240px）：三個值都等於 240px', () => {
+    const c = col();
+    const info = service.calculateColumnWidths([c], [{ f: '字'.repeat(20) }], 1, false, new Set())['f'];
+    expect(service.getColumnWidthStyle(c, info)).toEqual({ minWidth: '240px', width: '240px', maxWidth: '240px' });
+  });
+
+  it('經 calculateColumnWidths 算出的截斷欄（col.maxWidth=150px 的長文字）：三個值都等於 150px', () => {
+    const c = col({ maxWidth: '150px' });
+    const info = service.calculateColumnWidths([c], [{ f: '字'.repeat(20) }], 1, false, new Set())['f'];
+    expect(service.getColumnWidthStyle(c, info)).toEqual({ minWidth: '150px', width: '150px', maxWidth: '150px' });
+  });
+
   it('自訂 template 欄位不在估算表內：width/maxWidth 為 null', () => {
     const c = col();
     const widths = service.calculateColumnWidths([c], [{ f: '很長很長很長' }], 1, false, new Set(['f']));
