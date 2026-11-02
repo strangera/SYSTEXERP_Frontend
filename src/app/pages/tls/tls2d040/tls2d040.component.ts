@@ -3,22 +3,22 @@ import { Component, OnInit } from '@angular/core';
 import { FormGroup, FormsModule, ReactiveFormsModule, Validators } from '@angular/forms';
 import { untilDestroyed } from '@ngneat/until-destroy';
 import { TranslateModule } from '@ngx-translate/core';
+import { CustomFooterTableComponent } from '@others/component/custom-footer-table/customFooterTable.component';
+import { Column, createPaginationConfig, formatAmount } from '@others/component/table/table.model';
 import { QueryTLS2D040Request, TLS2D040Service } from '@service/api/tls/tls2-d040.service';
 import { DropDownListService } from '@service/utility/dropDownList.service';
 import { BasicQueryPageComponent } from '@shared/componentextends/basic-qpage/basic-query-page.component';
 import { CalendarRangeComponent } from '@shared/components/calendar-range/calendar-range.component';
-import { CustomFooterTableComponent } from '@others/component/custom-footer-table/customFooterTable.component';
 import { DropdownComponent } from '@shared/components/dropdown/dropdown.component';
 import { RadiobuttonComponent } from '@shared/components/radiobutton/radiobutton.component';
-import { Column, createPaginationConfig, formatAmount } from '@others/component/table/table.model';
 import { saveAs } from 'file-saver';
 import { AccordionModule } from 'primeng/accordion';
 import { SortMeta } from 'primeng/api';
 import { ButtonModule } from 'primeng/button';
 import { CheckboxModule } from 'primeng/checkbox';
 import { finalize } from 'rxjs';
-import { MenubarComponent } from '../../../shared/components/menubar/menubar.component';
 import { ButtonComponent } from '../../../shared/components/button/button.component';
+import { MenubarComponent } from '../../../shared/components/menubar/menubar.component';
 import { MultiSelectComponent } from '../../../shared/components/multi-select/multi-select.component';
 
 interface TLS2D040FormValue {
@@ -276,6 +276,7 @@ export class TLS2D040Component extends BasicQueryPageComponent<any> implements O
                 this.footerData = response.Data.totalData.map((item: any) => ({
                   group_name: item.group_name,
                   tpy_namt: item.tpy_namt,
+                  tax_amt: item.tax_amt,
                   tpy_amt: item.total_Amt
                 }));
                 this.totalRecords = response.TotalCount;
@@ -349,6 +350,7 @@ export class TLS2D040Component extends BasicQueryPageComponent<any> implements O
           { field: 'sam_yyymm', header: '扣款年月' },
           { field: 'GUI_FLAG_Name', header: '是否開立發票' },
           { field: 'tpy_namt', header: '扣款金額(未稅)', format: formatAmount, isTotal: true },
+          { field: 'tax_amt', header: '銷項稅額', format: formatAmount, isTotal: true },
           { field: 'tpy_amt', header: '扣款金額(含稅)', format: formatAmount, isTotal: true }
         ];
         break;
