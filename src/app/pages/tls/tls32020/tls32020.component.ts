@@ -25,6 +25,7 @@ import { ButtonModule } from 'primeng/button';
 import { CheckboxModule } from 'primeng/checkbox';
 import { auditTime, merge, shareReplay, take } from 'rxjs';
 import { CategorySelectComponent } from 'src/app/shared/biz-components/category-select/category-select.component';
+import { TableTLS32020Component } from './table-tls32020/table-tls32020.component';
 
 // 交易筆數/客單價/月坪效/月坪貢獻類欄位：千分位、四捨五入到整數位。
 // Intl.NumberFormat 僅建立一次，避免表格每個儲存格都重新建立 locale formatter。
@@ -76,6 +77,7 @@ const WEEK_OPTIONS = Array.from({ length: 53 }, (_, i) => ({
     ButtonModule, TableReportComponent, AsyncPipe, MenubarComponent,
     ButtonComponent, AccordionModule, ReactiveFormsModule, TranslateModule, RadiobuttonComponent,
     MultiSelectComponent, CalendarRangeComponent, CategorySelectComponent, CheckboxModule,
+    TableTLS32020Component,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
 })

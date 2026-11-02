@@ -139,6 +139,7 @@ export interface InsertFIN53010DetailBody {
 export interface InsertAPS3001DataBody {
   /** 來源傳票明細 SerNo（後端據此對應 gls3002_id，一對一連動用） */
   Source_SerNo?: number | null;
+  detail_index?: number | null;
   org_id?: string | null;
   ACP_YYYYMM?: string | null;
   ACP_Date?: string | null;
@@ -1106,6 +1107,8 @@ export interface FIN53010StepAP {
   gls3002_id?: number | null;
   /** 來源傳票明細 SerNo（存檔時送後端對應 gls3002_id；由明細連動而來） */
   _detailSerNo?: number;
+  /** 明細列的顯示序 index（對應 insertAPS3001Data 的 detail_index） */
+  _detailIndex?: number;
 }
 
 /** FIN53010 新增多步驟：應收帳款（Voucher_Type=4） */
