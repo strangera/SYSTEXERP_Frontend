@@ -3,6 +3,7 @@ import { Component, OnInit } from '@angular/core';
 import { FormGroup, FormsModule, ReactiveFormsModule, Validators } from '@angular/forms';
 import { untilDestroyed } from '@ngneat/until-destroy';
 import { TranslateModule } from '@ngx-translate/core';
+import { formatReportInt, formatReportRate } from '@pages/tls/TLS30000/common/report-number-format.util';
 import { DropDownListService, IDropdownItem } from '@service/utility/dropDownList.service';
 import { CalendarRangeComponent } from '@shared/components/calendar-range/calendar-range.component';
 import { CalendarComponent } from '@shared/components/calendar/calendar.component';
@@ -11,7 +12,6 @@ import { MultiSelectComponent } from '@shared/components/multi-select/multi-sele
 import { RadiobuttonComponent } from '@shared/components/radiobutton/radiobutton.component';
 import { TableReportComponent } from '@shared/components/table-report/table-report.component';
 import { formatAmountWithDecimals, ReportColumn } from '@shared/components/table-report/table-report.model';
-import { formatReportInt, formatReportRate } from '@pages/tls/TLS30000/common/report-number-format.util';
 import { AccordionModule } from 'primeng/accordion';
 import { ButtonModule } from 'primeng/button';
 import { debounceTime, finalize, map, Observable, tap } from 'rxjs';
@@ -76,8 +76,8 @@ export class TLS26050Component extends BasicQueryPageComponent<TLS26050Data> imp
     tlt_no: [null], // 專櫃編號 string[]
     tax: [true], // 是否含稅 boolean
 
-    onedatedd: [this.today], // 日期（日報表）
-    onedatedd_c: [this.yesterday], // 比較日期（日報表）
+    onedatedd: [null], // 日期（日報表）
+    onedatedd_c: [null], // 比較日期（日報表）
     onedateyy: [null], // 年度（週/半年/年報表）
     weeks: [null], // 週數
     startdate: [null as string | null], // 開始日期
@@ -342,71 +342,71 @@ export class TLS26050Component extends BasicQueryPageComponent<TLS26050Data> imp
   }
 
   // 根據銷售金額是否含稅設定顯示Header
-setColumns(tax: boolean) {
-  this.columns = [
-    { field: 'talent_id', header: '專櫃編號', visible: false, align: 'left' },
-    { field: 'tlt_building', header: '館別', visible: true, align: 'left' },
-    { field: 'bus_type_name', header: '大分類', align: 'left' },
-    { field: 'team_name', header: 'TEAM', visible: true, align: 'left' },
-    { field: 'division_name', header: '組別', visible: true, align: 'left' },
-    { field: 'tlt_kind', header: '櫃別', visible: false, align: 'left' },
-    { field: 'bus_class_name', header: '大分類', visible: false, align: 'left' },
+  setColumns(tax: boolean) {
+    this.columns = [
+      { field: 'talent_id', header: '專櫃編號', visible: false, align: 'left' },
+      { field: 'tlt_building', header: '館別', visible: true, align: 'left' },
+      { field: 'bus_type_name', header: '大分類', align: 'left' },
+      { field: 'team_name', header: 'TEAM', visible: true, align: 'left' },
+      { field: 'division_name', header: '組別', visible: true, align: 'left' },
+      { field: 'tlt_kind', header: '櫃別', visible: false, align: 'left' },
+      { field: 'bus_class_name', header: '大分類', visible: false, align: 'left' },
 
-    // 當期預售金額
-    { field: 'preorder_amt_now', header: '當期預售金額', visible: tax, format: formatReportInt, reportType: 'integer', isTotal: true, align: 'right' },
-    { field: 'preorder_namt_now', header: '當期預售金額', visible: !tax, format: formatReportInt, reportType: 'integer', isTotal: true, align: 'right' },
+      // 當期預售金額
+      { field: 'preorder_amt_now', header: '當期預售金額', visible: tax, format: formatReportInt, reportType: 'integer', isTotal: true, align: 'right' },
+      { field: 'preorder_namt_now', header: '當期預售金額', visible: !tax, format: formatReportInt, reportType: 'integer', isTotal: true, align: 'right' },
 
-    { field: 'preorder_custcnt_now', header: '當期交易筆數', visible: true, isTotal: true, format: formatAmount, align: 'right' },
+      { field: 'preorder_custcnt_now', header: '當期交易筆數', visible: true, isTotal: true, format: formatAmount, align: 'right' },
 
-    // 當期客單價
-    { field: 'avg_ordervalue_now', header: '當期客單價', visible: tax, format: formatReportInt, reportType: 'integer', isTotal: true, align: 'right' },
-    { field: 'navg_ordervalue_now', header: '當期客單價', visible: !tax, format: formatReportInt, reportType: 'integer', isTotal: true, align: 'right' },
+      // 當期客單價
+      { field: 'avg_ordervalue_now', header: '當期客單價', visible: tax, format: formatReportInt, reportType: 'integer', isTotal: true, align: 'right' },
+      { field: 'navg_ordervalue_now', header: '當期客單價', visible: !tax, format: formatReportInt, reportType: 'integer', isTotal: true, align: 'right' },
 
-    // 比較期預售金額
-    { field: 'preorder_amt_last', header: '去年同期預售金額', visible: tax, format: formatReportInt, reportType: 'integer', isTotal: true, align: 'right' },
-    { field: 'preorder_namt_last', header: '去年同期預售金額', visible: !tax, format: formatReportInt, reportType: 'integer', isTotal: true, align: 'right' },
+      // 比較期預售金額
+      { field: 'preorder_amt_last', header: '去年同期預售金額', visible: tax, format: formatReportInt, reportType: 'integer', isTotal: true, align: 'right' },
+      { field: 'preorder_namt_last', header: '去年同期預售金額', visible: !tax, format: formatReportInt, reportType: 'integer', isTotal: true, align: 'right' },
 
-    { field: 'preorder_custcnt_last', header: '去年同期交易筆數', visible: true, isTotal: true, format: formatAmount, align: 'right' },
+      { field: 'preorder_custcnt_last', header: '去年同期交易筆數', visible: true, isTotal: true, format: formatAmount, align: 'right' },
 
-    // 比較期客單價
-    { field: 'avg_ordervalue_last', header: '去年同期客單價', visible: tax, format: formatReportInt, reportType: 'integer', isTotal: true, align: 'right' },
-    { field: 'navg_ordervalue_last', header: '去年同期客單價', visible: !tax, format: formatReportInt, reportType: 'integer', isTotal: true, align: 'right' },
+      // 比較期客單價
+      { field: 'avg_ordervalue_last', header: '去年同期客單價', visible: tax, format: formatReportInt, reportType: 'integer', isTotal: true, align: 'right' },
+      { field: 'navg_ordervalue_last', header: '去年同期客單價', visible: !tax, format: formatReportInt, reportType: 'integer', isTotal: true, align: 'right' },
 
-    // 成長比
-    {
-      field: 'Growth',
-      header: '成長比',
-      visible: tax,
-      format: formatReportRate,
-      isTotal: true,
-      align: 'right'
-    },
-    {
-      field: 'nGrowth',
-      header: '成長比',
-      visible: !tax,
-      format: formatReportRate,
-      isTotal: true,
-      align: 'right'
-    },
+      // 成長比
+      {
+        field: 'Growth',
+        header: '成長比',
+        visible: tax,
+        format: formatReportRate,
+        isTotal: true,
+        align: 'right'
+      },
+      {
+        field: 'nGrowth',
+        header: '成長比',
+        visible: !tax,
+        format: formatReportRate,
+        isTotal: true,
+        align: 'right'
+      },
 
-    // 業績差異
-    { field: 'PerformanceDiff', header: '業績差異', visible: tax, format: formatReportInt, reportType: 'integer', isTotal: true, align: 'right' },
-    { field: 'nPerformanceDiff', header: '業績差異', visible: !tax, format: formatReportInt, reportType: 'integer', isTotal: true, align: 'right' },
+      // 業績差異
+      { field: 'PerformanceDiff', header: '業績差異', visible: tax, format: formatReportInt, reportType: 'integer', isTotal: true, align: 'right' },
+      { field: 'nPerformanceDiff', header: '業績差異', visible: !tax, format: formatReportInt, reportType: 'integer', isTotal: true, align: 'right' },
 
-    { field: 'TransactionsNumber', header: '交易筆數差異', visible: true, isTotal: true, format: formatAmount, align: 'right' },
+      { field: 'TransactionsNumber', header: '交易筆數差異', visible: true, isTotal: true, format: formatAmount, align: 'right' },
 
-    // 客單差異
-    { field: 'OrdervalueDiff', header: '客單差異', visible: tax, isTotal: true, format: formatReportInt, reportType: 'integer', align: 'right' },
-    { field: 'nOrdervalueDiff', header: '客單差異', visible: !tax, isTotal: true, format: formatReportInt, reportType: 'integer', align: 'right' },
+      // 客單差異
+      { field: 'OrdervalueDiff', header: '客單差異', visible: tax, isTotal: true, format: formatReportInt, reportType: 'integer', align: 'right' },
+      { field: 'nOrdervalueDiff', header: '客單差異', visible: !tax, isTotal: true, format: formatReportInt, reportType: 'integer', align: 'right' },
 
-    { field: 'tlt_space', header: '營業坪數', visible: true, isTotal: true, format: (value) => formatAmountWithDecimals(value, 2), align: 'right', exportFormat: 'decimal2' },
+      { field: 'tlt_space', header: '營業坪數', visible: true, isTotal: true, format: (value) => formatAmountWithDecimals(value, 2), align: 'right', exportFormat: 'decimal2' },
 
-    // 月坪效
-    { field: 'MonthlyFloorEffect', header: '月坪效', visible: tax, format: formatAmount, isTotal: true, align: 'right' },
-    { field: 'nMonthlyFloorEffect', header: '月坪效', visible: !tax, format: formatAmount, isTotal: true, align: 'right' }
-  ];
-}
+      // 月坪效
+      { field: 'MonthlyFloorEffect', header: '月坪效', visible: tax, format: formatAmount, isTotal: true, align: 'right' },
+      { field: 'nMonthlyFloorEffect', header: '月坪效', visible: !tax, format: formatAmount, isTotal: true, align: 'right' }
+    ];
+  }
 
   // 週報表週數改變
   queryWeek(event: string, baseOrCompare: 'base' | 'compare') {

@@ -1,4 +1,3 @@
-import { ApiResponse } from '@shared/utils/rxjs-operators/validate-api-response';
 import { DatePipe } from '@angular/common';
 import { Component, OnInit } from '@angular/core';
 import { FormGroup, FormsModule, ReactiveFormsModule, Validators } from '@angular/forms';
@@ -9,9 +8,11 @@ import { DropDownListService } from '@service/utility/dropDownList.service';
 import { TableReportComponent } from '@shared/components/table-report/table-report.component';
 import { formatAmount, formatDate, ReportColumn } from '@shared/components/table-report/table-report.model';
 import { FileExportService } from '@shared/service/file-export.service';
+import { ApiResponse } from '@shared/utils/rxjs-operators/validate-api-response';
 import { AccordionModule } from 'primeng/accordion';
 import { ButtonModule } from 'primeng/button';
 import { finalize, map, Observable, tap } from 'rxjs';
+import { createPaginationConfig, formatToSixDigits } from '../../../others/component/table/table.model';
 import {
   TLS26020Data,
   TLS26020DetailData,
@@ -19,12 +20,11 @@ import {
   TLS26020Service
 } from '../../../service/api/tls/tls26020.service';
 import { DropdownApiService } from '../../../service/utility/dropdown-api.service';
-import { MenubarComponent } from '../../../shared/components/menubar/menubar.component';
 import { BasicQueryPageComponent } from '../../../shared/componentextends/basic-qpage/basic-query-page.component';
 import { ButtonComponent } from '../../../shared/components/button/button.component';
 import { CalendarRangeComponent } from '../../../shared/components/calendar-range/calendar-range.component';
+import { MenubarComponent } from '../../../shared/components/menubar/menubar.component';
 import { MultiSelectComponent } from "../../../shared/components/multi-select/multi-select.component";
-import { createPaginationConfig, formatToSixDigits } from '../../../others/component/table/table.model';
 
 @Component({
   selector: 'app-tls26020',
@@ -58,8 +58,8 @@ export class TLS26020Component extends BasicQueryPageComponent<TLS26020Data> imp
   })();
 
   queryForm = this.formBuilder.group({
-    Sale_DateStart: [this.startdate, Validators.required],
-    Sale_DateEnd: [this.enddate, Validators.required],
+    Sale_DateStart: [null, Validators.required],
+    Sale_DateEnd: [null, Validators.required],
     tlt_building: [[]],
     Org_ID: [[]],
     Org_Name: [''],
