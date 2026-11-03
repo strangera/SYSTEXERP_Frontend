@@ -60,7 +60,8 @@ export interface ASS13070TransferRequest {
   NEW_HOLD_ORG_ID: string;
   NEW_HOLD_EMP_ID: string;
   NEW_USE_ORG_ID: string;
-  NEW_USE_EMP_ID: string;
+  /** 新使用人（非必填） */
+  NEW_USE_EMP_ID: string | null;
   HANDLE_DATE: string;
 }
 
@@ -96,3 +97,58 @@ export interface ASS13070ExportRequest {
 export interface ASS13070CreateNavigationState {
   rows: ASS13070QueryRow[];
 }
+
+// ==================== 移轉交接（移植自 ASS13050） ====================
+
+/** queryASS13050 回應 Data 包裝 */
+export interface ASS13070HandoverDataWrapper {
+  QueryData?: ASS13070HandoverRow[];
+  TotalRows?: number;
+  TotalPages?: number;
+}
+
+/** 移轉交接查詢結果列（對應後端 QueryASS13050ListItem） */
+export interface ASS13070HandoverRow {
+  /** FAASSET.ID（移轉 ID_LIST 使用） */
+  ID?: number;
+  ASSET_ID?: string | null;
+  /** 財產類型名稱（由 queryASS13070 補入） */
+  DEPRE_YN_NAME?: string | null;
+  /** 進貨單號（由 queryASS13070 補入） */
+  SUBPOENA_ID?: string | null;
+  /** 購入日期（由 queryASS13070 補入） */
+  GET_DATE?: string | Date | null;
+  GOODS_ID?: string | null;
+  GOODS_NAME?: string | null;
+  QTY?: number | null;
+  UNIT?: string | null;
+  UNIT_NAME?: string | null;
+  /** 原保管單位（= FAASSET 目前 HOLD_ORG_ID） */
+  ORI_ORG_ID?: string | null;
+  ORI_ORG_NAME?: string | null;
+  /** 原保管人（= FAASSET 目前 HOLD_EMP_ID） */
+  ORI_EMP_ID?: string | null;
+  ORI_EMP_NAME?: string | null;
+  /** 原使用單位（= FAASSET 目前 USE_ORG_ID） */
+  ORI_USE_ORG_ID?: string | null;
+  ORI_USE_ORG_NAME?: string | null;
+  /** 原使用人（= FAASSET 目前 USE_EMP_ID） */
+  ORI_USE_EMP_ID?: string | null;
+  ORI_USE_EMP_NAME?: string | null;
+  /** 財產狀態（4:報廢 5:變賣） */
+  ASSET_STATUS?: string | null;
+  ASSET_STATUS_NAME?: string | null;
+  FIR_GET_COST?: number | null;
+  NOTES?: string | null;
+}
+
+/** 移轉完成後列印用的移轉單明細 */
+export interface ASS13070TransferFormRow extends ASS13070HandoverRow {
+  NEW_HOLD_ORG_LABEL: string;
+  NEW_HOLD_EMP_LABEL: string;
+  NEW_USE_ORG_LABEL: string;
+  NEW_USE_EMP_LABEL: string;
+}
+
+/** 不可移轉的財產狀態：4 報廢、5 變賣 */
+export const ASS13070_EXCLUDED_ASSET_STATUS: readonly string[] = ['4', '5'];

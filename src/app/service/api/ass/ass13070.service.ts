@@ -1,7 +1,10 @@
 import { HttpClient, HttpResponse } from '@angular/common/http';
 import { Injectable } from '@angular/core';
+import { QueryASS13050Request } from '@pages/ass/ass13050/ass13050.model';
 import {
   ASS13070ExportRequest,
+  ASS13070HandoverDataWrapper,
+  ASS13070HandoverRow,
   ASS13070QueryDataWrapper,
   ASS13070QueryRequest,
   ASS13070QueryRow,
@@ -33,6 +36,22 @@ export class ASS13070Service {
             res.TotalCount ?? (raw && !Array.isArray(raw) ? raw.TotalRows : undefined) ?? 0;
           return { ...res, Data: list, TotalCount: total } as ApiResponse<ASS13070QueryRow[]>;
         }),
+      );
+  }
+
+  /**
+   * 移轉交接查詢（複製自 ASS13050Service.queryASS13050，沿用同一支後端 API）
+   * 原保管 = FAASSET.HOLD_*、原使用 = FAASSET.USE_*，並帶回 ASSET_STATUS 供排除報廢/變賣
+   */
+  queryASS13050(body: QueryASS13050Request): Observable<ApiResponse<ASS13070HandoverRow[]>> {
+    return this.http
+      .post<ApiResponse<ASS13070HandoverDataWrapper>>(`${this.apiUrl}/queryASS13050`, body)
+      .pipe(
+        map(res => ({
+          ...res,
+          Data: res.Data?.QueryData ?? [],
+          TotalCount: res.Data?.TotalRows ?? 0,
+        }) as ApiResponse<ASS13070HandoverRow[]>),
       );
   }
 
