@@ -9,6 +9,7 @@ import {
   applyReportDateTypeValidators,
   computeReportDateRange,
   disableComputedReportDateFields,
+  isMonthlyReportType,
   REPORT_DATE_TYPE_OPTIONS,
   REPORT_HALFYEAR_OPTIONS,
   resetReportDateForm,
@@ -45,8 +46,9 @@ import { merge } from 'rxjs';
 import { environment } from 'src/environments/environment';
 import { ButtonComponent } from '../../../shared/components/button/button.component';
 import { MenubarComponent } from '../../../shared/components/menubar/menubar.component';
-import { formatAmountWithDecimals, ReportColumn } from '../tls2f010-cru/tls2f010-table-report.model';
+import { ReportColumn } from '@shared/components/table-report/table-report.model';
 import { Tls31070CRUComponent } from './tls31070-cru/tls31070-cru.component';
+import { formatReportInt, formatReportRate, formatReportSpace } from '@pages/tls/TLS30000/common/report-number-format.util';
 
 @Component({
   selector: 'app-tls31070',
@@ -143,24 +145,26 @@ export class TLS31070Component extends BasicQueryPageComponent<TLS31070Response>
 
   columns: ReportColumn[] = [
     { field: 'paper_type_desc', header: '營業型態', align: 'left' },
-    { field: 'budget', header: '營業目標', groupField: '營業額', format: formatAmount, align: 'right' },
-    { field: 'AVN_TotSaleAmt', header: '營業實績', groupField: '營業額', format: formatAmount, align: 'right' },
-    { field: 'AchievementRate', header: '達成率', groupField: '營業額', format: (v) => formatPercentage(v, 2), align: 'right' },
+    { field: 'budget', header: '營業目標', groupField: '營業額', align: 'right', format: formatReportInt, reportType: 'integer' },
+    { field: 'AVN_TotSaleAmt', header: '營業實績', groupField: '營業額', align: 'right', format: formatReportInt, reportType: 'integer' },
+    { field: 'AchievementRate', header: '達成率', groupField: '營業額', align: 'right', format: formatReportRate, exportFormat: 'percentage1' },
     { field: 'BudgetRate', header: '營業目標佔比', groupField: '營業佔比', format: (v) => formatPercentage(v, 2), align: 'right' },
     { field: 'PerformanceRate', header: '營業實績佔比', groupField: '營業佔比', format: (v) => formatPercentage(v, 2), align: 'right' },
     { field: 'TxnCount', header: '交易筆數', groupField: '客單價', format: formatAmount, align: 'right' },
-    { field: 'AvgTicket', header: '客單價', groupField: '客單價', format: formatAmount, align: 'right' },
-    { field: 'tlt_space', header: '坪數', groupField: '營業坪效', format: (v) => formatAmountWithDecimals(v, 2), align: 'right' },
+    { field: 'AvgTicket', header: '客單價', groupField: '客單價', align: 'right', format: formatReportInt, reportType: 'integer' },
+    { field: 'tlt_space', header: '坪數', groupField: '營業坪效', align: 'right', format: formatReportSpace, exportFormat: 'decimal2' },
+    // 月/半年/年報表：「坪效」欄標題改「月坪效」（同綁 MonthlyPSM）並顯示「月坪貢獻」（見 setMonthSpaceColumnsVisible）
     { field: 'MonthlyPSM', header: '坪效', groupField: '營業坪效', format: formatAmount, align: 'right' },
-    { field: 'TempCounterSaleAmt', header: '營業實績', groupField: '臨時櫃', format: formatAmount, align: 'right' },
+    { field: 'MonthlyPayment', header: '月坪貢獻', groupField: '營業坪效', format: formatReportInt, align: 'right', visible: false },
+    { field: 'TempCounterSaleAmt', header: '營業實績', groupField: '臨時櫃', align: 'right', format: formatReportInt, reportType: 'integer' },
     { field: 'TempCounterSalesRate', header: '營業實績佔比', groupField: '臨時櫃', format: (v) => formatPercentage(v, 2), align: 'right' },
     { field: 'TempCounterAmtRate', header: '臨時櫃業績佔比', groupField: '臨時櫃', format: (v) => formatPercentage(v, 2), align: 'right' },
-    { field: 'MonthlyBudgetTotal', header: '月營業目標', groupField: '月累計', format: formatAmount, align: 'right' },
-    { field: 'MonthlySalesTotal', header: '營業實績', groupField: '月累計', format: formatAmount, align: 'right' },
-    { field: 'CompletionRate', header: '完成率', groupField: '月累計', format: (v) => formatPercentage(v, 2), align: 'right' },
-    { field: 'PrePerformance', header: '預售業績', visible: false, format: formatAmount, align: 'right', isTotal: true },
+    { field: 'MonthlyBudgetTotal', header: '月營業目標', groupField: '月累計', align: 'right', format: formatReportInt, reportType: 'integer' },
+    { field: 'MonthlySalesTotal', header: '營業實績', groupField: '月累計', align: 'right', format: formatReportInt, reportType: 'integer' },
+    { field: 'CompletionRate', header: '完成率', groupField: '月累計', align: 'right', format: formatReportRate, exportFormat: 'percentage1' },
+    { field: 'PrePerformance', header: '預售業績', visible: false, align: 'right', isTotal: true, format: formatReportInt, reportType: 'integer' },
     { field: 'ConsumerNum', header: '消費人數', visible: false, format: formatAmount, align: 'right', isTotal: true },
-    { field: 'ConsumerOrder', header: '消費客單', visible: false, format: formatAmount, align: 'right', isTotal: true },
+    { field: 'ConsumerOrder', header: '消費客單', visible: false, align: 'right', isTotal: true, format: formatReportInt, reportType: 'integer' },
   ];
 
   columnGroup: ColumnGroup[] = [
@@ -242,6 +246,8 @@ export class TLS31070Component extends BasicQueryPageComponent<TLS31070Response>
         takeUntilDestroyed(this.destroyRef)
       )
       .subscribe((res) => {
+        // 欄位依「這次送出的報表類型」切換（成功後才套用），不跟畫面單選鈕即時變
+        this.setMonthSpaceColumnsVisible(isMonthlyReportType(formValue.ReportType));
         this.data = res.Data ?? [];
         this.footerTotal = res.TotalData ?? null;
 
@@ -251,6 +257,7 @@ export class TLS31070Component extends BasicQueryPageComponent<TLS31070Response>
             AVN_TotSaleAmt: this.footerTotal.TotalSales,
             TxnCount: this.footerTotal.TotalTxnCount,
             AvgTicket: this.footerTotal.AvgTicket,
+            MonthlyPSM: this.footerTotal.AvgPSM,
             MonthlyPayment: this.footerTotal.AvgMonthlyPayment,
             TempCounterSaleAmt: this.footerTotal.TotalTempCounterSales,
             MonthlyBudgetTotal: this.footerTotal.TotalMonthlyBudget,
@@ -376,6 +383,14 @@ export class TLS31070Component extends BasicQueryPageComponent<TLS31070Response>
     this.dialogVisible = true;
   }
 
+  private setMonthSpaceColumnsVisible(monthly: boolean) {
+    this.columns = this.columns.map((col) => {
+      if (col.field === 'MonthlyPSM') return { ...col, header: monthly ? '月坪效' : '坪效', format: monthly ? formatReportInt : formatAmount };
+      if (col.field === 'MonthlyPayment') return { ...col, visible: monthly };
+      return col;
+    });
+  }
+
   private setColumns() {
     this.columns = applyDisplayStatusVisibility(this.columns, {
       preSale: !!this.queryForm.get('PreSale')?.value,
@@ -402,6 +417,7 @@ export class TLS31070Component extends BasicQueryPageComponent<TLS31070Response>
       bus_class: (cat.bus_class || []).map((x: any) => [x.bus_type, x.No]),
       bus_sclass: (cat.bus_sclass || []).map((x: any) => [x.bus_type, x.bus_class, x.No]),
       category: undefined,
+      ReportType: this.dateForm.controls.reportType.value,
       TXN_DateS: rawValue.TXN_DateS ? formatDate(rawValue.TXN_DateS, 'yyyy-MM-dd', 'en-US') : null,
       TXN_DateE: rawValue.TXN_DateE ? formatDate(rawValue.TXN_DateE, 'yyyy-MM-dd', 'en-US') : null,
     } as TLS31070Request;

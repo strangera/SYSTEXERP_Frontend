@@ -183,21 +183,24 @@
   </div>
 </div>
 
-<!-- 計算對話框 -->
+<!-- 自動計算確認對話框 -->
 <app-dialog
   [visible]="showCalculationDialog"
   (visibleChange)="onCalculationDialogClose($event)"
   (save)="onCalculationSave()"
-  header="自動計算確認"
+  header="首期金額計算"
+  saveLabel="套用自動計算"
+  cancelLabel="離開"
   width="500px"
   height="auto"
   maxWidth="600px"
   [showFooter]="true"
 >
   <div class="calculation-content" *ngIf="calculationResult">
+    <div class="text-center mb-3 text-gray-700">
+      是否套用以下自動計算結果？若選擇「離開」，請手動填寫每月金額與首期金額。
+    </div>
     <div class="result-summary text-center mb-4">
-      <h4 class="text-primary mb-3">計算結果</h4>
-
       <div class="result-cards flex gap-3 justify-content-center">
         <div class="result-card bg-blue-50 p-3 border-round text-center flex-1">
           <div class="text-sm text-gray-600 mb-1">每月金額</div>

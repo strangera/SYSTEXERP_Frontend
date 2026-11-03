@@ -58,14 +58,12 @@ export class DateValidationService {
     const endDate = form.get('tlt_edate')?.value;
     const endDateControl = form.get('tlt_edate');
 
-    if (startDate && endDate) {
-      const start = new Date(startDate);
-      const end = new Date(endDate);
+    if (!(startDate instanceof Date) || !(endDate instanceof Date)) return;
+    if (isNaN(startDate.getTime()) || isNaN(endDate.getTime())) return;
 
-      if (start > end) {
-        endDateControl?.setValue('');
-        messageService.warnBubble('合約截止日不可早於起始日，已清空截止日');
-      }
+    if (startDate > endDate) {
+      endDateControl?.setValue(null);
+      messageService.warnBubble('合約截止日不可早於起始日，已清空截止日');
     }
   }
 
@@ -77,14 +75,12 @@ export class DateValidationService {
     const endDate = form.get('tlt_contract_edate')?.value;
     const endDateControl = form.get('tlt_contract_edate');
 
-    if (startDate && endDate) {
-      const start = new Date(startDate);
-      const end = new Date(endDate);
+    if (!(startDate instanceof Date) || !(endDate instanceof Date)) return;
+    if (isNaN(startDate.getTime()) || isNaN(endDate.getTime())) return;
 
-      if (start > end) {
-        endDateControl?.setValue('');
-        messageService.warnBubble('營運截止日不可早於起始日，已清空截止日');
-      }
+    if (startDate > endDate) {
+      endDateControl?.setValue(null);
+      messageService.warnBubble('營運截止日不可早於起始日，已清空截止日');
     }
   }
 
@@ -96,14 +92,12 @@ export class DateValidationService {
     const dueDate = form.get('due_date')?.value;
     const dueDateControl = form.get('due_date');
 
-    if (feedbackDate && dueDate) {
-      const feedback = new Date(feedbackDate);
-      const due = new Date(dueDate);
+    if (!(feedbackDate instanceof Date) || !(dueDate instanceof Date)) return;
+    if (isNaN(feedbackDate.getTime()) || isNaN(dueDate.getTime())) return;
 
-      if (feedback > due) {
-        dueDateControl?.setValue('');
-        messageService.warnBubble('回函截止日不可早於回函日期');
-      }
+    if (feedbackDate > dueDate) {
+      dueDateControl?.setValue(null);
+      messageService.warnBubble('回函截止日不可早於回函日期');
     }
   }
 

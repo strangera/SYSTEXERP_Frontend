@@ -1,4 +1,4 @@
-<fieldset style="border: none; padding: 0; margin: 0">
+﻿<fieldset style="border: none; padding: 0; margin: 0">
   <p-accordion [multiple]="true">
     <!-- 基本資訊 -->
     <p-accordionTab
@@ -1037,4 +1037,42 @@
       (click)="locationPickerVisible = false">
     </button>
   </ng-template>
+</p-dialog>
+
+<!-- 潛在客戶多筆選擇 Dialog -->
+<p-dialog header="請選擇潛在客戶資料" [(visible)]="potentialCustomerDialogVisible"
+  [modal]="true" [style]="{ width: '1300px' }" [draggable]="false" [resizable]="false">
+  <p-table [value]="potentialCustomerList" [scrollable]="true" scrollHeight="400px" styleClass="p-datatable-sm">
+    <ng-template pTemplate="header">
+      <tr>
+        <th>廠商統一編號</th>
+        <th>廠商名稱</th>
+        <th>大分類代號</th>
+        <th>大分類名稱</th>
+        <th>專櫃名稱</th>
+        <th>聯絡人電話(O)</th>
+        <th>聯絡人電話(F)</th>
+        <th>公司住址</th>
+        <th>戶名</th>
+        <th></th>
+      </tr>
+    </ng-template>
+    <ng-template pTemplate="body" let-row>
+      <tr>
+        <td>{{ row.cus_uniform_id }}</td>
+        <td>{{ row.VEN_Name }}</td>
+        <td>{{ row.bus_type }}</td>
+        <td>{{ row.bus_type_name }}</td>
+        <td>{{ row.tlt_name }}</td>
+        <td>{{ row.VEN_BossTel }}</td>
+        <td>{{ row.VEN_BossFax }}</td>
+        <td>{{ row.VEN_Addr }}</td>
+        <td>{{ row.VEN_Name }}</td>
+        <td>
+          <button pButton type="button" label="選擇" class="p-button-sm p-button-primary"
+            (click)="applyPotentialCustomerData(row)"></button>
+        </td>
+      </tr>
+    </ng-template>
+  </p-table>
 </p-dialog>

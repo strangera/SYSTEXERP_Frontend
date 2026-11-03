@@ -8,8 +8,11 @@ import { TLS31020Total, footerShowTotal } from 'src/app/service/api/tls/tls31020
 import { TLS31040DetailItem, TLS31040DetailRequest, TLS31040Item, TLS31040PrintDetailRequest, TLS31040Request, Tls31040Service } from 'src/app/service/api/tls/tls31040.service';
 import { NotificationService } from 'src/app/shared/components/notification-message/notification.service';
 import { environment } from 'src/environments/environment';
-import { ColumnGroup, ReportColumn, formatAmount, formatAmountWithDecimals } from '../../tls2f010-cru/tls2f010-table-report.model';
+import { ReportColumn } from '@shared/components/table-report/table-report.model';
+import { ColumnGroup, formatAmount } from '@pages/tls/tls2f010-cru/tls2f010-table-report.model';
 import { applyDisplayStatusVisibility } from '../../TLS30000/common/report-display-status.util';
+import { formatReportInt, formatReportRate, formatReportSpace } from '@pages/tls/TLS30000/common/report-number-format.util';
+import { isMonthlyReportType } from '@pages/tls/TLS30000/common/report-date-range.util';
 
 @Component({
   selector: 'app-tls31040-cru',
@@ -35,33 +38,58 @@ export class Tls31040CRUComponent implements OnChanges {
   footershowTotal: footerShowTotal | null = null;
   historyRequestBody: TLS31040DetailRequest | null = null;
 
+  /** 上次明細查詢是月/半年/年報表：顯示月坪效＋月坪貢獻，且營業期間不足的列標紅 */
+  private monthSpaceVisible = false;
+
   readonly detailQueryFn = (body: TLS31040DetailRequest) =>
     this.tls31040Service.queryTLS31040Detail(body);
 
-  columns: ReportColumn[] = [
+  columns: ReportColumn[] = this.withPartialRowClass([
     { field: 'building_desc', header: '館別', align: 'left' },
     { field: 'org_name', header: '組織名稱', align: 'left' },
     { field: 'tlt_kind', header: '櫃別', align: 'left' },
     { field: 'tlt_no', header: '專櫃編號', align: 'left' },
     { field: 'location_no', header: '位置編號', align: 'left' },
     { field: 'tlt_name', header: '專櫃名稱', align: 'left' },
-    { field: 'budget', header: '營業目標', groupField: '營業額', format: formatAmount, align: 'right' },
-    { field: 'AVN_TotSaleAmt', header: '營業實績', groupField: '營業額', format: formatAmount, align: 'right' },
-    { field: 'AchievementRate', header: '達成率', groupField: '營業額', format: (v) => formatPercentage(v, 2), align: 'right' },
+    { field: 'budget', header: '營業目標', groupField: '營業額', align: 'right', format: formatReportInt, reportType: 'integer' },
+    { field: 'AVN_TotSaleAmt', header: '營業實績', groupField: '營業額', align: 'right', format: formatReportInt, reportType: 'integer' },
+    { field: 'AchievementRate', header: '達成率', groupField: '營業額', align: 'right', format: formatReportRate, exportFormat: 'percentage1' },
     { field: 'BudgetRate', header: '營業目標佔比', groupField: '營業佔比', format: (v) => formatPercentage(v, 2), align: 'right' },
     { field: 'PerformanceRate', header: '營業實績佔比', groupField: '營業佔比', format: (v) => formatPercentage(v, 2), align: 'right' },
     { field: 'TxnCount', header: '交易筆數', groupField: '客單價', format: formatAmount, align: 'right' },
-    { field: 'AvgTicket', header: '客單價', groupField: '客單價', format: formatAmount, align: 'right' },
-    { field: 'tlt_space', header: '坪數', groupField: '營業坪效', format: (v) => formatAmountWithDecimals(v, 2), align: 'right' },
+    { field: 'AvgTicket', header: '客單價', groupField: '客單價', align: 'right', format: formatReportInt, reportType: 'integer' },
+    { field: 'tlt_space', header: '坪數', groupField: '營業坪效', align: 'right', format: formatReportSpace, exportFormat: 'decimal2' },
     { field: 'MonthlyPSM', header: '坪效', groupField: '營業坪效', format: (v) => v === undefined ? '' : formatAmount(v), align: 'right' },
-    { field: 'MonthlyBudgetTotal', header: '月營業目標', groupField: '月累計', format: formatAmount, align: 'right' },
-    { field: 'MonthlySalesTotal', header: '月營業實績', groupField: '月累計', format: formatAmount, align: 'right' },
-    { field: 'CompletionRate', header: '完成率', groupField: '月累計', format: (v) => formatPercentage(v, 2), align: 'right' },
+    { field: 'MonthlyPayment', header: '月坪貢獻', groupField: '營業坪效', format: formatReportInt, align: 'right', visible: false },
+    { field: 'MonthlyBudgetTotal', header: '月營業目標', groupField: '月累計', align: 'right', format: formatReportInt, reportType: 'integer' },
+    { field: 'MonthlySalesTotal', header: '月營業實績', groupField: '月累計', align: 'right', format: formatReportInt, reportType: 'integer' },
+    { field: 'CompletionRate', header: '完成率', groupField: '月累計', align: 'right', format: formatReportRate, exportFormat: 'percentage1' },
 
-    { field: 'PrePerformance', header: '預售業績', visible: false, format: formatAmount, align: 'right' },
+    { field: 'PrePerformance', header: '預售業績', visible: false, align: 'right', format: formatReportInt, reportType: 'integer' },
     { field: 'ConsumerNum', header: '消費人數', visible: false, format: formatAmount, align: 'right' },
-    { field: 'ConsumerOrder', header: '消費客單', visible: false, format: formatAmount, align: 'right' }
-  ];
+    { field: 'ConsumerOrder', header: '消費客單', visible: false, align: 'right', format: formatReportInt, reportType: 'integer' }
+  ]);
+
+  /** 整列紅字：每個欄位的 cellClass 都看同一個旗標與列的 IsPartialPeriod（總計列 field='footer' 不標） */
+  private withPartialRowClass(cols: ReportColumn[]): ReportColumn[] {
+    return cols.map((col) => ({
+      ...col,
+      cellClass: (row: TLS31040DetailItem, field?: string) => (this.isPartialPeriod(row, field) ? 'text-red-500' : ''),
+    }));
+  }
+
+  private isPartialPeriod(row: TLS31040DetailItem, field?: string): boolean {
+    return this.monthSpaceVisible && field !== 'footer' && row.IsPartialPeriod === true;
+  }
+
+  private setMonthSpaceColumnsVisible(monthly: boolean) {
+    this.monthSpaceVisible = monthly;
+    this.columns = this.columns.map((col) => {
+      if (col.field === 'MonthlyPSM') return { ...col, header: monthly ? '月坪效' : '坪效', format: monthly ? formatReportInt : formatAmount };
+      if (col.field === 'MonthlyPayment') return { ...col, visible: monthly };
+      return col;
+    });
+  }
 
   // --- 動態欄位重構點 --- (在 queryDetail / sync 呼叫時根據主查詢帶入 visible 狀態)
   private syncColumnsVisibility(): void {
@@ -95,6 +123,7 @@ export class Tls31040CRUComponent implements OnChanges {
       PreSale: q.PreSale,
       ConsumerNum: q.ConsumerNum,
       pageSize: 100,
+      ReportType: q.ReportType,
     };
   }
 
@@ -106,6 +135,7 @@ export class Tls31040CRUComponent implements OnChanges {
     this.tls31040Service.queryTLS31040Detail(request)
       .pipe(finalize(() => this.loading = false))
       .subscribe(res => {
+        this.setMonthSpaceColumnsVisible(isMonthlyReportType(request.ReportType));
         this.data = res.Data ?? [];
         this.footerTotal = res.TotalData ?? null;
         this.footershowTotal = this.footerTotal ? {
@@ -113,6 +143,8 @@ export class Tls31040CRUComponent implements OnChanges {
           AVN_TotSaleAmt: this.footerTotal.TotalSales,
           TxnCount: this.footerTotal.TotalTxnCount,
           AvgTicket: this.footerTotal.AvgTicket,
+          MonthlyPSM: this.footerTotal.AvgPSM,
+          MonthlyPayment: this.footerTotal.AvgMonthlyPayment,
           MonthlyBudgetTotal: this.footerTotal.TotalMonthlyBudget,
           MonthlySalesTotal: this.footerTotal.TotalMonthlySales,
           AchievementRate: this.footerTotal.AvgAchievementRate,

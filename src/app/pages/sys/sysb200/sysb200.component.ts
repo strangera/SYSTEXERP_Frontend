@@ -1,4 +1,4 @@
-import { AsyncPipe } from '@angular/common';
+﻿import { AsyncPipe } from '@angular/common';
 import { Component, OnInit } from '@angular/core';
 import { FormGroup, FormsModule, ReactiveFormsModule, Validators } from '@angular/forms';
 import { TranslateModule } from '@ngx-translate/core';
@@ -40,6 +40,7 @@ export interface VendorData {
   VEN_Remark: string;
   VEN_PayConditionDay: number;
   VEN_BNK_No: string;
+  SRC_SYS?: string;
 }
 
 @Component({
@@ -99,6 +100,7 @@ export class SYSB200Component extends BasicQueryPageComponent<any> implements On
   columns: Column[] = [
     { field: 'VEN_No', header: '廠商編號', visible: true },
     { field: 'VEN_Status', header: '審核狀態', visible: true, format: (v) => v === '0' ? '未審核' : '已審核' },
+    { field: 'SRC_SYS', header: '來源系統', visible: true, format: (v) => v === '1' ? '合約系統' : v === '2' ? '基本系統' : v ?? '' },
     { field: 'VEN_Uniform', header: '統一編號', visible: true },
     { field: 'VEN_Flag', header: '系統別', visible: true, format: (v) => this.flagOptions.find(o => o.value === v)?.label ?? v },
     { field: 'VEN_Name', header: '廠商名稱(中文)', visible: true },

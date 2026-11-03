@@ -1,4 +1,4 @@
-/**
+﻿/**
  * TLS13010-V2 查詢組件 (Step 0)
  *
  * 職責：
@@ -98,7 +98,7 @@ export class QueryComponent extends BasicQueryPageComponent<ContractItem> implem
       icon: 'pi pi-check-circle text-green-500',
       action: (rowData: ContractItem) => this.onApprove(rowData),
       disabled: (rowData: ContractItem) =>
-        rowData.source_type === '要約書' ||
+        rowData.contract_type === '要約書' ||
         rowData.approve_status !== '1' ||
         !this.hasPermission(Actions.Audit)
     },
@@ -107,7 +107,7 @@ export class QueryComponent extends BasicQueryPageComponent<ContractItem> implem
       icon: 'pi pi-undo text-orange-500',
       action: (rowData: ContractItem) => this.onUnapprove(rowData),
       disabled: (rowData: ContractItem) =>
-        rowData.source_type === '要約書' ||
+        rowData.contract_type === '要約書' ||
         rowData.approve_status !== '2' ||
         !this.hasPermission(Actions.AntiAudit) ||
         this.isUnApproveBlocked(rowData)
@@ -118,7 +118,7 @@ export class QueryComponent extends BasicQueryPageComponent<ContractItem> implem
       icon: 'pi pi-times-circle text-red-500',
       action: (rowData: ContractItem) => this.onVoid(rowData),
       disabled: (rowData: ContractItem) =>
-        rowData.source_type === '要約書' ||
+        rowData.contract_type === '要約書' ||
         this.isVoidDisabled(rowData) ||
         !this.hasPermission(Actions.Invalidate)
     },
@@ -127,7 +127,7 @@ export class QueryComponent extends BasicQueryPageComponent<ContractItem> implem
       icon: 'pi pi-calendar-times text-purple-500',
       action: (rowData: ContractItem) => this.onEarlyTermination(rowData),
       disabled: (rowData: ContractItem) =>
-        rowData.source_type === '要約書' ||
+        rowData.contract_type === '要約書' ||
         rowData.approve_status !== '2' ||
         this.isContractExpired(rowData)
     }
@@ -357,7 +357,25 @@ export class QueryComponent extends BasicQueryPageComponent<ContractItem> implem
   }
 
   override onEdit(rowData: ContractItem): void {
-    this.startEditWorkflow(rowData, false);
+    if (rowData.contract_type === '要約書') {
+      this.startEditWorkflow(rowData, false);
+      return;
+    }
+    this.messageService.blockUi();
+    this.apiService.queryTLS13010Detail(rowData.talent_id).subscribe({
+      next: (res: any) => {
+        this.messageService.unblockUi();
+        if (res?.Status === '0000' && res.Data?.pos2013_approved) {
+          this.messageService.warnBubble('廠商資料已在廠商基本資料維護審核完成，請先至廠商基本資料維護反審核廠商後再編輯契約');
+          return;
+        }
+        this.startEditWorkflow(rowData, false);
+      },
+      error: () => {
+        this.messageService.unblockUi();
+        this.startEditWorkflow(rowData, false);
+      }
+    });
   }
 
   private startEditWorkflow(rowData: ContractItem, isViewMode: boolean): void {
@@ -574,7 +592,7 @@ export class QueryComponent extends BasicQueryPageComponent<ContractItem> implem
    */
   isRowSelectable = (rowData: ContractItem): boolean => {
     // 要約書不可選取（下傳僅支援契約書）
-    return rowData.source_type !== '要約書';
+    return rowData.contract_type !== '要約書';
   };
 
   /**

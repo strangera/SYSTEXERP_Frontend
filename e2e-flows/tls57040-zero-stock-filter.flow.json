@@ -1,0 +1,100 @@
+{
+  "name": "TLS57040 迪奧查詢：未勾庫存為零排除0、勾選後含0、進價/圖片欄位",
+  "steps": [
+    {
+      "action": "login"
+    },
+    {
+      "action": "navigate",
+      "url": "http://localhost:4200/account/tls/tls57040"
+    },
+    {
+      "action": "click",
+      "locator": {
+        "role": "button",
+        "name": "dropdown trigger",
+        "nth": 0
+      }
+    },
+    {
+      "action": "click",
+      "locator": {
+        "role": "option",
+        "name": "0001 - 迪奧",
+        "nth": 0
+      }
+    },
+    {
+      "action": "click",
+      "locator": {
+        "role": "button",
+        "name": "查詢",
+        "nth": 0
+      }
+    },
+    {
+      "action": "click",
+      "locator": {
+        "role": "generic",
+        "name": "",
+        "nth": 1515
+      }
+    },
+    {
+      "action": "click",
+      "locator": {
+        "selector": "button:has-text(\"查詢\")"
+      }
+    },
+    {
+      "action": "click",
+      "locator": {
+        "role": "generic",
+        "name": "",
+        "nth": 1515
+      }
+    },
+    {
+      "action": "click",
+      "locator": {
+        "selector": "button:has-text(\"查詢\")"
+      }
+    },
+    {
+      "action": "click",
+      "locator": {
+        "role": "generic",
+        "name": "",
+        "nth": 1518
+      }
+    },
+    {
+      "action": "click",
+      "locator": {
+        "selector": "button:has-text(\"查詢\")"
+      }
+    },
+    {
+      "action": "click",
+      "locator": {
+        "role": "generic",
+        "name": "",
+        "nth": 1518
+      }
+    },
+    {
+      "action": "click",
+      "locator": {
+        "role": "generic",
+        "name": "",
+        "nth": 1521
+      }
+    },
+    {
+      "action": "click",
+      "locator": {
+        "selector": "button:has-text(\"查詢\")"
+      }
+    }
+  ]
+}

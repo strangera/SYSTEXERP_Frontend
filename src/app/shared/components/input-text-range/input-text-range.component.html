@@ -14,7 +14,7 @@
   <div class="col pb-0">
     <p-inputGroup id="input-text-start">
       <app-input-text class="w-full" [label]="startLabel" [showLabel]="false" [controlName]="startControlName"
-        [control]="startControl" [submitted]="submitted" (blurEvent)="onStartInputChange($event)"
+        [excludeFromReport]="true" [control]="startControl" [submitted]="submitted" (blurEvent)="onStartInputChange($event)"
         [errorForGroup]="errorForGroup" />
     </p-inputGroup>
   </div>
@@ -24,7 +24,7 @@
   <div class="col pb-0">
     <p-inputGroup id="input-text-end">
       <app-input-text class="w-full" [label]="startLabel" [showLabel]="false" [controlName]="endControlName"
-        [control]="endControl" [submitted]="submitted" (blurEvent)="onEndInputChange($event)" />
+        [excludeFromReport]="true" [control]="endControl" [submitted]="submitted" (blurEvent)="onEndInputChange($event)" />
     </p-inputGroup>
   </div>
 </div>

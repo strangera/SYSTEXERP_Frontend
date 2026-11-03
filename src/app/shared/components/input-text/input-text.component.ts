@@ -4,6 +4,7 @@ import { FormControl, FormsModule, ReactiveFormsModule } from '@angular/forms';
 import { CopyControlDirective } from '@shared/directive/copy-control.directive';
 import { EnterToTabDirective } from '@shared/directive/enter-to-tab.directive';
 import { FieldMeta, FieldStateDirective } from '@shared/directive/field-state.directive';
+import { formatPlainValue } from '@shared/query-condition/query-condition-format';
 import { InputTextModule } from 'primeng/inputtext';
 import { KeyFilterModule, KeyFilterPattern } from 'primeng/keyfilter';
 import { TooltipModule } from 'primeng/tooltip';
@@ -28,7 +29,7 @@ import { InputTextService } from './input-text.service';
     EnterToTabDirective,
     CopyControlDirective,
   ],
-  hostDirectives: [FieldStateDirective],
+  hostDirectives: [{ directive: FieldStateDirective, inputs: ['excludeFromReport'] }],
 })
 export class InputTextComponent implements OnInit {
   protected readonly fieldState = inject(FieldStateDirective, { self: true });
@@ -81,6 +82,10 @@ export class InputTextComponent implements OnInit {
     if (this.disabled) {
       this.control.disable();
     }
+    this.fieldState.registerCondition(
+      () => [{ label: this.label, text: formatPlainValue(this.control.value) }],
+      () => this.control,
+    );
   }
 
   onCompositionStart(): void {

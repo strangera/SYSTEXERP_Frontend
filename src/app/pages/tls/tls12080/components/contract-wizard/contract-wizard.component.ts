@@ -33,7 +33,6 @@ import { DialogComponent } from '@shared/components/dialog/dialog.component';
 import { RenewalQueryResponse, TLS12080Service } from '@service/api/tls/tls12080.service';
 import { SharedDropdownService } from '@others/services/shared-dropdown.service';
 import { TlsContractBaseService } from '@others/services/tls/tls-contract-base.service';
-import { CrudTrackingService } from '../../../tls13010-v2/core/services/crud-tracking.service';
 
 // V2 服務
 import { SubmitDataService } from '../../services/submit/submit-data.service';
@@ -263,7 +262,7 @@ export class ContractWizardComponent extends BasicCruPageComponent<any> implemen
       // 廠商資訊
       vendor_ven_no: [''],  // 廠商統一編號（下拉選單）
       ven_uniform: ['', [Validators.maxLength(10)]],
-      ven_no: ['', [Validators.required, Validators.maxLength(16)]],
+      ven_no: ['', [Validators.maxLength(16)]],
       VEN_Name: ['', [Validators.maxLength(100)]],
       VEN_Address: [''],
 
@@ -282,18 +281,18 @@ export class ContractWizardComponent extends BasicCruPageComponent<any> implemen
       // 日期資訊
       tlt_bdate: ['', [Validators.required]],
       tlt_edate: ['', [Validators.required]],
-      tlt_contract_bdate: ['', [Validators.required]],
-      tlt_contract_edate: ['', [Validators.required]],
+      tlt_contract_bdate: [''],
+      tlt_contract_edate: [''],
       feedback_date: [''],
       due_date: [''],
       contact_Date: [''],
 
       // 分類資訊
       paper_type: ['', [Validators.maxLength(2)]],
-      org_id: ['', [Validators.required, Validators.maxLength(20)]],
-      bus_type: ['', [Validators.required, Validators.maxLength(2)]],
-      bus_class: ['', [Validators.required, Validators.maxLength(2)]],
-      bus_sclass: ['', [Validators.required, Validators.maxLength(2)]],
+      org_id: ['', [Validators.maxLength(20)]],
+      bus_type: ['', [Validators.maxLength(2)]],
+      bus_class: ['', [Validators.maxLength(2)]],
+      bus_sclass: ['', [Validators.maxLength(2)]],
       tlt_kind: ['1'],
 
       // 抽成相關
@@ -315,10 +314,10 @@ export class ContractWizardComponent extends BasicCruPageComponent<any> implemen
       // 發票/付款
       rece_yn: ['N'],
       pos_yn: ['N'],
-      cash_yn: ['N'],
+      cash_yn: ['Y'],
       paytype: ['1'],
       invoice_type: ['0', [Validators.required]],
-      check_day: [30, [Validators.required]],
+      check_day: [0 as number | null],
 
       // 費用相關
       base_rent: [0],
@@ -373,7 +372,10 @@ export class ContractWizardComponent extends BasicCruPageComponent<any> implemen
 
       // 洽談資訊
       contact_USR_No: ['', [Validators.maxLength(16)]],
-      contact_USR_Name: ['', [Validators.maxLength(20)]]
+      contact_USR_Name: ['', [Validators.maxLength(20)]],
+
+      // 意願等級
+      intention_level: [null as string | null]
     });
   }
 
@@ -478,7 +480,6 @@ export class ContractWizardComponent extends BasicCruPageComponent<any> implemen
       // 意向書固定 contract_type = '2'（initializeEmptyForm 會用共用預設值蓋掉）
       this.dataForm.patchValue({ contract_type: '2' });
       this.tlsBaseService.setCurrentUserAsNegotiator(this.dataForm);
-      await this.loadFareData('');
       return;
     }
 
@@ -555,14 +556,7 @@ export class ContractWizardComponent extends BasicCruPageComponent<any> implemen
         // 通知 step1：API 資料已就緒，觸發 ngOnChanges → loadDependentDropdowns
         this.step1DataReady = true;
 
-        // 載入 Step 2 代扣款資料
-        await this.loadFareData(rowData.apply_no);
 
-        // 載入 Step 3 抽成資料
-        await this.loadCommissionData(rowData.apply_no);
-
-        // 載入 Step 4 條件資料
-        await this.loadConditionData(rowData.apply_no, data.tlt_term_type);
       }
     } catch (error) {
       console.error('載入合約資料失敗:', error);
@@ -585,7 +579,7 @@ export class ContractWizardComponent extends BasicCruPageComponent<any> implemen
 
     const processedData = {
       ...data,
-      vendor_ven_no: data.ven_no || data.vendor_ven_no || '',
+      vendor_ven_no: data.ven_uniform || data.vendor_ven_no || '',
       check_typeList: data.check_type
         ? data.check_type.split(',').map((s: string) => s.trim())
         : []
@@ -626,125 +620,6 @@ export class ContractWizardComponent extends BasicCruPageComponent<any> implemen
     return null;
   }
 
-  private async loadFareData(applyNo: string): Promise<void> {
-    try {
-      const request = { apply_no: applyNo, showAll: true };
-      const response = await this.apiService.queryTLS12080Fare(request).toPromise();
-
-      if (response?.Status === '0000' && response.Data) {
-        const faresByType = response.Data.FaresByType || {};
-        const allItems: FareItem[] = [];
-
-        ['A', 'B', 'C', 'D', 'E'].forEach(type => {
-          const items = faresByType[type] || [];
-          items.forEach((item: any) => {
-            // 判斷是否為契約既有項目
-            const isExisting = item.data_source === 'CONTRACT_EXISTING' ||
-              (item.is_selected && !item.is_new_item);
-
-            // 確保 cap_type 和基本欄位
-            item.cap_type = type;
-            item.data_source = isExisting ? 'CONTRACT_EXISTING' : (item.data_source || '');
-
-            // 使用 CrudTrackingService.initializeItem 設定 _originalData
-            const initializedItem = CrudTrackingService.initializeItem(
-              item,
-              isExisting
-            ) as unknown as FareItem;
-
-            allItems.push(initializedItem);
-          });
-        });
-
-        this.wizardState.fareItems = allItems;
-      }
-    } catch (error) {
-      console.error('載入代扣款資料失敗:', error);
-    }
-  }
-
-  private async loadCommissionData(applyNo: string): Promise<void> {
-    try {
-      const response = await this.apiService.queryTLS12080Charge(applyNo).toPromise();
-
-      if (response?.Status === '0000' && response.Data) {
-        const chargeSettings = response.Data.ChargeSettings || [];
-
-        // 將 API 資料映射為 TLS13010-v2 的 CommissionItem 格式
-        this.wizardState.commissionItems = chargeSettings.map((item: any) => ({
-          id: item.id,
-          tlt_id: item.tlt_id || '',
-          tlt_id_desc: item.tlt_id_desc || '',
-          cag_taxtype: item.cag_taxtype ?? '',
-          discountSummary: item.discountSummary || '',
-          sst_amount: item.sst_amount || 0,
-          sst_rate: item.sst_rate || 0,
-          cap_saletype1: item.cap_saletype1 === 'Y' || item.cap_saletype1 === true,
-          cap_saletype2: item.cap_saletype2 === 'Y' || item.cap_saletype2 === true,
-          cap_saletype3: item.cap_saletype3 === 'Y' || item.cap_saletype3 === true,
-          cap_saletype5: item.cap_saletype5 === 'Y' || item.cap_saletype5 === true,
-          selectedSettingOption: item.selectedSettingOption || '',
-          charge_rate: item.charge_rate || 0,
-          cag_bdate: item.cag_bdate || '',
-          cag_edate: item.cag_edate || '',
-          cag_remark: item.cag_remark || '',
-          remark: item.cag_remark || '',
-          mainStartDate: this.dataForm.get('tlt_bdate')?.value || item.cag_bdate || '',
-          mainEndDate: this.dataForm.get('tlt_edate')?.value || item.cag_edate || '',
-          // 使用 buildCompleteDiscountItems 建立完整的折扣設定列表
-          discountSettingItems: this.buildCompleteDiscountItems(item.ChargeDetails || []),
-          // 明細映射：YearChargeDetails → annualPerformanceItems
-          annualPerformanceItems: (item.YearChargeDetails || []).map((d: Record<string, unknown>) => ({
-            ...d,
-            extra_rate: this.convertRateToPercentage(Number(d['extra_rate'] || d['EXTRA_RATE'] || 0)),
-            selected: (d['is_selected'] ?? d['selected'] ?? false) as boolean,
-            _status: 'original' as DataStatus
-          })),
-          // 明細映射：LevelChargeDetails → discountLevelItems
-          discountLevelItems: (item.LevelChargeDetails || []).map((d: Record<string, unknown>) => ({
-            ...d,
-            level_charge_rate: this.convertRateToPercentage(Number(d['level_charge_rate'] || d['LEVEL_CHARGE_RATE'] || 0)),
-            selected: (d['is_selected'] ?? d['selected'] ?? d['is_enabled'] ?? false) as boolean,
-            is_configured: (d['is_configured'] ?? true) as boolean,
-            is_enabled: (d['is_enabled'] ?? true) as boolean,
-            _status: 'original' as DataStatus
-          })),
-          detailItems: [],
-          currentTab: 'discount',
-          _status: 'original' as DataStatus
-        } as V2CommissionItem));
-      }
-    } catch (error) {
-      console.error('載入抽成資料失敗:', error);
-    }
-  }
-
-  private async loadConditionData(applyNo: string, commissionType: string): Promise<void> {
-    try {
-      // 一般抽成不需要條件資料
-      if (commissionType === '3') {
-        this.wizardState.conditionItems = [];
-        return;
-      }
-
-      const request = { apply_no: applyNo, CurrentTltTermType: commissionType };
-      const response = await this.apiService.queryTLS12080Commission(request).toPromise();
-
-      if (response?.Status === '0000' && response.Data?.ExistingData) {
-        // ExistingData 是物件，需根據抽成類型取出對應陣列
-        const items = this.extractConditionItems(response.Data.ExistingData, commissionType);
-
-        this.wizardState.conditionItems = items.map((item: any) => ({
-          ...item,
-          cag_bdate: this.formatDateToString(item.cag_bdate),
-          cag_edate: this.formatDateToString(item.cag_edate),
-          _status: 'original' as DataStatus
-        }));
-      }
-    } catch (error) {
-      console.error('載入條件資料失敗:', error);
-    }
-  }
 
   /**
    * 從 ExistingData 物件中提取對應抽成類型的條件項目陣列
@@ -1227,30 +1102,27 @@ export class ContractWizardComponent extends BasicCruPageComponent<any> implemen
       // 呼叫 API
       const response = await this.apiService.submitFinalTLS12080(submitData).toPromise();
 
-      if (response?.success) {
-        // 組合詳細成功訊息（與 TLS13010-v2 一致）
+      if (response?.Status === '0000') {
         const formData = this.dataForm.getRawValue();
         const isInsert = this.isFormCreateable || this.isRenewalMode;
+        const returnedApplyNo = response.Data?.apply_no || formData.apply_no || '';
 
         const successMessage = [
           `異動訊息:${isInsert ? '新增成功' : '修改成功'}`,
-          `招商編號：${formData.apply_no || response.applyNo || ''}`,
-          `版本編號：${formData.contract_subno || ''}`,
-          `專櫃編號：${formData.tlt_no || response.tltNo || ''}`,
+          `招商編號：${returnedApplyNo}`,
+          `專櫃編號：${formData.tlt_no || ''}`,
           `廠商編號：${formData.ven_uniform || ''}`,
           `品牌（專櫃名稱）：${formData.tlt_name || ''}`
         ].join('\n');
 
-        // 新增契約時刷新使用者資料權限，否則看不到剛新增的資料
         if (isInsert) {
           try {
             await firstValueFrom(this.apiService.refreshUserDataPermissions());
           } catch {
-            this.messageService.warnBubble('契約已成功建立，但權限更新失敗。請重新登入以查看新專櫃。');
+            this.messageService.warnBubble('意向書已成功建立，但權限更新失敗。請重新登入以查看新資料。');
           }
         }
 
-        // 顯示成功確認對話框（讓使用者抄資料後再跳頁）
         this.successDialogItems = successMessage.split('\n').map(line => {
           const idx = line.indexOf(':');
           return idx !== -1
@@ -1259,7 +1131,7 @@ export class ContractWizardComponent extends BasicCruPageComponent<any> implemen
         });
         this.showSuccessDialog = true;
       } else {
-        this.messageService.errorBubble(response?.message || '意向書資料提交失敗');
+        this.messageService.errorBubble(response?.Message || '意向書資料提交失敗');
       }
     } catch (error: any) {
       console.error('意向書資料提交失敗:', error);
@@ -1272,18 +1144,29 @@ export class ContractWizardComponent extends BasicCruPageComponent<any> implemen
 
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   private assembleSubmitData(): any {
-    const isIntentionLetter = this.dataForm?.get('contract_type')?.value === '2';
+    const formValue = this.dataForm.getRawValue();
+    const isNew = this.isFormCreateable || this.isRenewalMode;
 
-    return this.submitDataService.assembleSubmitData(
-      this.dataForm.getRawValue(),
-      this.wizardState.locationData,
-      isIntentionLetter ? [] : this.wizardState.fareItems,
-      isIntentionLetter ? [] : this.wizardState.commissionItems,
-      isIntentionLetter ? [] : this.wizardState.conditionItems,
-      this.isFormCreateable || this.isRenewalMode,
-      this.isRenewalMode,
-      this.currentCommissionType
-    );
+    const locations = this.wizardState.locationData
+      .filter((loc: any) => loc._status !== 'deleted')
+      .map((loc: any) => ({
+        location_no: loc.location_no || undefined,
+        tlt_building: loc.tlt_building,
+        tlt_floor: loc.tlt_floor,
+        area_no: loc.area_no,
+        tlt_space: loc.tlt_space,
+        draw_x: loc.draw_x,
+        draw_y: loc.draw_y,
+        sale_rate: loc.sale_rate ?? null,
+        tlt_bdate: loc.tlt_bdate || null,
+        tlt_edate: loc.tlt_edate || null
+      }));
+
+    return {
+      data: formValue,
+      locations,
+      operation: isNew ? 'insert' : 'update'
+    };
   }
 
   // ========== 事件處理 ==========

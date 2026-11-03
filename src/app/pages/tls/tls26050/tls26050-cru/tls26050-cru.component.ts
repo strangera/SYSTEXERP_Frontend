@@ -16,6 +16,7 @@ import { DialogModule } from 'primeng/dialog';
 import { formatAmount } from '@others/component/table/table.model';
 import { TableReportComponent } from '@shared/components/table-report/table-report.component';
 import { formatAmountWithDecimals, ReportColumn } from '@shared/components/table-report/table-report.model';
+import { formatReportInt, formatReportRate } from '@pages/tls/TLS30000/common/report-number-format.util';
 
 import {
   TLS26050Data,
@@ -188,7 +189,7 @@ readonly detailQueryFn = (body: TLS26070QueryRequest) => {
   private buildColumns(tax: boolean): ReportColumn[] {
     return [
       { field: 'tlt_building', header: '館別', visible: true, align: 'left' },
-      { field: 'talent_id', header: '專櫃編號', visible: true, align: 'left' },
+      { field: 'tlt_no', header: '專櫃編號', visible: true, align: 'left' },
       { field: 'team_name', header: 'TEAM', visible: true, align: 'left' },
       { field: 'division_name', header: '組別', visible: true, align: 'left' },
       { field: 'tlt_kind', header: '櫃別', visible: true, align: 'left' },
@@ -196,37 +197,34 @@ readonly detailQueryFn = (body: TLS26070QueryRequest) => {
       { field: 'bus_sclass_name', header: '小分類', visible: true, align: 'left' },
       { field: 'tlt_name', header: '專櫃名稱', visible: true, align: 'left' },
 
-      { field: 'budget_now', header: '目標', visible: true, format: formatAmount, isTotal: true, align: 'right' },
 
-      { field: 'preorder_amt_now', header: '當期預售金額', visible: tax, format: formatAmount, isTotal: true, align: 'right' },
-      { field: 'preorder_namt_now', header: '當期預售金額', visible: !tax, format: formatAmount, isTotal: true, align: 'right' },
+      { field: 'preorder_amt_now', header: '當期預售金額', visible: tax, format: formatReportInt, reportType: 'integer', isTotal: true, align: 'right' },
+      { field: 'preorder_namt_now', header: '當期預售金額', visible: !tax, format: formatReportInt, reportType: 'integer', isTotal: true, align: 'right' },
 
-      { field: 'Achievement_rate_now', header: '目標達成率', visible: tax, format: (value: number) => value ? `${value.toFixed(2)}%` : '0%', isTotal: true, align: 'right', exportFormat: 'percentage' },
-      { field: 'nAchievement_rate_now', header: '目標達成率', visible: !tax, format: (value: number) => value ? `${value.toFixed(2)}%` : '0%', isTotal: true, align: 'right', exportFormat: 'percentage' },
 
       { field: 'preorder_custcnt_now', header: '當期交易筆數', visible: true, isTotal: true, format: formatAmount, align: 'right' },
 
-      { field: 'avg_ordervalue_now', header: '當期客單價', visible: tax, format: formatAmount, isTotal: true, align: 'right' },
-      { field: 'navg_ordervalue_now', header: '當期客單價', visible: !tax, format: formatAmount, isTotal: true, align: 'right' },
+      { field: 'avg_ordervalue_now', header: '當期客單價', visible: tax, format: formatReportInt, reportType: 'integer', isTotal: true, align: 'right' },
+      { field: 'navg_ordervalue_now', header: '當期客單價', visible: !tax, format: formatReportInt, reportType: 'integer', isTotal: true, align: 'right' },
 
-      { field: 'preorder_amt_last', header: '去年同期預售金額', visible: tax, format: formatAmount, isTotal: true, align: 'right' },
-      { field: 'preorder_namt_last', header: '去年同期預售金額', visible: !tax, format: formatAmount, isTotal: true, align: 'right' },
+      { field: 'preorder_amt_last', header: '去年同期預售金額', visible: tax, format: formatReportInt, reportType: 'integer', isTotal: true, align: 'right' },
+      { field: 'preorder_namt_last', header: '去年同期預售金額', visible: !tax, format: formatReportInt, reportType: 'integer', isTotal: true, align: 'right' },
 
       { field: 'preorder_custcnt_last', header: '去年同期交易筆數', visible: true, isTotal: true, format: formatAmount, align: 'right' },
 
-      { field: 'avg_ordervalue_last', header: '去年同期客單價', visible: tax, format: formatAmount, isTotal: true, align: 'right' },
-      { field: 'navg_ordervalue_last', header: '去年同期客單價', visible: !tax, format: formatAmount, isTotal: true, align: 'right' },
+      { field: 'avg_ordervalue_last', header: '去年同期客單價', visible: tax, format: formatReportInt, reportType: 'integer', isTotal: true, align: 'right' },
+      { field: 'navg_ordervalue_last', header: '去年同期客單價', visible: !tax, format: formatReportInt, reportType: 'integer', isTotal: true, align: 'right' },
 
-      { field: 'Growth', header: '成長比', visible: tax, format: (value: number) => value ? `${value.toFixed(2)}%` : '0%', isTotal: true, align: 'right', exportFormat: 'percentage' },
-      { field: 'nGrowth', header: '成長比', visible: !tax, format: (value: number) => value ? `${value.toFixed(2)}%` : '0%', isTotal: true, align: 'right', exportFormat: 'percentage' },
+      { field: 'Growth', header: '成長比', visible: tax, format: formatReportRate, isTotal: true, align: 'right', exportFormat: 'percentage1' },
+      { field: 'nGrowth', header: '成長比', visible: !tax, format: formatReportRate, isTotal: true, align: 'right', exportFormat: 'percentage1' },
 
-      { field: 'PerformanceDiff', header: '業績差異', visible: tax, format: formatAmount, isTotal: true, align: 'right' },
-      { field: 'nPerformanceDiff', header: '業績差異', visible: !tax, format: formatAmount, isTotal: true, align: 'right' },
+      { field: 'PerformanceDiff', header: '業績差異', visible: tax, format: formatReportInt, reportType: 'integer', isTotal: true, align: 'right' },
+      { field: 'nPerformanceDiff', header: '業績差異', visible: !tax, format: formatReportInt, reportType: 'integer', isTotal: true, align: 'right' },
 
       { field: 'TransactionsNumber', header: '交易筆數差異', visible: true, format: formatAmount, isTotal: true, align: 'right' },
 
-      { field: 'OrdervalueDiff', header: '客單差異', visible: tax, format: formatAmount, isTotal: true, align: 'right' },
-      { field: 'nOrdervalueDiff', header: '客單差異', visible: !tax, format: formatAmount, isTotal: true, align: 'right' },
+      { field: 'OrdervalueDiff', header: '客單差異', visible: tax, format: formatReportInt, reportType: 'integer', isTotal: true, align: 'right' },
+      { field: 'nOrdervalueDiff', header: '客單差異', visible: !tax, format: formatReportInt, reportType: 'integer', isTotal: true, align: 'right' },
 
       { field: 'tlt_space', header: '營業坪數', visible: true, format: (value) => formatAmountWithDecimals(value, 2), isTotal: true, align: 'right', exportFormat: 'decimal2' },
 

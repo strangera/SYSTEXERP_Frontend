@@ -21,8 +21,8 @@ import { TableModule } from 'primeng/table';
 import { combineLatest, debounceTime } from 'rxjs';
 import { ButtonComponent } from '../../../shared/components/button/button.component';
 import { MenubarComponent } from '../../../shared/components/menubar/menubar.component';
-import { ReportColumn } from '../tls2f010-cru/tls2f010-table-report.model';
-import { filterHourColumns } from '../TLS30000/common/report-hour-columns.const';
+import { ReportColumn } from '@shared/components/table-report/table-report.model';
+import { filterHourColumns, formatHourReportInt } from '../TLS30000/common/report-hour-columns.const';
 import { applyDisplayStatusVisibility } from '../TLS30000/common/report-display-status.util';
 import { startReportAutoRefresh } from '../TLS30000/common/report-auto-refresh.util';
 import { REPORT_AUTO_REFRESH_HINT_TEXT } from '../TLS30000/common/report-auto-refresh-hint.constant';
@@ -111,12 +111,12 @@ export class TLS31090Component extends BasicQueryPageComponent<TLS31090Response>
 
       ...filteredHours,
 
-      { field: 'Reentry', header: '補登', visible: true, format: formatAmount, align: 'right' },
-      { field: 'PresaleCheckout', header: '預售結帳', visible: true, format: formatAmount, align: 'right' },
-      { field: 'PrePerformance', header: '預售業績', visible: this.queryForm.get('PreSale')?.value === true, format: formatAmount, align: 'right', isTotal: true },
+      { field: 'Reentry', header: '補登', visible: true, align: 'right', format: formatHourReportInt, reportType: 'integer' },
+      { field: 'PresaleCheckout', header: '預售結帳', visible: true, align: 'right', format: formatHourReportInt, reportType: 'integer' },
+      { field: 'PrePerformance', header: '預售業績', visible: this.queryForm.get('PreSale')?.value === true, align: 'right', isTotal: true, format: formatHourReportInt, reportType: 'integer' },
       { field: 'ConsumerNum', header: '消費人數', visible: this.queryForm.get('ConsumerNum')?.value === true, format: formatAmount, align: 'right', isTotal: true },
-      { field: 'ConsumerOrder', header: '消費客單', visible: this.queryForm.get('ConsumerNum')?.value === true, format: formatAmount, align: 'right', isTotal: true },
-      { field: 'Subtotal', header: '小計', visible: true, format: formatAmount, align: 'right' },
+      { field: 'ConsumerOrder', header: '消費客單', visible: this.queryForm.get('ConsumerNum')?.value === true, align: 'right', isTotal: true, format: formatHourReportInt, reportType: 'integer' },
+      { field: 'Subtotal', header: '小計', visible: true, align: 'right', format: formatHourReportInt, reportType: 'integer' },
     ];
   }
 
@@ -262,7 +262,7 @@ export class TLS31090Component extends BasicQueryPageComponent<TLS31090Response>
         Reentry: res.Data.TotalData?.TotalReentry ?? 0, // 補登總計
         PresaleCheckout: res.Data.TotalData?.TotalPresaleCheckout ?? 0, // 預售結帳總計
         Subtotal: res.Data.TotalData?.TotalSales ?? 0, // 營業實績總計
-        PrePerformance: res.Data.TotalData?.TotalPreOrderAmt ?? 0, // 預售實績總計
+        PrePerformance: res.Data.TotalData?.TotalPrePerformance ?? 0, // 預售實績總計
         ConsumerNum: res.Data.TotalData.TotalConsumerNum, // 消費人數總計
         ConsumerOrder: res.Data.TotalData.TotalConsumerOrder, // 消費客單總計
       };

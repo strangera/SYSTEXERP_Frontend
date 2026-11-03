@@ -138,6 +138,10 @@ export class FIN15110Component
 
   /** 下拉選項 */
   ECRNoOptions: IDropdownItem[] = [];
+  invoiceFormatOptions: {
+  label: string;
+  value: string;
+}[] = [];
   displayModeOptions = [
     // { value: '1', label: '二電發票表' }, // 暫時隱藏
     { value: '2', label: '發票報表依機台加總' },
@@ -151,6 +155,39 @@ export class FIN15110Component
     { label: '轉檔報表', value: '1' },
     { label: '跨日作廢', value: '2' },
   ];
+  /** 載入發票格式下拉選項 */
+private loadInvoiceFormatOptions(): void {
+  this.dropDownListService
+    .queryTDS1007_DropDownList({ mid: 0 })
+    .pipe(untilDestroyed(this))
+    .subscribe((res) => {
+      this.invoiceFormatOptions = (res?.Data?.INV_GUITypes ?? [])
+        .filter((item: any) =>
+          ['31', '32', '35', '36', '37'].includes(item.INV_GUIType)
+        )
+        .sort((a: any, b: any) =>
+          a.INV_GUIType.localeCompare(b.INV_GUIType)
+        )
+        .map((item: any) => ({
+          label: `${item.INV_GUIType}-${item.INV_GUIName}`,
+          value: item.INV_GUIType
+        }));
+    });
+}
+/** 依報表格式設定預設排序 */
+private updateDefaultSort(mode: string): void {
+  const sortBy = mode === '5'
+    ? [{ field: 'TXN_Date', order: 1 }]
+    : [{ field: 'Ecr_No', order: 1 }];
+
+  this.queryForm.patchValue(
+    {
+      SortBy: sortBy,
+      pageIndex: 1
+    },
+    { emitEvent: false }
+  );
+}
   /** 表格欄位設定 */
   columns: Column[] = [];
 
@@ -405,7 +442,7 @@ export class FIN15110Component
       this.queryForm,
       (frm) => this.onSubmit(frm)
     );
-
+this.loadInvoiceFormatOptions();
     this.dropDownListService
       .queryPOS1002_DropDownList()
       .subscribe((res) => {
@@ -431,6 +468,7 @@ export class FIN15110Component
     this.queryForm.get('displayMode')?.valueChanges.pipe(debounceTime(200), untilDestroyed(this)).subscribe(value => {
       // 更新欄位啟用/停用狀態（不會立刻改變表格欄位）
       this.updateControlsByDisplayMode(value);
+      this.updateDefaultSort(value);
       // 當為 2/3 時自動把結束日設為起始日（UI 會把結束日停用）
       if (value === '2' || value === '3') {
         const startDate = this.queryForm.get('TXN_DT_S')?.value;

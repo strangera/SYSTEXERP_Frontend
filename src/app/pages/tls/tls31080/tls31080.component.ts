@@ -3,7 +3,8 @@ import { Component, DestroyRef, inject, OnInit } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormGroup, FormsModule, ReactiveFormsModule, Validators } from '@angular/forms';
 import { TranslateModule } from '@ngx-translate/core';
-import { ColumnGroup, formatAmount } from '@others/component/table/table.model';
+import { ColumnGroup } from '@others/component/table/table.model';
+import { formatReportInt } from '@pages/tls/TLS30000/common/report-number-format.util';
 import { TLS31080Request, TLS31080Response, Tls31080Service } from '@service/api/tls/tls31080.service';
 import { DropdownApiService } from '@service/utility/dropdown-api.service';
 import { CategorySelectComponent } from '@shared/biz-components/category-select/category-select.component';
@@ -21,7 +22,7 @@ import { TableModule } from 'primeng/table';
 import { combineLatest, debounceTime } from 'rxjs';
 import { ButtonComponent } from '../../../shared/components/button/button.component';
 import { MenubarComponent } from '../../../shared/components/menubar/menubar.component';
-import { ReportColumn } from '../tls2f010-cru/tls2f010-table-report.model';
+import { ReportColumn } from '@shared/components/table-report/table-report.model';
 import { applyDisplayStatusVisibility } from '../TLS30000/common/report-display-status.util';
 import { startReportAutoRefresh } from '../TLS30000/common/report-auto-refresh.util';
 import { REPORT_AUTO_REFRESH_HINT_TEXT } from '../TLS30000/common/report-auto-refresh-hint.constant';
@@ -91,12 +92,12 @@ export class TLS31080Component extends BasicQueryPageComponent<TLS31080Response>
 
   columns: ReportColumn[] = this.buildColumns('A', null, null);
 
-  private readonly formatReportAmount = (value: number | string) => {
+  private readonly formatReportAmount = (value: any) => {
     if (typeof value === 'string' && value.endsWith('%')) {
       return value;
     }
     // row 已先經 formatDisplayRow 轉成千分位字串（如 "8,975"），需先去逗號，否則 Number() 會得到 NaN 而顯示空白
-    return formatAmount(typeof value === 'string' ? value.replaceAll(',', '') : value);
+    return formatReportInt(typeof value === 'string' ? value.replaceAll(',', '') : value);
   };
 
   private buildColumns(TimeMode: string, TimeFromHH: number | null, TimeToHH: number | null): ReportColumn[] {
@@ -217,10 +218,7 @@ export class TLS31080Component extends BasicQueryPageComponent<TLS31080Response>
    * 例如：425243 => 425,243
    */
   private formatThousands(value: any): string {
-    const numericValue = this.toNumber(value);
-    return numericValue.toLocaleString('en-US', {
-      maximumFractionDigits: 20,
-    });
+    return formatReportInt(this.toNumber(value));
   }
 
   /**

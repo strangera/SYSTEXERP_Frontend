@@ -38,7 +38,7 @@
           </div>
 
           <div class="col-12 md:col-6 lg:col-4">
-            <app-multi-select label="交易型態" [control]="queryForm.controls.TXN_Status" [options]="txnStatusOptions"
+            <app-multi-select label="交易型態" [control]="queryForm.controls.TXN_Status" [options]="txnStatusOptions$ | async"
               optionLabel="label" optionValue="value" [submitted]="submitted"></app-multi-select>
           </div>
 
@@ -125,13 +125,22 @@
   </p-accordion>
 </div>
 
-<div class="card">
-  <app-table-report [tableKey]="isSummaryMode ? 'TLS23010summary' : 'TLS23010'"
-    [data]="isSummaryMode ? summaryData : data" [columns]="isSummaryMode ? summaryColumns : columns"
+
+<div class="card" [class.summary-mode]="isSummaryMode">
+  <app-table-report
+    [tableKey]="isSummaryMode ? 'TLS23010summary' : 'TLS23010'"
+    [data]="isSummaryMode ? summaryData : data"
+    [columns]="isSummaryMode ? summaryColumns : columns"
     [footerData]="isSummaryMode ? buildFooterFromSummaryTotals() : buildFooterFromTotals()"
-    [lastQueryBody]="historyRequestBody" [queryFunction]="queryTLS23010ForReport" [totalRecords]="totalRecords"
-    dataKey="TXN_No" [showDelete]="false" [showManage]="false" [showReportMode]="false"
-    [expansionColumns]="isSummaryMode ? [] : detailcolumns" [expansionLoadFn]="isSummaryMode ? undefined : loadDetails">
+    [lastQueryBody]="historyRequestBody"
+    [queryFunction]="queryTLS23010ForReport"
+    [totalRecords]="totalRecords"
+    dataKey="TXN_No"
+    [showDelete]="false"
+    [showManage]="false"
+    [showReportMode]="false"
+    [expansionColumns]="isSummaryMode ? [] : detailcolumns"
+    [expansionLoadFn]="isSummaryMode ? undefined : loadDetails">
 
     <header>
       <div class="flex justify-content-between align-items-center w-full">

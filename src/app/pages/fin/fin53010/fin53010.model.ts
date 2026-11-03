@@ -139,7 +139,6 @@ export interface InsertFIN53010DetailBody {
 export interface InsertAPS3001DataBody {
   /** 來源傳票明細 SerNo（後端據此對應 gls3002_id，一對一連動用） */
   Source_SerNo?: number | null;
-  /** 來源明細在 Details[] 陣列的位置（0-based），保底配對用 */
   detail_index?: number | null;
   org_id?: string | null;
   ACP_YYYYMM?: string | null;
@@ -1108,7 +1107,7 @@ export interface FIN53010StepAP {
   gls3002_id?: number | null;
   /** 來源傳票明細 SerNo（存檔時送後端對應 gls3002_id；由明細連動而來） */
   _detailSerNo?: number;
-  /** 來源明細在 rowsToSync[] 的位置（0-based），後端保底配對用 */
+  /** 明細列的顯示序 index（對應 insertAPS3001Data 的 detail_index） */
   _detailIndex?: number;
 }
 
@@ -1141,6 +1140,8 @@ export interface FIN53010StepSalesInvoiceRow {
   id?: number;
   /** 顯示用序號（10 為單位遞增），不送 API */
   SerNo?: number;
+  /** 傳票號碼（從 DB 載入時帶入，picker 挑選不帶入；用於判斷是否已存入傳票） */
+  voucher_no?: string;
   invoice_type?: string;
   invoice_prefix?: string;
   invoice_no?: string;
@@ -1178,6 +1179,8 @@ export interface FIN53010StepPurchaseInvoiceRow {
   id?: number;
   /** 顯示用序號（10 為單位遞增），不送 API */
   SerNo?: number;
+  /** 傳票號碼（從 DB 載入時帶入，picker 挑選不帶入；用於判斷是否已存入傳票） */
+  voucher_no?: string;
   voucher_type?: string;
   track_no?: string;
   invoice_no?: string;

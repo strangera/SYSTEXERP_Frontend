@@ -14,6 +14,7 @@ import { DropdownApiService } from '../../../service/utility/dropdown-api.servic
 
 // 修正為指定的共通 Table 欄位型態與格式化工具路徑
 import {
+  ColumnGroup,
   formatAmount,
   ReportColumn
 } from '../../../shared/components/table-report/table-report.model';
@@ -26,12 +27,20 @@ import { AccordionModule } from 'primeng/accordion';
 import { ButtonModule } from 'primeng/button';
 import { InputTextModule } from 'primeng/inputtext';
 import { BasicQueryPageComponent } from 'src/app/shared/componentextends/basic-qpage/basic-query-page.component';
-import { MenubarComponent } from '../../../shared/components/menubar/menubar.component';
 import { ButtonComponent } from '../../../shared/components/button/button.component';
 import { CalendarRangeComponent } from '../../../shared/components/calendar-range/calendar-range.component';
 import { DropdownComponent } from '../../../shared/components/dropdown/dropdown.component';
+import { MenubarComponent } from '../../../shared/components/menubar/menubar.component';
 import { MultiSelectComponent } from '../../../shared/components/multi-select/multi-select.component';
 import { RadiobuttonComponent } from '../../../shared/components/radiobutton/radiobutton.component';
+
+/** 單一報表區塊（某抽成類別或「全部」） */
+interface TLS23110Section {
+  key: string;
+  title: string;
+  rows: Record<string, any>[];
+  footer: Record<string, number>;
+}
 
 @UntilDestroy()
 @Component({
@@ -53,19 +62,21 @@ export class TLS23110Component extends BasicQueryPageComponent<any> implements O
   ] as const;
 
   private readonly labelMap: Record<string, string> = {
-    OriginalPrice: '正品', Discount95: '95折', Discount90: '9折', Discount85: '85折',
-    Discount80: '8折', Discount75: '75折', Discount70: '7折', Discount60: '6折',
-    Discount50: '5折', SpecialPrice: '特價', Total: '總計',
+    OriginalPrice: '正品', Discount95: '95折', Discount90: '90折', Discount85: '85折',
+    Discount80: '80折', Discount75: '75折', Discount70: '70折', Discount60: '60折',
+    Discount50: '50折', SpecialPrice: '特價', Total: '合計',
   };
 
+  private readonly METRICS = ['TXN_Net', 'TXN_SaleNoTax', 'TXN_Tax', 'Total'] as const;
+
   // ====== 狀態管理 ======
-  data: any[] = [];
-  totalRecords = 0;
+  sections: TLS23110Section[] = [];
+  dateRangeText = '';
+  filterDesc = '';
   btnLoading = false;
   historyRequestBody: any | null = null;
   columns: ReportColumn[] = [];
-
-  private grandTotal: Record<string, number> = {};
+  columnGroup: ColumnGroup[] = [];
 
   readonly yesterday: Date = (() => {
     const d = new Date();
@@ -80,7 +91,7 @@ export class TLS23110Component extends BasicQueryPageComponent<any> implements O
       TXN_Month: [null],
       TXN_DateStart: [this.yesterday, [Validators.required]],
       TXN_DateEnd: [this.yesterday, [Validators.required]],
-      tlt_term_type: [null],
+      tlt_id: [null],
       rece_yn: ['Y'],
       IsNoPLU_No: [null],
       TLT_No: [null],
@@ -132,6 +143,7 @@ export class TLS23110Component extends BasicQueryPageComponent<any> implements O
 
     // 動態建置包含各式折扣與稅制的欄位
     this.columns = this.buildColumns();
+    this.columnGroup = this.DISCOUNT_KEYS.map((key) => ({ field: key, header: this.labelMap[key] ?? key, align: 'center' }));
 
     // 銷售月份聯動偵聽機制
     this.queryForm.controls.TXN_Month.valueChanges
@@ -201,15 +213,18 @@ export class TLS23110Component extends BasicQueryPageComponent<any> implements O
    * 依據折扣定義桶位結構動態組裝前端表格 ReportColumn (全面校正對齊規格)
    */
   private buildColumns(): ReportColumn[] {
-    const cols: ReportColumn[] = [{ field: 'Day', header: '日期', visible: true }];
+    const cols: ReportColumn[] = [{ field: 'Day', header: '日', visible: true, align: 'center' }];
     for (const key of this.DISCOUNT_KEYS) {
-      const label = this.labelMap[key] ?? key;
       cols.push(
-        { field: `${key}_TXN_Net`, header: `${label}-未稅`, visible: true, align: 'right', format: formatAmount, isTotal: true },
-        { field: `${key}_TXN_SaleNoTax`, header: `${label}-免稅`, visible: true, align: 'right', format: formatAmount, isTotal: true },
-        { field: `${key}_TXN_Tax`, header: `${label}-稅額`, visible: true, align: 'right', format: formatAmount, isTotal: true },
-        { field: `${key}_Total`, header: `${label}-合計`, visible: true, align: 'right', format: formatAmount, isTotal: true }
+        { field: `${key}_TXN_Net`, header: '未稅', groupField: key, visible: true, align: 'right', format: formatAmount, isTotal: true },
+        { field: `${key}_TXN_SaleNoTax`, header: '免稅', groupField: key, visible: true, align: 'right', format: formatAmount, isTotal: true },
+        { field: `${key}_TXN_Tax`, header: '稅額', groupField: key, visible: true, align: 'right', format: formatAmount, isTotal: true },
+        { field: `${key}_Total`, header: '合計', groupField: key, visible: true, align: 'right', format: formatAmount, isTotal: true }
       );
+      // 同後端 PDF：「合計」組只有未稅/免稅/稅額，最後的合計金額獨立成「加總」欄
+      cols.push(key === 'Total'
+        ? { field: `${key}_Total`, header: '加總', visible: false /* 暫時隱藏，資料與邏輯保留 */, align: 'right', format: formatAmount, isTotal: true }
+        : { field: `${key}_Total`, header: '合計', groupField: key, visible: true, align: 'right', format: formatAmount, isTotal: true });
     }
     return cols;
   }
@@ -228,16 +243,16 @@ export class TLS23110Component extends BasicQueryPageComponent<any> implements O
       const payload: any = {
         TXN_DateStart: this.toDateOnly(val?.TXN_DateStart),
         TXN_DateEnd: this.toDateOnly(val?.TXN_DateEnd),
-        tlt_term_type: this.toStringOrUndef(val?.tlt_term_type),
+        tlt_id: this.toStringOrUndef(val?.tlt_id),
         rece_yn: val?.rece_yn ?? undefined,
         IsNoPLU_No: toTF(val?.IsNoPLU_No),
         TLT_No: asArr(val?.TLT_No),
         tlt_building: val?.tlt_building ?? undefined,
         tlt_floor: asArr(val?.tlt_floor),
         org_id: asArr(val?.org_id),
-        pageIndex: val?.pageIndex ?? 1,
+        pageIndex: 1,
         pageSize: 1000, // ⬅️ 調整為全域指定之 1000 規格
-        SortBy: Array.isArray(val?.SortBy) ? val.SortBy : [{ field: 'Day', order: 1 }],
+        SortBy: [{ field: 'Day', order: 1 }],
       };
 
       this.historyRequestBody = { ...payload };
@@ -254,103 +269,77 @@ export class TLS23110Component extends BasicQueryPageComponent<any> implements O
         )
         .subscribe({
           next: (res: any) => {
-            const rawRows: any[] = Array.isArray(res?.Data?.QueryData) ? res.Data.QueryData : Array.isArray(res?.Data) ? res.Data : Array.isArray(res?.QueryData) ? res.QueryData : [];
-            const metrics = ['TXN_Net', 'TXN_SaleNoTax', 'TXN_Tax', 'Total'] as const;
-
-            const mapped = rawRows.map((row: any, idx: number) => {
-              const flat: any = { Day: row?.Day ?? '' };
-              const d = row?.Discount_List || {};
-              for (const bucket of this.DISCOUNT_KEYS) {
-                const obj = d[bucket as string];
-                if (!obj) continue;
-                const pick = (o: any, k: 'TXN_Net' | 'TXN_SaleNoTax' | 'TXN_Tax' | 'Total') => k === 'TXN_Net' ? Number(o?.TXN_Net ?? o?.TXN_SaleNoTax ?? 0) : Number(o?.[k] ?? 0);
-                for (const m of metrics) {
-                  const key = `${bucket}_${m}`;
-                  const num = pick(obj, m);
-                  if (Number.isFinite(num)) flat[key] = num;
-                }
-              }
-              flat._rowKey = `tls23110_${flat.Day ? String(flat.Day).trim() : `empty_day_${idx}`}`;
-              return flat;
-            });
-
-            this.data = mapped;
-            this.totalRecords = typeof res?.TotalCount === 'number' ? res.TotalCount : mapped.length;
-
-            const grandFromApi = this.buildGrandFromTotalSummary(res?.Data?.TotalSummary);
-            const fallbackGrand = this.computeGrandTotals(mapped);
-            this.grandTotal = Object.keys(grandFromApi).length ? grandFromApi : fallbackGrand;
-
-            const rawPageSize = this.historyRequestBody?.pageSize || 1000;
-            const effectivePageSize = this.totalRecords <= this.data.length ? (this.data.length || rawPageSize) : rawPageSize;
-
-            this.historyRequestBody = {
-              ...this.historyRequestBody,
-              pageSize: effectivePageSize,
-              pageIndex: 1,
-            };
+            this.dateRangeText = `${payload.TXN_DateStart ?? ''}~${payload.TXN_DateEnd ?? ''}`.replaceAll('-', '/');
+            this.filterDesc = this.DeductionbigCategoryOptions.find((o) => o.value === payload.tlt_id)?.label ?? '所有商品抽成類別';
+            this.sections = this.buildSections(res?.Data, payload.TXN_DateStart, payload.TXN_DateEnd);
           },
           error: () => {
-            this.data = [];
-            this.totalRecords = 0;
+            this.sections = [];
           },
         });
     });
   }
 
-  // ========= <app-table-report> 查詢封裝調用（支援 1000 規格滾動） =========
-  public queryTLS23110ForReport = (body: any) => {
-    return this.tls23110Service.queryTLS23110({
-      ...body,
-      TXN_DateStart: this.toDateOnly(body?.TXN_DateStart ?? this.queryForm.value?.TXN_DateStart),
-      TXN_DateEnd: this.toDateOnly(body?.TXN_DateEnd ?? this.queryForm.value?.TXN_DateEnd),
-      tlt_term_type: this.toStringOrUndef(body?.tlt_term_type ?? this.queryForm.value?.tlt_term_type),
-      pageSize: body?.pageSize ?? 1000, // ⬅️ 固定 1000 規格
-    }).pipe(
-      map((res: any) => {
-        const rawRows: any[] = Array.isArray(res?.Data?.QueryData) ? res.Data.QueryData : Array.isArray(res?.Data) ? res.Data : Array.isArray(res?.QueryData) ? res.QueryData : [];
-        const metrics = ['TXN_Net', 'TXN_Tax', 'Total'] as const;
+  /**
+   * 比照後端 PDF：每個抽成類別一張表（每日明細 + 類別總計），最後一張「全部」（每日小計 + 總計）
+   */
+  private buildSections(data: any, start?: string, end?: string): TLS23110Section[] {
+    const groups: any[] = Array.isArray(data?.QueryData) ? [...data.QueryData] : [];
+    if (groups.length === 0) return [];
 
-        const rows = rawRows.map((row: any, idx: number) => {
-          const flat: any = { Day: row?.Day ?? '' };
-          const d = row?.Discount_List || {};
-          for (const bucket of this.DISCOUNT_KEYS) {
-            const obj = d[bucket as string];
-            if (!obj) continue;
-            const pick = (o: any, k: 'TXN_Net' | 'TXN_Tax' | 'Total') => k === 'TXN_Net' ? Number(o?.TXN_Net ?? o?.TXN_SaleNoTax ?? 0) : Number(o?.[k] ?? 0);
-            for (const m of metrics) {
-              const key = `${bucket}_${m}`;
-              const num = pick(obj, m);
-              if (Number.isFinite(num)) flat[key] = num;
-            }
-          }
-          flat._rowKey = `tls23110_${flat.Day ? String(flat.Day).trim() : `empty_day_${idx}`}`;
-          return flat;
-        });
+    // 依抽成類別排序：數字類別依數值排，非數字排最後（同後端）
+    const num = (id: any) => (/^\d+$/.test(String(id ?? '')) ? Number(id) : Number.MAX_SAFE_INTEGER);
+    groups.sort((a, b) => num(a?.tlt_id) - num(b?.tlt_id) || String(a?.tlt_id ?? '').localeCompare(String(b?.tlt_id ?? '')));
 
-        const totalCount = typeof res?.TotalCount === 'number' ? res.TotalCount : rows.length;
-        const grandFromApi = this.buildGrandFromTotalSummary(res?.Data?.TotalSummary);
-        const pageGrand = this.computeGrandTotals(rows);
-        const grand = Object.keys(grandFromApi).length ? grandFromApi : pageGrand;
+    const rangeDays = this.getRangeDays(start, end);
+    const sections: TLS23110Section[] = groups.map((g) => ({
+      key: `tlt_${g?.tlt_id ?? ''}`,
+      title: `類別${g?.tlt_id ?? ''}`,
+      rows: this.buildDayRows(g?.Details, rangeDays),
+      footer: this.flattenDiscount(g?.CategoryTotal),
+    }));
+    sections.push({
+      key: 'all',
+      title: '全部',
+      rows: this.buildDayRows(data?.DailySubtotal, rangeDays),
+      footer: this.flattenDiscount(data?.TotalSummary),
+    });
+    return sections;
+  }
 
-        if (!body?.pageIndex || Number(body.pageIndex) === 1) {
-          this.grandTotal = { ...grand };
-        }
+  /** 查詢日期區間的每一天（"01"~"31"），沒有銷售的日子補 0 */
+  private getRangeDays(start?: string, end?: string): string[] {
+    const days: string[] = [];
+    if (!start || !end) return days;
+    const s = new Date(`${start}T00:00:00`);
+    const e = new Date(`${end}T00:00:00`);
+    for (const d = s; d <= e; d.setDate(d.getDate() + 1)) {
+      const day = String(d.getDate()).padStart(2, '0');
+      if (!days.includes(day)) days.push(day);
+    }
+    return days;
+  }
 
-        const requestedPageSize = body?.pageSize || 1000;
-        const effectivePageSize = totalCount <= rows.length ? (rows.length || requestedPageSize) : requestedPageSize;
+  private buildDayRows(source: any, rangeDays: string[]): Record<string, any>[] {
+    const list: any[] = Array.isArray(source) ? source : [];
+    const byDay = new Map<string, any>();
+    for (const r of list) {
+      if (r?.Day && !byDay.has(r.Day)) byDay.set(r.Day, r.Discount_List);
+    }
+    const days = rangeDays.length ? rangeDays : [...byDay.keys()].sort();
+    return days.map((day) => ({ _rowKey: day, Day: day, ...this.flattenDiscount(byDay.get(day)) }));
+  }
 
-        this.historyRequestBody = {
-          ...this.historyRequestBody,
-          ...body,
-          pageSize: effectivePageSize,
-          pageIndex: body?.pageIndex ?? 1,
-        };
-
-        return { Data: rows, TotalCount: totalCount, GrandTotal: grand };
-      })
-    );
-  };
+  private flattenDiscount(list: any): Record<string, number> {
+    const out: Record<string, number> = {};
+    for (const bucket of this.DISCOUNT_KEYS) {
+      for (const m of this.METRICS) {
+        const v = Number(list?.[bucket]?.[m] ?? 0);
+        out[`${bucket}_${m}`] = Number.isFinite(v) ? v : 0;
+      }
+    }
+    return out;
+  }
 
   // ========= 檔案匯出維護處理 =========
   private buildExportBody() {
@@ -402,54 +391,6 @@ export class TLS23110Component extends BasicQueryPageComponent<any> implements O
       try { return decodeURIComponent(filenameMatch[1].replaceAll('+', ' ')); } catch { }
     }
     return `download${defaultExtension}`;
-  }
-
-  // ====== 數據清算工廠方法群 ======
-  buildFooterFromGrandTotal(): Record<string, any> | undefined {
-    if (!this.grandTotal || Object.keys(this.grandTotal).length === 0) return undefined;
-    const footer: Record<string, any> = {};
-    for (const col of this.columns) {
-      if (col?.isTotal) footer[col.field] = this.grandTotal[col.field] ?? 0;
-    }
-    return footer;
-  }
-
-  private computeGrandTotals(rows: any[]): Record<string, number> {
-    const totalFields = this.columns.filter((c) => c.isTotal).map((c) => c.field);
-    const out: Record<string, number> = {};
-    for (const f of totalFields) out[f] = 0;
-    for (const r of rows) {
-      for (const f of totalFields) {
-        const v = Number(r?.[f] ?? 0);
-        if (Number.isFinite(v)) out[f] += v;
-      }
-    }
-    return out;
-  }
-
-  private buildGrandFromTotalSummary(totalSummary: any): Record<string, number> {
-    const out: Record<string, number> = {};
-    if (!totalSummary) return out;
-    for (const col of this.columns) {
-      if (!col?.isTotal) continue;
-      const field = col.field;
-      const underscore = field.indexOf('_');
-      if (underscore <= 0) continue;
-
-      const bucket = field.slice(0, underscore);
-      const metric = field.slice(underscore + 1);
-      const bucketObj = totalSummary[bucket];
-      if (!bucketObj) continue;
-
-      let val: number;
-      if (metric === 'TXN_Net') {
-        val = Number(bucketObj?.TXN_Net ?? bucketObj?.TXN_SaleNoTax ?? 0);
-      } else {
-        val = Number(bucketObj?.[metric] ?? 0);
-      }
-      if (Number.isFinite(val)) out[field] = val;
-    }
-    return out;
   }
 
   // ====== 日期區間輔助運算 ======

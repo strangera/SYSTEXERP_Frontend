@@ -1,0 +1,24 @@
+{
+  "name": "TLS26050 組織預售業績總表：兩顆匯出按鈕文字為「組織預售業績總表.PDF／.xlsx」",
+  "steps": [
+    {
+      "action": "navigate",
+      "url": "http://localhost:4200/login"
+    },
+    {
+      "action": "login"
+    },
+    {
+      "action": "navigate",
+      "url": "http://localhost:4200/account/tls/tls26050"
+    },
+    {
+      "action": "expect",
+      "text": "組織預售業績總表.PDF"
+    },
+    {
+      "action": "expect",
+      "text": "組織預售業績總表.xlsx"
+    }
+  ]
+}

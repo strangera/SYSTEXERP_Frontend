@@ -97,16 +97,17 @@ export class ContractValidatorService {
       { field: 'ven_no', label: '廠商編號' },
       { field: 'tlt_name', label: '專櫃名稱' },
       { field: 'bus_type', label: '大分類' },
-      { field: 'bus_class', label: '中分類' },
-      { field: 'bus_sclass', label: '小分類' },
+      // { field: 'bus_class', label: '中分類' },
+      // { field: 'bus_sclass', label: '小分類' },
       { field: 'tlt_bdate', label: '契約起始日' },
       { field: 'tlt_edate', label: '契約截止日' },
-      { field: 'org_id', label: '營運單位' },
-      { field: 'tlt_contract_bdate', label: '營運起始日' },
-      { field: 'tlt_contract_edate', label: '營運截止日' },
-      { field: 'tlt_term_type', label: '抽成別' },
-      { field: 'comm_comp_type', label: '抽成額計算方式' },
-      { field: 'invoice_type', label: '發票類型' }
+      // { field: 'org_id', label: '營運單位' },
+      // { field: 'tlt_contract_bdate', label: '營運起始日' },
+      // { field: 'tlt_contract_edate', label: '營運截止日' },
+      // { field: 'tlt_term_type', label: '抽成別' },
+      // { field: 'comm_comp_type', label: '抽成額計算方式' },
+      // { field: 'invoice_type', label: '發票類型' },
+      // check_day（結帳後幾日付款）TLS12080 不顯示此欄位，空值於送出時預設 0，故不卡必填
     ];
 
     requiredFields.forEach(({ field, label }) => {
@@ -157,14 +158,14 @@ export class ContractValidatorService {
     }
 
     // 動態驗證：根據付款方式
-    const paytype = form.get('paytype')?.value;
-    if (paytype === '1') {
-      if (!form.get('bank_id')?.value) errors.push({ field: 'bank_id', message: '匯款付款時請填寫廠商匯款銀行代號' });
-      if (!form.get('vendor_acct_name')?.value) errors.push({ field: 'vendor_acct_name', message: '匯款付款時請填寫帳戶名稱' });
-      if (!form.get('vendor_acct_no')?.value) errors.push({ field: 'vendor_acct_no', message: '匯款付款時請填寫銀行帳號' });
-    } else if (paytype === '2') {
-      if (!form.get('CHECK_TITLE')?.value) errors.push({ field: 'CHECK_TITLE', message: '支票付款時請填寫票據抬頭' });
-    }
+    // const paytype = form.get('paytype')?.value;
+    // if (paytype === '1') {
+    //   if (!form.get('bank_id')?.value) errors.push({ field: 'bank_id', message: '匯款付款時請填寫廠商匯款銀行代號' });
+    //   if (!form.get('vendor_acct_name')?.value) errors.push({ field: 'vendor_acct_name', message: '匯款付款時請填寫帳戶名稱' });
+    //   if (!form.get('vendor_acct_no')?.value) errors.push({ field: 'vendor_acct_no', message: '匯款付款時請填寫銀行帳號' });
+    // } else if (paytype === '2') {
+    //   if (!form.get('CHECK_TITLE')?.value) errors.push({ field: 'CHECK_TITLE', message: '支票付款時請填寫票據抬頭' });
+    // }
 
     // 位置資料 (必填：至少需要一筆)
     const validLocations = locationData.filter(loc => loc._status !== 'deleted' && loc.location_no?.trim());

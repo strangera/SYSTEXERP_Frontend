@@ -46,6 +46,32 @@ export class VendorCategoryOptionsService {
       );
   }
 
+  // 從潛在客戶資料取廠商下拉（TLS12020/12040/12080/13010 專用）
+  getPotentialCustomerVendorOptions(): Observable<any[]> {
+    return this.http
+      .post<any>(`${this.apiUrl}/TLS0000/TLS1000/queryTLS12010_CusUniformDropDown`, {})
+      .pipe(
+        map((res) => {
+          const seen = new Set<string>();
+          const items: any[] = [];
+          for (const x of res?.Data ?? []) {
+            const uniform = x.No as string;
+            if (!uniform || seen.has(uniform)) continue;
+            seen.add(uniform);
+            items.push({
+              label: `${x.No} - ${x.Name}`,
+              value: x.No,
+              VEN_No: x.VEN_No,
+              No: x.No,
+              Name: x.Name,
+              VEN_Address: x.VEN_Address
+            });
+          }
+          return items;
+        })
+      );
+  }
+
   // 查詢用：value = 統編No（去重，避免同統編多筆）
   getVendorCategoryNoNameOptions(venFlag?: string): Observable<any[]> {
     const requestBody = {

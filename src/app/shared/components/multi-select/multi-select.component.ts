@@ -4,6 +4,8 @@ import { FormControl, FormsModule, ReactiveFormsModule } from '@angular/forms';
 import { MultiSelect, MultiSelectModule } from 'primeng/multiselect';
 import { EnterToTabDirective } from '@shared/directive/enter-to-tab.directive';
 import { FieldStateDirective } from '@shared/directive/field-state.directive';
+import { optionLabelOf, summarizeSelection } from '@shared/query-condition/query-condition-format';
+import { QueryConditionItem } from '@shared/query-condition/query-condition-registry';
 
 @Component({
   selector: 'app-multi-select',
@@ -19,7 +21,7 @@ import { FieldStateDirective } from '@shared/directive/field-state.directive';
     NgClass,
     EnterToTabDirective,
   ],
-  hostDirectives: [FieldStateDirective],
+  hostDirectives: [{ directive: FieldStateDirective, inputs: ['excludeFromReport'] }],
 })
 export class MultiSelectComponent implements OnInit {
   protected readonly fieldState = inject(FieldStateDirective, { self: true });
@@ -68,6 +70,21 @@ export class MultiSelectComponent implements OnInit {
     } else if (!this.control.disabled) {
       this.fieldState.updateControlState(this.control);
     }
+    this.fieldState.registerCondition(() => this.conditionItems(), () => this.control);
+  }
+
+  private conditionItems(): QueryConditionItem[] {
+    const value: unknown = this.control.value;
+    const values = Array.isArray(value) ? value : [];
+    if (values.length === 0) return [];
+    const source = {
+      options: this.options,
+      optionLabel: this.optionLabel || undefined,
+      optionValue: this.optionValue || undefined,
+      group: this.group,
+      groupChildren: this.optionGroupChildren,
+    };
+    return [{ label: this.label, text: summarizeSelection(values, v => optionLabelOf(source, v)) }];
   }
   private ensureControl() {
     if (!this.control) {

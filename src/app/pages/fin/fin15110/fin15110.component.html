@@ -26,8 +26,15 @@
               optionValue="value" [control]="queryForm.controls.Data_Source" [submitted]="submitted"></app-dropdown>
           </div>
           <div class="col-12 md:col-6 lg:col-4">
-            <app-input-text label="發票格式代號" controlName="INV_GUIType" [control]="queryForm.controls.INV_GUIType"
-              [submitted]="submitted"></app-input-text>
+<app-dropdown
+  label="發票格式"
+  controlName="INV_GUIType"
+  [options]="invoiceFormatOptions"
+  optionLabel="label"
+  optionValue="value"
+  [control]="queryForm.controls.INV_GUIType"
+  [submitted]="submitted">
+</app-dropdown>
           </div>
           <div class="col-12 md:col-6 lg:col-4 flex align-items-center" *ngIf="
               ['2', '3', '6', '7'].includes(queryForm.value.displayMode || '')

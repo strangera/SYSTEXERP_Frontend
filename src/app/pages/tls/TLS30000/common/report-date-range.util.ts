@@ -50,6 +50,11 @@ export const REPORT_DATE_TYPE_OPTIONS: { value: string; label: string }[] = [
   { value: '6', label: '區間營業報表' },
 ];
 
+/** 月／半年／年報表（3/4/5）才顯示「月坪效／月坪貢獻」與標紅，日／週／區間維持「坪效」。 */
+export function isMonthlyReportType(reportType: string | null | undefined): boolean {
+  return reportType === '3' || reportType === '4' || reportType === '5';
+}
+
 export const REPORT_HALFYEAR_OPTIONS: { value: string; label: string }[] = [
   { value: '1', label: '上半年' },
   { value: '2', label: '下半年' },

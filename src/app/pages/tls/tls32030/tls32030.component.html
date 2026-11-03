@@ -282,7 +282,7 @@
 <div class="card">
   <app-table-report dataKey="TltNo" [data]="data" [columns]="columns" [columnGroup]="columnGroup" [showDelete]="false"
     [showManage]="false" [totalRecords]="totalRecords" [loading]="loading" [lazy]="false" [footerData]="footerData"
-    [queryFunction]="tls32030Service.queryTLS32030.bind(tls32030Service)" [customTemplates]="{
+    [exportContext]="exportContext" [queryFunction]="tls32030Service.queryTLS32030.bind(tls32030Service)" [customTemplates]="{
       Base_LocationNo: locationTemplate,
       Comp_LocationNo: locationTemplate,
     }">

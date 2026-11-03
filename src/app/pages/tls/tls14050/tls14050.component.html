@@ -1,0 +1,158 @@
+<div class="card">
+  <app-menubar [ProgNo]="ProgNo" class="flex-1"></app-menubar>
+</div>
+
+<div class="card">
+  <p-table [value]="slots" [loading]="loading" styleClass="p-datatable-sm p-datatable-gridlines">
+    <ng-template pTemplate="header">
+      <tr>
+        <th style="width:220px">合約類型</th>
+        <th>Word 模板</th>
+        <th>PDF 附件</th>
+      </tr>
+    </ng-template>
+    <ng-template pTemplate="body" let-slot>
+      <tr>
+        <td><strong>{{ slot.label }}</strong></td>
+
+        <!-- Word 欄 -->
+        <td>
+          @if (slot.wordItem) {
+            <div class="flex align-items-center gap-2 flex-wrap">
+              <span>{{ slot.wordItem.file_name }}</span>
+              <span class="text-sm text-500">{{ slot.wordItem.upd_date | date:'yyyy/MM/dd' }}</span>
+              <span class="text-sm text-500">{{ slot.wordItem.upd_usr }}</span>
+            </div>
+            <div class="flex gap-1 mt-1">
+              <app-button label="下載" icon="pi pi-download" (click)="onDownload(slot, 'W')" />
+              <app-button label="更換" icon="pi pi-upload" (click)="onUpload(slot, 'W')" />
+            </div>
+          } @else {
+            <div class="flex align-items-center gap-2">
+              <p-tag severity="warning" value="尚未上傳" />
+              <app-button label="上傳" icon="pi pi-upload" (click)="onUpload(slot, 'W')" />
+            </div>
+          }
+        </td>
+
+        <!-- PDF 欄 -->
+        <td>
+          @if (!slot.hasPdf) {
+            <span class="text-500">—（不需要）</span>
+          } @else if (slot.pdfItem) {
+            <div class="flex align-items-center gap-2 flex-wrap">
+              <span>{{ slot.pdfItem.file_name }}</span>
+              <span class="text-sm text-500">{{ slot.pdfItem.upd_date | date:'yyyy/MM/dd' }}</span>
+              <span class="text-sm text-500">{{ slot.pdfItem.upd_usr }}</span>
+            </div>
+            <div class="text-sm text-600 mt-1">系統顯示名稱：{{ slot.pdfLabel }}</div>
+            <div class="flex gap-1 mt-1">
+              <app-button label="下載" icon="pi pi-download" (click)="onDownload(slot, 'P')" />
+              <app-button label="更換" icon="pi pi-upload" (click)="onUpload(slot, 'P')" />
+            </div>
+          } @else {
+            <div class="flex align-items-center gap-2 flex-wrap">
+              <p-tag severity="warning" value="尚未上傳" />
+              <span class="text-sm text-600">系統顯示名稱：{{ slot.pdfLabel }}</span>
+              <app-button label="上傳" icon="pi pi-upload" (click)="onUpload(slot, 'P')" />
+            </div>
+          }
+        </td>
+      </tr>
+    </ng-template>
+  </p-table>
+</div>
+
+<div class="card">
+  <p-accordion>
+
+    <!-- 書籤預覽：搜尋合約看實際值 -->
+    <p-accordionTab header="書籤預覽（輸入合約查詢實際值）" headerStyleClass="query-accordionTab">
+      <form [formGroup]="searchForm" (ngSubmit)="onSearchContracts()" class="grid p-fluid mb-3">
+        <div class="col-12 md:col-4">
+          <label class="block mb-1 font-semibold">櫃位名稱</label>
+          <input pInputText formControlName="tlt_name" placeholder="模糊搜尋" />
+        </div>
+        <div class="col-12 md:col-4">
+          <label class="block mb-1 font-semibold">專櫃編號</label>
+          <input pInputText formControlName="tlt_no" placeholder="模糊搜尋" />
+        </div>
+        <div class="col-12 md:col-4">
+          <label class="block mb-1 font-semibold">招募編號</label>
+          <input pInputText formControlName="apply_no" placeholder="模糊搜尋" />
+        </div>
+        <div class="col-12 flex justify-content-end mt-2">
+          <app-button btnType="query" [loading]="searchLoading" (click)="onSearchContracts()" />
+        </div>
+      </form>
+
+      @if (searchResults.length > 0) {
+        <p-table [value]="searchResults" [loading]="searchLoading"
+                 styleClass="p-datatable-sm p-datatable-gridlines mb-3">
+          <ng-template pTemplate="header">
+            <tr>
+              <th>專櫃編號</th>
+              <th>櫃位名稱</th>
+              <th>招募編號</th>
+              <th>合約編號</th>
+              <th>版次</th>
+              <th style="width:80px"></th>
+            </tr>
+          </ng-template>
+          <ng-template pTemplate="body" let-row>
+            <tr [class.bg-blue-50]="selectedContract?.talent_id === row.talent_id">
+              <td>{{ row.tlt_no }}</td>
+              <td>{{ row.tlt_name }}</td>
+              <td>{{ row.apply_no }}</td>
+              <td>{{ row.contract_no }}</td>
+              <td>{{ row.contract_subno }}</td>
+              <td><app-button label="預覽" icon="pi pi-eye" (click)="onSelectContract(row)" /></td>
+            </tr>
+          </ng-template>
+        </p-table>
+      }
+
+      @if (selectedContract) {
+        <div class="mb-2 font-semibold text-primary">
+          {{ selectedContract.tlt_name }}（{{ selectedContract.contract_no }}）書籤實際值
+        </div>
+        <p-table [value]="bookmarkItems" [loading]="bookmarkLoading"
+                 styleClass="p-datatable-sm p-datatable-gridlines">
+          <ng-template pTemplate="header">
+            <tr>
+              <th style="width:200px">中文名稱</th>
+              <th style="width:200px">書籤名稱</th>
+              <th>實際值</th>
+            </tr>
+          </ng-template>
+          <ng-template pTemplate="body" let-b>
+            <tr>
+              <td>{{ b.label }}</td>
+              <td><code style="font-size:0.9rem">{{ b.bookmarkName }}</code></td>
+              <td>{{ b.value }}</td>
+            </tr>
+          </ng-template>
+        </p-table>
+      }
+    </p-accordionTab>
+
+    <!-- 靜態書籤對照表 -->
+    <p-accordionTab header="Word 模板可用書籤對照表" headerStyleClass="query-accordionTab">
+      <p-table [value]="bookmarks" styleClass="p-datatable-gridlines">
+        <ng-template pTemplate="header">
+          <tr>
+            <th style="width:360px">書籤名稱（在 Word 中插入 → 書籤 → 貼上名稱）</th>
+            <th>填入內容</th>
+          </tr>
+        </ng-template>
+        <ng-template pTemplate="body" let-b>
+          <tr>
+            <td><code style="font-size:1rem">{{ b.name }}</code></td>
+            <td style="font-size:1rem">{{ b.desc }}</td>
+          </tr>
+        </ng-template>
+      </p-table>
+    </p-accordionTab>
+
+  </p-accordion>
+</div>

@@ -1,4 +1,5 @@
-import { inject } from '@angular/core';
+import { DestroyRef, inject } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormBuilder, FormGroup } from '@angular/forms';
 import { ActivatedRoute, NavigationExtras, Router } from '@angular/router';
 import { UntilDestroy } from '@ngneat/until-destroy';
@@ -14,6 +15,7 @@ import { LazyLoadEvent } from '@others/component/table/table.model';
 import { CRUDStatus } from '../../models/system/CRUDstatus';
 import { FunsrightInfo } from '../../models/system/funsrightInfo';
 import { UserInfo } from '../../models/system/userInfo';
+import { QueryConditionContext, QueryConditionRegistry } from '../../query-condition/query-condition-registry';
 import { QueryStateService } from '../../service/query-state.service';
 import { environment } from 'src/environments/environment';
 @UntilDestroy()
@@ -45,6 +47,19 @@ export abstract class BasicQueryPageComponent<T> {
 
   language = navigator.language;
 
+  // 本查詢頁的查詢條件登記處：共用表單元件登記，查詢成功時拍快照，匯出時自動帶入
+  readonly conditionRegistry = new QueryConditionRegistry();
+  private readonly queryConditionContext = inject(QueryConditionContext);
+
+  constructor() {
+    const destroyRef = inject(DestroyRef);
+    this.queryConditionContext.activate(this.conditionRegistry);
+    destroyRef.onDestroy(() => this.queryConditionContext.deactivate(this.conditionRegistry));
+    this.queryStateService.stateSet$.pipe(takeUntilDestroyed(destroyRef)).subscribe(key => {
+      if (this.ProgNo && key === this.ProgNo) this.conditionRegistry.commitQuery();
+    });
+  }
+
   private _loading = false;
   get loading(): boolean {
     return this._loading;
@@ -55,6 +70,7 @@ export abstract class BasicQueryPageComponent<T> {
       this.loadingService.startLoading();
     } else {
       this.loadingService.stopLoading();
+      this.conditionRegistry.commitPendingQuery();
     }
   }
   submitted = false;
@@ -66,6 +82,7 @@ export abstract class BasicQueryPageComponent<T> {
     this.ProgNo = progNo.toUpperCase();
     this.formStatusService.resetStatus(this.ProgNo);
     this.cruPage = cruPage ?? '';
+    if (queryForm) this.conditionRegistry.setScope(queryForm);
     this.funInfo = this.systemDataService.getUserPermissions(this.ProgNo);
     this.currentPageService.setCurrentProgNo(this.ProgNo);
     const state = this.router.lastSuccessfulNavigation?.extras.state;
@@ -178,6 +195,7 @@ export abstract class BasicQueryPageComponent<T> {
     this.messageService.blockUi();
     if (queryForm.valid) {
       updateSubmitted(false);
+      this.conditionRegistry.beginQuery(queryForm);
       callback();
     } else {
       this.logValidationErrors(queryForm);

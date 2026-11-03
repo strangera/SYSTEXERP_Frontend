@@ -8,6 +8,7 @@ import { CheckboxModule } from 'primeng/checkbox';
 import { DialogModule } from 'primeng/dialog';
 import { DropdownModule } from 'primeng/dropdown';
 
+import { TableModule } from 'primeng/table';
 import { ButtonComponent } from '@shared/components/button/button.component';
 import { CalendarComponent } from '@shared/components/calendar/calendar.component';
 import { DropdownComponent } from '@shared/components/dropdown/dropdown.component';
@@ -68,7 +69,8 @@ interface DropdownOption {
     MultiSelectComponent,
     RadiobuttonComponent,
     TableEditComponent,
-    TableComponent
+    TableComponent,
+    TableModule
   ]
 })
 export class Step1ContractInfoComponent implements OnInit, OnChanges, OnDestroy {
@@ -180,6 +182,14 @@ export class Step1ContractInfoComponent implements OnInit, OnChanges, OnDestroy 
   applyTypeOptions: DropdownOption[];
   contractTypeOptions: DropdownOption[];
   applyStatusOptions: DropdownOption[];
+  intentionLevelOptions: DropdownOption[] = [
+    { label: '未確認', value: '?' },
+    { label: '交涉中(基本條件合意)', value: 'A' },
+    { label: '交涉中(反應良好)', value: 'B' },
+    { label: '交涉中(反應不好)', value: 'C' },
+    { label: '保留', value: 'D' },
+    { label: '無意進駐', value: 'F' },
+  ];
 
   // API 選項
   bustypeOptions: DropdownOption[] = [];
@@ -190,6 +200,8 @@ export class Step1ContractInfoComponent implements OnInit, OnChanges, OnDestroy 
   pos2013Options: any[] = [];
   negotiatorOptions: DropdownOption[] = [];
   bankDropdownOptions: DropdownOption[] = [];
+  potentialCustomerDialogVisible = false;
+  potentialCustomerList: any[] = [];
   buildingOptions: DropdownOption[] = [];
   floorOptions: DropdownOption[] = [];
   regionOptions: DropdownOption[] = [];
@@ -261,12 +273,8 @@ export class Step1ContractInfoComponent implements OnInit, OnChanges, OnDestroy 
   }
 
   ngOnChanges(changes: SimpleChanges): void {
+    // locationData 從父元件更新時，自動刷新顯示
     if (changes['locationData']) {
-      if (!this.isViewMode && this.syncContractDatesToLocations()) {
-        this.updateDisplayLocationData();
-        this.emitDataChange();
-        return;
-      }
       this.updateDisplayLocationData();
     }
     // 父元件 API 載入完成，載入依賴下拉（中分類、小分類）
@@ -298,7 +306,7 @@ export class Step1ContractInfoComponent implements OnInit, OnChanges, OnDestroy 
       busTypes: this.sharedDropdownService.getBustypeOptions(),
       orgs: this.locationOptionsService.getOrgOptions(),
       paperTypes: this.sharedDropdownService.getPaperTypeOptions('T101'),
-      vendors: this.vendorCategoryService.getVendorCategoryNoNameOptionsForCru(),
+      vendors: this.vendorCategoryService.getPotentialCustomerVendorOptions(),
       banks: this.sharedDropdownService.getBankOptions(),
       negotiators: this.sharedDropdownService.getNegotiatorOptions(),
       buildings: this.locationOptionsService.getBuildingOptions(),
@@ -756,7 +764,7 @@ export class Step1ContractInfoComponent implements OnInit, OnChanges, OnDestroy 
    */
   private loadPotentialCustomerData(venUniform: string): void {
     const request = {
-      PageSize: 1,
+      PageSize: 100,
       PageIndex: 1,
       OrderBy: '',
       Offset: 0,
@@ -773,21 +781,14 @@ export class Step1ContractInfoComponent implements OnInit, OnChanges, OnDestroy 
     };
 
     this.tls12010Service.queryTLS12010(request).subscribe({
-      next: (result) => {
-        if (result.Data && result.Data.length > 0) {
-          const potentialData = result.Data[0];
-
-          this.form.patchValue({
-            tlt_name: potentialData.tlt_name || '',
-            bus_type: potentialData.bus_type || ''
-          }, { emitEvent: true });
-
-          // 標記為已觸碰
-          this.form.get('tlt_name')?.markAsTouched();
-          this.form.get('bus_type')?.markAsTouched();
-
-          this.messageService.successBubble('已自動帶入潛在客戶資料');
+      next: (result: any) => {
+        if (result.Data && result.Data.length > 1) {
+          this.potentialCustomerList = result.Data;
+          this.potentialCustomerDialogVisible = true;
+        } else if (result.Data && result.Data.length === 1) {
+          this.applyPotentialCustomerData(result.Data[0]);
         } else {
+          this.form.patchValue({ tlt_name: '', bus_type: '' }, { emitEvent: true });
           this.messageService.infoBubble('查無潛在客戶資料，僅帶入廠商基本資料');
         }
       },
@@ -795,6 +796,17 @@ export class Step1ContractInfoComponent implements OnInit, OnChanges, OnDestroy 
         this.messageService.warnBubble('查詢潛在客戶資料失敗');
       }
     });
+  }
+
+  applyPotentialCustomerData(data: any): void {
+    this.form.patchValue({
+      tlt_name: data.tlt_name || '',
+      bus_type: data.bus_type || ''
+    }, { emitEvent: true });
+    this.form.get('tlt_name')?.markAsTouched();
+    this.form.get('bus_type')?.markAsTouched();
+    this.potentialCustomerDialogVisible = false;
+    this.messageService.successBubble('已自動帶入潛在客戶資料');
   }
 
   // ========== POS2013 廠商聯絡資訊 ==========
@@ -936,7 +948,7 @@ export class Step1ContractInfoComponent implements OnInit, OnChanges, OnDestroy 
 
       // 其他設定
       ticket_remarks: basicInfo.ticket_remarks,
-      check_day: basicInfo.check_day,
+      check_day: basicInfo.check_day || 0,
       invoice_type: basicInfo.invoice_type,
 
       // 聯絡資訊
@@ -1087,36 +1099,6 @@ export class Step1ContractInfoComponent implements OnInit, OnChanges, OnDestroy 
   }
 
   // ========== 位置表格相關 ==========
-
-  /**
-   * 將當前契約起訖日同步到所有未刪除的地點資料。
-   * 解決 Edit 模式下 locationData 晚於 form patchValue 到達，導致地點日期停留在 DB 原始值的時序問題。
-   * 回傳 true 表示至少有一筆地點日期被更新。
-   */
-  private syncContractDatesToLocations(): boolean {
-    const contractBdate = this.form?.get('tlt_bdate')?.value;
-    const contractEdate = this.form?.get('tlt_edate')?.value;
-    if (!contractBdate && !contractEdate) return false;
-    let synced = false;
-    this.locationData.forEach(loc => {
-      if (loc._status === 'deleted') return;
-      let changed = false;
-      if (contractBdate && loc.tlt_bdate !== contractBdate) { loc.tlt_bdate = contractBdate; changed = true; }
-      if (contractEdate && loc.tlt_edate !== contractEdate) { loc.tlt_edate = contractEdate; changed = true; }
-      if (changed) {
-        if (loc._status === 'original') loc._status = 'modified';
-        synced = true;
-      }
-    });
-    if (synced) {
-      this.locationDefaultInsertData = {
-        ...this.locationDefaultInsertData,
-        ...(contractBdate ? { tlt_bdate: contractBdate } : {}),
-        ...(contractEdate ? { tlt_edate: contractEdate } : {}),
-      };
-    }
-    return synced;
-  }
 
   /**
    * 更新顯示的位置資料（過濾已刪除項目）

@@ -376,6 +376,7 @@
         (dataChange)="onStepPurchaseDataChange($event)"
         (fieldChange)="onStepPurchaseInvoiceFieldChange($event)"
         [footerData]="stepPurchaseFooter()"
+        [beforeDelete]="invoiceBeforeDelete"
       ></app-table-edit>
       <div class="flex justify-content-between mt-3">
         <app-button
@@ -421,6 +422,7 @@
         (dataChange)="onStepSalesDataChange($event)"
         (fieldChange)="onStepSalesInvoiceFieldChange($event)"
         [footerData]="stepSalesFooter()"
+        [beforeDelete]="invoiceBeforeDelete"
       ></app-table-edit>
       <div class="flex justify-content-between mt-3">
         <app-button
@@ -467,6 +469,7 @@
         (dataChange)="onStepPurchaseAllowanceDataChange($event)"
         (fieldChange)="onStepPurchaseAllowanceFieldChange($event)"
         [footerData]="stepPurchaseAllowanceFooter()"
+        [beforeDelete]="invoiceBeforeDelete"
       ></app-table-edit>
       <div class="flex justify-content-between mt-3">
         <app-button
@@ -512,6 +515,7 @@
         (dataChange)="onStepSalesAllowanceDataChange($event)"
         (fieldChange)="onStepSalesAllowanceFieldChange($event)"
         [footerData]="stepSalesAllowanceFooter()"
+        [beforeDelete]="invoiceBeforeDelete"
       ></app-table-edit>
       <div class="flex justify-content-between mt-3">
         <app-button

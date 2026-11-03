@@ -1,0 +1,69 @@
+{
+  "name": "TLS32070/32080 日營業報表查詢後成長率等欄位位數與 Excel 匯出",
+  "steps": [
+    {
+      "action": "navigate",
+      "url": "http://localhost:4200/account/tls/tls32070"
+    },
+    {
+      "action": "click",
+      "locator": {
+        "role": "button",
+        "name": "查詢",
+        "nth": 0
+      }
+    },
+    {
+      "action": "expect",
+      "text": "總筆數"
+    },
+    {
+      "action": "expect",
+      "text": "%"
+    },
+    {
+      "action": "click",
+      "locator": {
+        "role": "button",
+        "name": "抽成類別分析報表.XLSX",
+        "nth": 0
+      }
+    },
+    {
+      "action": "expect",
+      "text": "抽成類別分析報表.XLSX"
+    },
+    {
+      "action": "click",
+      "locator": {
+        "role": "button",
+        "name": "抽成類別分析報表.PDF",
+        "nth": 0
+      }
+    },
+    {
+      "action": "navigate",
+      "url": "http://localhost:4200/account/tls/tls32080"
+    },
+    {
+      "action": "click",
+      "locator": {
+        "role": "button",
+        "name": "查詢",
+        "nth": 0
+      }
+    },
+    {
+      "action": "click",
+      "locator": {
+        "role": "button",
+        "name": "抽成類別條件分析報表.XLSX",
+        "nth": 0
+      }
+    },
+    {
+      "action": "expect",
+      "text": "成長率"
+    }
+  ]
+}

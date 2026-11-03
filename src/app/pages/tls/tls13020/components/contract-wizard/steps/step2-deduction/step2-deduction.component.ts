@@ -316,36 +316,22 @@ export class Step2DeductionComponent implements OnInit, OnChanges, OnDestroy {
   }
 
   /**
-   * 重新計算 C 類型的期數和首期金額
+   * 重新計算 C 類型的期數（首期金額改為手動輸入或透過彈窗自動計算）
    */
-  private recalculateTypeCFields(rowData: FareItem, changedField?: string): void {
+  private recalculateTypeCFields(rowData: FareItem): void {
     const periods = this.calculatePeriods(rowData.tpy_bdate, rowData.tpy_edate);
-
-    if (rowData.period_nos !== periods) {
-      rowData.period_nos = periods;
-    }
-
-    const totalAmt = parseFloat(String(rowData.tpy_totalamt || 0));
-
-    if (changedField === 'down_payment') {
-      // 輸入首期 → 算每月金額
-      const downPayment = parseFloat(String(rowData.down_payment || 0));
-      if (totalAmt > 0 && periods > 1) {
-        rowData.tpy_amount = Math.round((totalAmt - downPayment) / (periods - 1));
-      }
-    } else {
-      // 輸入每月金額（或總金額、日期）→ 算首期金額
-      const monthlyAmt = parseFloat(String(rowData.tpy_amount || 0));
-      let newDownPayment = rowData.down_payment;
-      if (totalAmt > 0 && monthlyAmt > 0 && periods > 1) {
-        newDownPayment = Math.round(totalAmt - (monthlyAmt * (periods - 1)));
-      } else if (monthlyAmt > 0) {
-        newDownPayment = Math.round(monthlyAmt);
-      }
-      if (rowData.down_payment !== newDownPayment) {
-        rowData.down_payment = newDownPayment;
-      }
-    }
+    rowData.period_nos = periods;
+    // [暫時關閉] 首期金額自動計算 — 改為填完總金額後彈窗詢問，由使用者決定
+    // 若未來要恢復，取消下方註解即可
+    // const totalAmt = parseFloat(String(rowData.tpy_totalamt || 0));
+    // if (changedField === 'down_payment') {
+    //   const downPayment = parseFloat(String(rowData.down_payment || 0));
+    //   if (totalAmt > 0 && periods > 1) rowData.tpy_amount = Math.round((totalAmt - downPayment) / (periods - 1));
+    // } else {
+    //   const monthlyAmt = parseFloat(String(rowData.tpy_amount || 0));
+    //   if (totalAmt > 0 && monthlyAmt > 0 && periods > 1) rowData.down_payment = Math.round(totalAmt - (monthlyAmt * (periods - 1)));
+    //   else if (monthlyAmt > 0) rowData.down_payment = Math.round(monthlyAmt);
+    // }
   }
 
   /**
@@ -549,6 +535,18 @@ export class Step2DeductionComponent implements OnInit, OnChanges, OnDestroy {
       }
     }
 
+    // C 類型：輸入總金額後彈出自動計算確認視窗
+    if (capType === 'C' && fieldName === 'tpy_totalamt') {
+      const total = parseFloat(String(newValue || 0));
+      const periods = this.calculatePeriods(rowData.tpy_bdate, rowData.tpy_edate);
+      if (total > 0 && periods > 1) {
+        this.autoCalculateTypeC(rowData);
+        this.updateItemStatus(rowData, capType);
+        this.emitDataChange();
+        return;
+      }
+    }
+
     // 依類型自動計算金額
     this.performCalculation(rowData, capType, fieldName);
 
@@ -616,7 +614,7 @@ export class Step2DeductionComponent implements OnInit, OnChanges, OnDestroy {
         break;
       }
       case 'C':
-        this.recalculateTypeCFields(rowData, changedField);
+        this.recalculateTypeCFields(rowData);
         break;
       // D, E: 費率類，不需要自動計算金額
     }

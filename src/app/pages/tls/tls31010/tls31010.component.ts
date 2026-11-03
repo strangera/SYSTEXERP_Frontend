@@ -27,6 +27,7 @@ import { environment } from 'src/environments/environment';
 import { ButtonComponent } from '../../../shared/components/button/button.component';
 import { CalendarComponent } from '../../../shared/components/calendar/calendar.component';
 import { MenubarComponent } from '../../../shared/components/menubar/menubar.component';
+import { formatReportInt, formatReportRate, formatReportSpace } from '@pages/tls/TLS30000/common/report-number-format.util';
 
 @Component({
   selector: 'app-tls31010',
@@ -88,21 +89,21 @@ export class TLS31010Component extends BasicQueryPageComponent<TLS31010QueryData
     { field: 'tlt_no', header: '專櫃編號', align: 'left' },
     { field: 'location_no', header: '位置編號', align: 'left' },
     { field: 'tlt_name', header: '專櫃名稱', align: 'left' },
-    { field: 'budget', header: '營業目標', align: 'right', groupField: '營業額', format: formatAmount, isTotal: true },
-    { field: 'AVN_TotSaleAmt', header: '營業實績', align: 'right', groupField: '營業額', format: formatAmount, isTotal: true },
-    { field: 'AchievementRate', header: '達成率', align: 'right', groupField: '營業額', format: (v: number) => this.percent(v), exportFormat: 'suffix:%' as unknown as Record<string, string>[], isTotal: true },
+    { field: 'budget', header: '營業目標', align: 'right', groupField: '營業額', isTotal: true, format: formatReportInt, reportType: 'integer' },
+    { field: 'AVN_TotSaleAmt', header: '營業實績', align: 'right', groupField: '營業額', isTotal: true, format: formatReportInt, reportType: 'integer' },
+    { field: 'AchievementRate', header: '達成率', align: 'right', groupField: '營業額', isTotal: true, format: formatReportRate, exportFormat: 'percentage1' },
     { field: 'BudgetRate', header: '營業目標佔比', align: 'right', groupField: '營業佔比', format: (v: number) => this.percent(v), exportFormat: 'suffix:%' as unknown as Record<string, string>[] },
     { field: 'PerformanceRate', header: '營業實績佔比', align: 'right', groupField: '營業佔比', format: (v: number) => this.percent(v), exportFormat: 'suffix:%' as unknown as Record<string, string>[] },
     { field: 'TxnCount', header: '交易筆數', align: 'right', groupField: '客單價', format: formatAmount, isTotal: true },
-    { field: 'AvgTicket', header: '客單價', align: 'right', groupField: '客單價', format: formatAmount, isTotal: true },
-    { field: 'tlt_space', header: '坪數', align: 'right', groupField: '營業坪效', isTotal: true, format: (v: number) => formatAmountWithDecimals(v, 2), exportFormat: 'number:comma2' as unknown as Record<string, string>[] },
+    { field: 'AvgTicket', header: '客單價', align: 'right', groupField: '客單價', isTotal: true, format: formatReportInt, reportType: 'integer' },
+    { field: 'tlt_space', header: '坪數', align: 'right', groupField: '營業坪效', isTotal: true, format: formatReportSpace, exportFormat: 'decimal2' },
     { field: 'MonthlyPSM', header: '坪效', align: 'right', groupField: '營業坪效', isTotal: true, format: (v: number) => formatAmountWithDecimals(v, 2), exportFormat: 'number:comma2' as unknown as Record<string, string>[] },
-    { field: 'MonthlyBudgetTotal', header: '月營業目標', align: 'right', groupField: '月累計', format: formatAmount, isTotal: true },
-    { field: 'MonthlySalesTotal', header: '營業實績', align: 'right', groupField: '月累計', format: formatAmount, isTotal: true },
-    { field: 'CompletionRate', header: '完成率', align: 'right', groupField: '月累計', format: (v: number) => this.percent(v), exportFormat: 'suffix:%' as unknown as Record<string, string>[], isTotal: true },
-    { field: 'PrePerformance', header: '預售業績', visible: false, format: formatAmount, align: 'right', isTotal: true },
+    { field: 'MonthlyBudgetTotal', header: '月營業目標', align: 'right', groupField: '月累計', isTotal: true, format: formatReportInt, reportType: 'integer' },
+    { field: 'MonthlySalesTotal', header: '營業實績', align: 'right', groupField: '月累計', isTotal: true, format: formatReportInt, reportType: 'integer' },
+    { field: 'CompletionRate', header: '完成率', align: 'right', groupField: '月累計', isTotal: true, format: formatReportRate, exportFormat: 'percentage1' },
+    { field: 'PrePerformance', header: '預售業績', visible: false, align: 'right', isTotal: true, format: formatReportInt, reportType: 'integer' },
     { field: 'ConsumerNum', header: '消費人數', visible: false, format: formatAmount, align: 'right', isTotal: true },
-    { field: 'ConsumerOrder', header: '消費客單', visible: false, format: formatAmount, align: 'right', isTotal: true },
+    { field: 'ConsumerOrder', header: '消費客單', visible: false, align: 'right', isTotal: true, format: formatReportInt, reportType: 'integer' },
   ];
 
   columnGroup: ColumnGroup[] = [

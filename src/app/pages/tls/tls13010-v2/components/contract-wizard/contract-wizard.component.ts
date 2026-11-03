@@ -406,7 +406,7 @@ export class ContractWizardComponent extends BasicCruPageComponent<CategoryItem>
       approve_status: ['1', [Validators.required]],
       tlt_name: ['', [Validators.required, Validators.maxLength(100)]],
       tlt_no: [''],
-      ven_no: ['', [Validators.required, Validators.maxLength(16)]],
+      ven_no: ['', [Validators.maxLength(16)]],
       ven_uniform: ['', [Validators.maxLength(10)]],
       VEN_Name: ['', [Validators.maxLength(100)]],
       VEN_Address: [''],
@@ -452,13 +452,13 @@ export class ContractWizardComponent extends BasicCruPageComponent<CategoryItem>
       deposit: [0],
       total_amt: [''],
       total_amt_vendor: [''],
-      check_day: [0, [Validators.required]],
+      check_day: [null, [Validators.required]],
 
       // 業務設定
       comm_yn: ['N'],
       rece_yn: ['N'],
       pos_yn: ['N'],
-      cash_yn: ['N'],
+      cash_yn: ['Y'],
       money_type: ['', [Validators.maxLength(2)]],
       store_way: [''],
       check_type: [''],
@@ -580,9 +580,9 @@ export class ContractWizardComponent extends BasicCruPageComponent<CategoryItem>
         // 填充 Step 1 表單
         this.step1Form.patchValue(data, { emitEvent: false });
 
-        // 映射廠商下拉選單值 (API 回傳 ven_no，下拉選單綁定 vendor_ven_no，兩者值相同)
-        if (data['ven_no']) {
-          this.step1Form.patchValue({ vendor_ven_no: data['ven_no'] }, { emitEvent: false });
+        // 廠商統一編號 dropdown 用 ven_uniform（統編）對應，不用 ven_no
+        if (data['ven_uniform']) {
+          this.step1Form.patchValue({ vendor_ven_no: data['ven_uniform'] }, { emitEvent: false });
         }
 
         // 手動觸發動態驗證器更新 (因為 patchValue 用了 emitEvent: false)
@@ -990,7 +990,7 @@ export class ContractWizardComponent extends BasicCruPageComponent<CategoryItem>
     this.syncContractDatesToAllItems();
 
     // 驗證必填欄位 (與舊版 CRU 一致的檢查清單)
-    // 注意：ven_no, bus_sclass, check_day 雖然有 Validators.required，
+    // 注意：ven_no, bus_sclass 雖然有 Validators.required，
     // 但舊版 CRU 不在此檢查清單中，所以這裡也不檢查以保持一致性
     const requiredFields: { field: string; label: string }[] = [
       { field: 'tlt_name', label: '專櫃名稱' },
@@ -1003,7 +1003,8 @@ export class ContractWizardComponent extends BasicCruPageComponent<CategoryItem>
       { field: 'tlt_contract_edate', label: '營運截止日' },
       { field: 'tlt_term_type', label: '抽成別' },
       { field: 'comm_comp_type', label: '抽成額計算方式' },
-      { field: 'invoice_type', label: '發票類型' }
+      { field: 'invoice_type', label: '發票類型' },
+      { field: 'check_day', label: '結帳後幾日付款' }
     ];
 
     const missingFields: string[] = [];
@@ -1217,6 +1218,22 @@ export class ContractWizardComponent extends BasicCruPageComponent<CategoryItem>
         }
       }
     });
+
+    // C 類：(期數-1)*每月金額 + 首期金額 必須等於總金額
+    fareDataByType['C']
+      ?.filter(item => item.is_selected && item._status !== 'deleted')
+      .forEach(item => {
+        const total = Math.round(parseFloat(String(item.tpy_totalamt || 0)));
+        const monthly = Math.round(parseFloat(String(item.tpy_amount || 0)));
+        const down = Math.round(parseFloat(String(item.down_payment || 0)));
+        const periods = parseInt(String(item.period_nos || 1), 10);
+        if (total > 0 && monthly > 0 && periods >= 1) {
+          const calculated = (periods - 1) * monthly + down;
+          if (calculated !== total) {
+            allErrors.push(`【平均分攤C】${item['cap_item_name'] || item.cap_item}：(期數-1)*每月金額+頭期款金額(${calculated.toLocaleString()})，不等於總金額(${total.toLocaleString()})`);
+          }
+        }
+      });
 
     if (allErrors.length > 0) {
       // 強制觸發 Angular 變更檢測，讓子組件更新錯誤狀態顯示

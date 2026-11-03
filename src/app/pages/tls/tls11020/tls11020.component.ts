@@ -207,6 +207,11 @@ export class TLS11020Component extends BasicQueryPageComponent<any> implements O
       })),
     },
     { field: 'Print_Area', header: '扣款項目合約列印區分', visible: true, align: 'left' },
+    { field: 'print_group', header: '契約列印-活動分組', visible: true, align: 'left' },
+    { field: 'sort_order', header: '契約列印-顯示順序', visible: true, align: 'right' },
+    { field: 'edc_src', header: '契約列印-信用卡設備來源', visible: true, align: 'left' },
+    { field: 'unit', header: '契約列印-單位', visible: true, align: 'left' },
+    { field: 'float_label', header: '契約列印-浮動列說明', visible: true, align: 'left' },
     { field: 'CAP_Remark', header: '備註', visible: true, align: 'left' },
   ];
 

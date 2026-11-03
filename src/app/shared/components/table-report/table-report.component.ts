@@ -25,7 +25,7 @@ import { TableReportPermissionService } from './services/table-report-permission
 import { TableReportSelectionService } from './services/table-report-selection.service';
 import { TableReportSubtotalService } from './services/table-report-subtotal.service';
 import { TableReportUtilityService } from './services/table-report-utility.service';
-import { ColumnWidthInfo, TableReportWidthService } from './services/table-report-width.service';
+import { ColumnWidthInfo, ColumnWidthStyle, TableReportWidthService } from './services/table-report-width.service';
 import { AddButton, ColumnGroup, ReportColumn, TableQueryPayload } from './table-report.model';
 
 @UntilDestroy()
@@ -233,6 +233,8 @@ export class TableReportComponent implements OnChanges, AfterViewInit, OnDestroy
       }
     });
     this.onScroll = this.onScroll.bind(this);
+    // trackByFn 會被 ngFor / p-scroller 以非本元件的 this 呼叫，未綁定時讀不到 dataKey，會退回用 index 追蹤列
+    this.trackByFn = this.trackByFn.bind(this);
   }
 
   // 權限傳聲筒
@@ -249,24 +251,14 @@ export class TableReportComponent implements OnChanges, AfterViewInit, OnDestroy
     return this.widthService.serialColumnWidth;
   }
 
-  /** 資料列欄寬（th/td 共用）：有估算結果用估算值，否則維持 col.width / 預設最小寬度 */
-  getColWidth(col: ReportColumn): string | undefined {
-    return this.columnWidths[col.field]?.px ?? col.width;
-  }
-
-  getColMinWidth(col: ReportColumn): string {
-    return this.columnWidths[col.field]?.px ?? (col.width || '55px');
-  }
-
-  /** 只有內容超過上限被截斷的欄位才設 max-width（配合 CSS 省略號） */
-  getColMaxWidth(col: ReportColumn): string | null {
-    const info = this.columnWidths[col.field];
-    return info?.truncated ? info.px : null;
+  /** 欄寬樣式（th/td 共用）：決策全在 TableReportWidthService，模板只負責綁定 */
+  getColStyle(col: ReportColumn): ColumnWidthStyle {
+    return this.widthService.getColumnWidthStyle(col, this.columnWidths[col.field]);
   }
 
   /** 只有被截斷的欄位才回傳完整文字當原生 title，其餘回 null（不輸出 title 屬性） */
   getCellTitle(col: ReportColumn, rowData: any, rowIndex: number): string | null {
-    if (!this.columnWidths[col.field]?.truncated) return null;
+    if (this.getColStyle(col).maxWidth === null) return null;
     const text = String(this.tableUtility.getFormattedValue(col, rowData?.[col.field], rowIndex, rowData) ?? '');
     return col.type === 'html' ? this.widthService.stripHtml(text) : text;
   }
@@ -564,8 +556,13 @@ export class TableReportComponent implements OnChanges, AfterViewInit, OnDestroy
     }
   }
 
-  trackByFn(index: number, item: any) {
-    return (this.dataKey && item?.[this.dataKey]) || index;
+  /**
+   * 以 dataKey（無則物件本身，同 PrimeNG 預設）追蹤列，排序/虛擬捲動時列元件才會跟著資料走。
+   * 不可用 index：列元件會被重用來顯示別筆資料，而 p-tableCheckbox 只在 init 與勾選變動時重算勾選狀態，
+   * 勾選框會停在原本的列位置。
+   */
+  trackByFn(_index: number, item: any) {
+    return (this.dataKey ? item?.[this.dataKey] : undefined) ?? item;
   }
 
   getGroupHeader(groupField: string): string {
@@ -577,7 +574,9 @@ export class TableReportComponent implements OnChanges, AfterViewInit, OnDestroy
   }
 
   onColReorder(event: TableColumnReorderEvent) {
-    this.columns = event.columns as ReportColumn[];
+    // event.columns 只含可見欄位；被過濾隱藏的欄位要留在原位，否則之後無法勾回
+    const reordered = [...(event.columns as ReportColumn[])];
+    this.columns = this.columns.map(col => (col.visible === false ? col : reordered.shift() ?? col));
     this.queryState.setQueryState(this.tableKey + 'Filter', this.columns);
   }
 

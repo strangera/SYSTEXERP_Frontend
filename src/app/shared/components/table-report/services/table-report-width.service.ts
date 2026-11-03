@@ -7,6 +7,13 @@ export interface ColumnWidthInfo {
   truncated: boolean;
 }
 
+/** 單一欄位要套用的寬度樣式；null 表示不設該屬性 */
+export interface ColumnWidthStyle {
+  minWidth: string;
+  width: string | null;
+  maxWidth: string | null;
+}
+
 @Injectable()
 export class TableReportWidthService {
   // 內部維護序號寬度狀態
@@ -82,6 +89,20 @@ export class TableReportWidthService {
       };
     }
     return result;
+  }
+
+  /**
+   * 決定單欄的 min-width / width / max-width。
+   * 估算值只當最小寬度（表格較寬時多餘空間按比例分給各欄）；只有被截斷的欄位才鎖 width 與 max-width。
+   * info 為 undefined 代表沒有估算（button/image/自訂 template 等），沿用 col.width 或預設最小寬度。
+   */
+  public getColumnWidthStyle(col: ReportColumn, info: ColumnWidthInfo | undefined): ColumnWidthStyle {
+    if (!info) {
+      return { minWidth: col.width || `${TableReportWidthService.DEFAULT_MIN_WIDTH}px`, width: null, maxWidth: null };
+    }
+    return info.truncated
+      ? { minWidth: info.px, width: info.px, maxWidth: info.px }
+      : { minWidth: info.px, width: null, maxWidth: null };
   }
 
   /** 合併欄寬：每欄取較大值（只增不減）；truncated 一旦成立就保留；next 沒有的欄位保留 previous */

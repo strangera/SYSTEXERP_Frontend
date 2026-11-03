@@ -13,13 +13,13 @@ import { FileExportService } from '@shared/service/file-export.service';
 import { AccordionModule } from 'primeng/accordion';
 import { ButtonModule } from 'primeng/button';
 import { finalize, map, Observable, tap } from 'rxjs';
+import { createPaginationConfig, formatToSixDigits } from '../../../others/component/table/table.model';
 import { DropdownApiService } from '../../../service/utility/dropdown-api.service';
-import { MenubarComponent } from '../../../shared/components/menubar/menubar.component';
 import { BasicQueryPageComponent } from '../../../shared/componentextends/basic-qpage/basic-query-page.component';
 import { ButtonComponent } from '../../../shared/components/button/button.component';
 import { CalendarRangeComponent } from '../../../shared/components/calendar-range/calendar-range.component';
+import { MenubarComponent } from '../../../shared/components/menubar/menubar.component';
 import { MultiSelectComponent } from "../../../shared/components/multi-select/multi-select.component";
-import { createPaginationConfig, formatToSixDigits } from '../../../others/component/table/table.model';
 
 @Component({
   selector: 'app-tls26030',
@@ -54,8 +54,8 @@ export class TLS26030Component extends BasicQueryPageComponent<TLS26030Data> imp
   })();
 
   queryForm = this.formBuilder.group({
-    Sale_DateStart: [this.startdate, Validators.required],
-    Sale_DateEnd: [this.enddate, Validators.required],
+    Sale_DateStart: [null, Validators.required],
+    Sale_DateEnd: [null, Validators.required],
     tlt_building: [[]],                               // 館別
     Org_ID: [[]],                                     // 組織代碼
     tlt_floor: [[]],                                  // 樓層
@@ -71,27 +71,27 @@ export class TLS26030Component extends BasicQueryPageComponent<TLS26030Data> imp
   footerData: any[] = [];
   lastQueryBody: TLS26030QueryRequest | null = null;
 
-columns: ReportColumn[] = [
-  { field: 'TXN_Date', header: '銷售日期', visible: true, format: formatDate, width: '100px' },
-  { field: 'ECR_No', header: '收銀機號', visible: true, width: '90px' },
-  { field: 'TXN_No', header: '交易序號', visible: true, format: formatToSixDigits, width: '90px' },
+  columns: ReportColumn[] = [
+    { field: 'TXN_Date', header: '銷售日期', visible: true, format: formatDate, width: '100px' },
+    { field: 'ECR_No', header: '收銀機號', visible: true, width: '90px' },
+    { field: 'TXN_No', header: '交易序號', visible: true, format: formatToSixDigits, width: '90px' },
 
-  { field: 'TLT_No', header: '專櫃編號', visible: true, align: 'left', width: '90px' },
-  { field: 'tlt_name', header: '專櫃名稱', visible: true, align: 'left', width: '160px' },
+    { field: 'TLT_No', header: '專櫃編號', visible: true, align: 'left', width: '90px' },
+    { field: 'tlt_name', header: '專櫃名稱', visible: true, align: 'left', width: '160px' },
 
-  { field: 'TXN_TotSaleAmt', header: '預售金額', visible: true, format: formatAmount, isTotal: true, align: 'right', width: '110px' },
-  { field: 'Recog_Amt', header: '認列金額', visible: true, format: formatAmount, isTotal: true, align: 'right', width: '110px' },
+    { field: 'TXN_TotSaleAmt', header: '預售金額', visible: true, format: formatAmount, isTotal: true, align: 'right', width: '110px' },
+    { field: 'Recog_Amt', header: '認列金額', visible: true, format: formatAmount, isTotal: true, align: 'right', width: '110px' },
 
-  { field: 'Batch_No', header: '認列批號', visible: true, width: '110px' },
+    { field: 'Batch_No', header: '認列批號', visible: true, width: '110px' },
 
-  { field: 'Preorder_status', header: '預售狀態', visible: true, width: '90px' },
-  { field: 'CANCEL_Date', header: '作廢日期', visible: true, format: formatDate, width: '100px' },
-  { field: 'CANCEL_ECR_No', header: '作廢機號', visible: true, width: '90px' },
-  { field: 'CANCEL_TXN_No', header: '作廢序號', visible: true, width: '90px' },
-  { field: 'Close_Date', header: '結帳日期', visible: true, format: formatDate, width: '100px' },
-  { field: 'Close_Ecr_No', header: '結帳機號', visible: true, width: '90px' },
-  { field: 'Close_Txn_No', header: '結帳序號', visible: true, format: formatToSixDigits, width: '90px' }
-];
+    { field: 'Preorder_status', header: '預售狀態', visible: true, width: '90px' },
+    { field: 'CANCEL_Date', header: '作廢日期', visible: true, format: formatDate, width: '100px' },
+    { field: 'CANCEL_ECR_No', header: '作廢機號', visible: true, width: '90px' },
+    { field: 'CANCEL_TXN_No', header: '作廢序號', visible: true, format: formatToSixDigits, width: '90px' },
+    { field: 'Close_Date', header: '結帳日期', visible: true, format: formatDate, width: '100px' },
+    { field: 'Close_Ecr_No', header: '結帳機號', visible: true, width: '90px' },
+    { field: 'Close_Txn_No', header: '結帳序號', visible: true, format: formatToSixDigits, width: '90px' }
+  ];
 
   // 下拉選單選項
   floorOptions: any[] = [];

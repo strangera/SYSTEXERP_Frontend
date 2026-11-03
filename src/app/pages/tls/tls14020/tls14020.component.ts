@@ -10,13 +10,15 @@ import { formatApproveStatus, formatCheckType, formatDecoType, formatMoneyType, 
 import { TLS13010_DROPDOWN_OPTIONS } from '@pages/tls/shared/constants/tls13010.dropdown';
 import { ContractItem } from '@service/api/tls/tls14020.service';
 import { DropdownApiService } from '@service/utility/dropdown-api.service';
+
+type ContractTypeKey = 'temporary' | 'joint_new' | 'joint_renewal' | 'self_new' | 'self_renewal';
 import { RadiobuttonYNComponent } from '@shared/components/radiobutton-yn/radiobutton-yn.component';
 import { AccordionModule } from 'primeng/accordion';
 import { CheckboxModule } from 'primeng/checkbox';
 import { forkJoin } from 'rxjs';
 import { Sysb800DropdownService } from '../../../service/api/sys/sysb800-dropdown.service';
 import { TLS13010Service } from '../../../service/api/tls/tls13010.service';
-import { DialogItem, TLS14020Service } from '../../../service/api/tls/tls14020.service';
+import { TLS14020Service } from '../../../service/api/tls/tls14020.service';
 import { MenubarComponent } from '../../../shared/components/menubar/menubar.component';
 import { BasicQueryPageComponent } from '../../../shared/componentextends/basic-qpage/basic-query-page.component';
 import { ButtonComponent } from '../../../shared/components/button/button.component';
@@ -58,11 +60,6 @@ export class TLS14020Component extends BasicQueryPageComponent<ContractItem> imp
   selectedItems: ContractItem[] = [];// 多選項目
   totalRecords = 0;// 分頁和排序參數 // 排序需要
 
-  // 開窗的table參數
-  dialogData: DialogItem[] = []; // 顯示合約的開窗table資料
-  dialogTotalRecords = 0; // 分頁和排序參數 // 排序需要
-  dialogLoading = false; // 開窗內table加載動畫
-  dialogVisible_log = false; // 列印記錄開窗顯示
   dialogVisible_print = false; // 列印開窗顯示
 
 
@@ -92,14 +89,6 @@ export class TLS14020Component extends BasicQueryPageComponent<ContractItem> imp
     { field: 'approve_status', header: '合約狀態', visible: true, format: formatApproveStatus },
     { field: 'tlt_openflag', header: '營運狀態', visible: true, format: formatOpenflagStatus },
     { field: 'template_name', header: '合約書版號', visible: true, width: '70px' },
-  ];
-  dialogColumns: ReportColumn[] = [
-    { field: 'contract_no', header: '合約編號', visible: true },
-    { field: 'tlt_no', header: '專櫃編號', visible: true },
-    { field: 'tlt_name', header: '櫃位名稱', visible: true, width: '70px' },
-    { field: 'contract_subno', header: '版次', visible: true },
-    { field: 'contract_version', header: '合約書版號', visible: true },
-    { field: 'contract_filename', header: '列印合約檔名', visible: true, width: '70px' },
   ];
   // 下拉選單選項
   tlt_noListOptions = this.dropdown.queryTltTalent();
@@ -132,16 +121,8 @@ export class TLS14020Component extends BasicQueryPageComponent<ContractItem> imp
       icon: 'pi pi-print text-green-500',
       action: (rowData: ContractItem) => {
         this.selectedRowData = rowData;
+        this.dialogQueryForm.patchValue({ exportRules: this.showRulesCheckbox });
         this.dialogVisible_print = true;
-        // this.onPrint(rowData);
-      },
-    },
-    {
-      label: '顯示合約',
-      icon: 'pi pi-file-word text-orange-500',
-      action: (rowData: ContractItem) => {
-        this.dialogVisible_log = true;
-        this.queryContractLog(rowData);
       },
     },
   ];
@@ -293,45 +274,47 @@ export class TLS14020Component extends BasicQueryPageComponent<ContractItem> imp
     });
   }
 
-  // 顯示合約開窗的table資料查詢
-  queryContractLog(data: any): void {
-    this.loading = true;
-    this.tls14020Service.queryContractLog(data).subscribe({
-      next: (response: any) => {
-        this.dialogData = response.Data || [];
-        this.dialogTotalRecords = response.TotalCount || response.Data.length;
-        this.loading = false;
-      },
-      error: (err: string) => {
-        this.loading = false;
-        this.messageService.unblockUi();
-      }
-    });
+  // 判斷合約種類
+  private getContractTypeKey(data: ContractItem): ContractTypeKey {
+    if (data.tlt_kind !== '1') return 'temporary';
+    const isRenewal = data.contract_subno > 1;
+    if (data.store_way === '1') return isRenewal ? 'joint_renewal' : 'joint_new';
+    if (data.store_way === '2') return isRenewal ? 'self_renewal' : 'self_new';
+    return 'temporary';
   }
 
-  // 下載以往列印過的契約書
-  downloadContractLog(data: any): void {
-    this.tls14020Service.downloadContractLog(data).subscribe(response => {
-      this.downloadFile(response.Data.FileData, response.Data.FileName);
-    });
+  get rulesLabel(): string {
+    if (!this.selectedRowData) return '進駐廠商營運管理規範';
+    const key = this.getContractTypeKey(this.selectedRowData);
+    if (key === 'joint_new') return '租賃契約書附件';
+    if (key === 'self_new') return '交易合約書附件';
+    return '進駐廠商營運管理規範';
+  }
+
+  get showRulesCheckbox(): boolean {
+    if (!this.selectedRowData) return true;
+    const key = this.getContractTypeKey(this.selectedRowData);
+    return key !== 'joint_renewal' && key !== 'self_renewal';
   }
 
   // 匯出檔案
-  async onDialogSubmit(frm: FormGroup) {
-    if (frm.getRawValue().exportContract && this.selectedRowData) {
-      await this.onPrint(this.selectedRowData); // 契約書下載
+  onDialogSubmit(frm: FormGroup): void {
+    const v = frm.getRawValue();
+    if (v.exportContract && this.selectedRowData) {
+      this.onPrint(this.selectedRowData);
     }
-    if (frm.getRawValue().exportRules) {
-      await this.downloadRule();  // 管理規範下載
+    if (v.exportRules && this.showRulesCheckbox && this.selectedRowData) {
+      this.downloadRule(this.selectedRowData);
     }
     this.selectedRowData = null;
     this.dialogVisible_print = false;
   }
 
   // 管理規範下載
-  async downloadRule() {
-    this.tls14020Service.downloadRule().subscribe(response => {
-      this.downloadFile(response.Data.FileData, '進駐廠商營運管理規範.docx');
+  downloadRule(data: ContractItem): void {
+    const label = this.rulesLabel;
+    this.tls14020Service.downloadRule(data).subscribe(response => {
+      this.downloadFile(response.Data.FileData, `${label}.pdf`);
     });
   }
 

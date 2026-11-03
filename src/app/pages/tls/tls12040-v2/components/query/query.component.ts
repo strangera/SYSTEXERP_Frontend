@@ -47,6 +47,7 @@ export interface ContractItem {
   CanEdit: boolean;
   CanVoid: boolean;
   CanUnapprove: boolean;
+  has_contract: boolean;
 }
 
 /**
@@ -83,12 +84,12 @@ export class QueryComponent extends BasicQueryPageComponent<ContractItem> implem
       action: (rowData: ContractItem) => this.onApprove(rowData),
       disabled: (rowData: ContractItem) => rowData.approve_status !== '1' || !this.hasPermission(Actions.Audit)
     },
-    {
-      label: '反審核',
-      icon: 'pi pi-undo text-orange-500',
-      action: (rowData: ContractItem) => this.onUnapprove(rowData),
-      disabled: (rowData: ContractItem) => !rowData.CanUnapprove || !this.hasPermission(Actions.AntiAudit)
-    },
+    // {
+    //   label: '反審核',
+    //   icon: 'pi pi-undo text-orange-500',
+    //   action: (rowData: ContractItem) => this.onUnapprove(rowData),
+    //   disabled: (rowData: ContractItem) => !rowData.CanUnapprove || !this.hasPermission(Actions.AntiAudit)
+    // },
     {
       label: '作廢',
       icon: 'pi pi-times-circle text-red-500',
@@ -150,7 +151,7 @@ export class QueryComponent extends BasicQueryPageComponent<ContractItem> implem
     { field: 'apply_no', header: '專櫃招募編號', visible: true },
     { field: 'tlt_no', header: '專櫃編號', visible: true },
     { field: 'tlt_name', header: '櫃位名稱', visible: true },
-    { field: 'approve_status', header: '合約狀態', visible: true, format: formatApproveStatus }
+    { field: 'approve_status', header: '要約書狀態', visible: true, format: formatApproveStatus }
   ];
 
   // ========== 下拉選單選項 ==========
@@ -195,8 +196,8 @@ export class QueryComponent extends BasicQueryPageComponent<ContractItem> implem
       error: () => this.industryCodeOptions = []
     });
 
-    // 載入廠商
-    this.sharedDropdownService.getVendorOptions('1').subscribe({
+    // 載入廠商（從潛在客戶）
+    this.sharedDropdownService.getPotentialCustomerVendorOptions().subscribe({
       next: (options) => this.vendorUIDOptions = options,
       error: () => this.vendorUIDOptions = []
     });
@@ -370,8 +371,11 @@ export class QueryComponent extends BasicQueryPageComponent<ContractItem> implem
       return;
     }
 
+    const contractWarning = rowData.has_contract
+      ? '\n\n此要約書已建立契約書（尚未審核），反審核後「契約書資料將一併刪除」，此操作無法復原。'
+      : '';
     this.messageService.confirm({
-      message: `確定要反審核專櫃編號 ${rowData.apply_no} 嗎？`,
+      message: `確定要反審核專櫃編號 ${rowData.apply_no} 嗎？${contractWarning}`,
       header: '反審核確認',
       icon: 'pi pi-exclamation-triangle',
       acceptLabel: '確定',

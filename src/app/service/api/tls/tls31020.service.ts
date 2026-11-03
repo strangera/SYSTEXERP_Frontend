@@ -21,6 +21,8 @@ export interface TLS31020Request {
   IsRece_Yn: string;
   PreSale?: boolean;
   ConsumerNum?: boolean;
+  /** 報表類型 1 日／2 週／3 月／4 半年／5 年／6 區間（匯出依此切換表頭；查詢 API 不使用） */
+  ReportType?: string;
 }
 
 export interface TLS31020PrintRequest extends TLS31020Request {
@@ -46,6 +48,8 @@ export interface TLS31020DetailRequest {
   pageSize?: number
   PreSale?: boolean;
   ConsumerNum?: boolean;
+  /** 報表類型 1~6（匯出依此切換表頭；查詢 API 不使用） */
+  ReportType?: string;
 }
 
 export interface TLS31020DetialPrintRequest extends TLS31020DetailRequest {
@@ -66,6 +70,7 @@ export interface TLS31020Item {
   AvgTicket: number;
   tlt_space: number;
   MonthlyPSM: number;
+  MonthlyPyeff: number;
   MonthlyPayment: number;
   TempCounterSaleAmt: number;
   TempCounterSalesRate: number;
@@ -95,7 +100,10 @@ export interface TLS31020DetailItem {
   AvgTicket: number;
   tlt_space: number;
   MonthlyPSM: number;
+  MonthlyPyeff: number;
   MonthlyPayment: number;
+  /** 櫃位營業期間不足查詢區間（月／半年／年報表整列標紅用） */
+  IsPartialPeriod: boolean;
   MonthlyBudgetTotal: number;
   MonthlySalesTotal: number;
   CompletionRate: number;
@@ -119,6 +127,7 @@ export interface TLS31020Total {
   TotalConsumerOrder: number;
   TotalSpace: number;
   AvgPSM: number;
+  AvgMonthlyPyeff: number;
   AvgMonthlyPayment: number;
   TotalTempCounterSales: number;
   TotalMonthlyBudget: number;
@@ -140,6 +149,7 @@ export interface footerShowTotal {
   ConsumerOrder?: number;
   tlt_space?: number;
   MonthlyPSM?: number;
+  MonthlyPyeff?: number;
   MonthlyPayment?: number;
   TempCounterSaleAmt?: number;
   TempCounterSalesRate?: number;
