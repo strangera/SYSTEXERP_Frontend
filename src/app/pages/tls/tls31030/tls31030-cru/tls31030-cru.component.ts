@@ -11,6 +11,7 @@ import { environment } from 'src/environments/environment';
 import { NotificationService } from '../../../../shared/components/notification-message/notification.service';
 import { ReportColumn } from '@shared/components/table-report/table-report.model';
 import { formatReportInt, formatReportRate, formatReportSpace } from '@pages/tls/TLS30000/common/report-number-format.util';
+import { isMonthlyReportType } from '@pages/tls/TLS30000/common/report-date-range.util';
 
 @Component({
   selector: 'app-tls31030-cru',
@@ -36,9 +37,12 @@ export class Tls31030CRUComponent implements OnChanges {
   footershowTotal: footerShowTotal | null = null;
   historyRequestBody: TLS31030DetailRequest | null = null;
 
+  /** 上次明細查詢是月/半年/年報表：顯示月坪效＋月坪貢獻，且營業期間不足的列標紅 */
+  private monthSpaceVisible = false;
+
   readonly detailQueryFn = (body: TLS31030DetailRequest) => this.tls31030Service.queryTLS31030Detail(body);
 
-  columns: ReportColumn[] = [
+  columns: ReportColumn[] = this.withPartialRowClass([
     { field: 'building_desc', header: '館別', align: 'left' },
     { field: 'org_name', header: '組織名稱', align: 'left' },
     { field: 'tlt_kind', header: '櫃別', align: 'left' },
@@ -54,6 +58,7 @@ export class Tls31030CRUComponent implements OnChanges {
     { field: 'AvgTicket', header: '客單價', groupField: '客單價', align: 'right', format: formatReportInt, reportType: 'integer' },
     { field: 'tlt_space', header: '坪數', groupField: '營業坪效', align: 'right', format: formatReportSpace, exportFormat: 'decimal2' },
     { field: 'MonthlyPSM', header: '坪效', groupField: '營業坪效', format: formatAmount, align: 'right' },
+    { field: 'MonthlyPayment', header: '月坪貢獻', groupField: '營業坪效', format: formatReportInt, align: 'right', visible: false },
     { field: 'MonthlyBudgetTotal', header: '月營業目標', groupField: '月累計', align: 'right', format: formatReportInt, reportType: 'integer' },
     { field: 'MonthlySalesTotal', header: '月營業實績', groupField: '月累計', align: 'right', format: formatReportInt, reportType: 'integer' },
     { field: 'CompletionRate', header: '完成率', groupField: '月累計', align: 'right', format: formatReportRate, exportFormat: 'percentage1' },
@@ -61,7 +66,7 @@ export class Tls31030CRUComponent implements OnChanges {
     { field: 'PrePerformance', header: '預售業績', visible: false, align: 'right', isTotal: true, format: formatReportInt, reportType: 'integer' },
     { field: 'ConsumerNum', header: '消費人數', visible: false, format: formatAmount, align: 'right', isTotal: true },
     { field: 'ConsumerOrder', header: '消費客單', visible: false, align: 'right', isTotal: true, format: formatReportInt, reportType: 'integer' },
-  ];
+  ]);
 
   columnGroup: ColumnGroup[] = [
     { field: '營業額', header: '營業額' },
@@ -70,6 +75,14 @@ export class Tls31030CRUComponent implements OnChanges {
     { field: '營業坪效', header: '營業坪效' },
     { field: '月累計', header: '月累計' },
   ];
+
+  /** 整列紅字：每個欄位的 cellClass 都看同一個旗標與列的 IsPartialPeriod（總計列 field='footer' 不標） */
+  private withPartialRowClass(cols: ReportColumn[]): ReportColumn[] {
+    return cols.map((col) => ({
+      ...col,
+      cellClass: (row: TLS31030DetailItem, field?: string) => (this.isPartialPeriod(row, field) ? 'text-red-500' : ''),
+    }));
+  }
 
   ngOnChanges(changes: SimpleChanges): void {
     if (changes['visible']?.currentValue === true && this.rowData && this.queryConditions) {
@@ -112,6 +125,19 @@ export class Tls31030CRUComponent implements OnChanges {
     }
   }
 
+  private isPartialPeriod(row: TLS31030DetailItem, field?: string): boolean {
+    return this.monthSpaceVisible && field !== 'footer' && row.IsPartialPeriod === true;
+  }
+
+  private setMonthSpaceColumnsVisible(monthly: boolean) {
+    this.monthSpaceVisible = monthly;
+    this.columns = this.columns.map((col) => {
+      if (col.field === 'MonthlyPSM') return { ...col, header: monthly ? '月坪效' : '坪效', format: monthly ? formatReportInt : formatAmount };
+      if (col.field === 'MonthlyPayment') return { ...col, visible: monthly };
+      return col;
+    });
+  }
+
   private setColumns(): void {
     this.columns = applyDisplayStatusVisibility(this.columns, {
       preSale: !!this.queryConditions?.PreSale,
@@ -140,6 +166,7 @@ export class Tls31030CRUComponent implements OnChanges {
       PreSale: q.PreSale,           // ✅ 補上預售開關
       ConsumerNum: q.ConsumerNum,   // ✅ 補上消費人數開關
       pageSize: 100,
+      ReportType: q.ReportType,
     };
   }
 
@@ -150,6 +177,7 @@ export class Tls31030CRUComponent implements OnChanges {
     this.tls31030Service.queryTLS31030Detail(request)
       .pipe(finalize(() => this.loading = false))
       .subscribe(res => {
+        this.setMonthSpaceColumnsVisible(isMonthlyReportType(request.ReportType));
         this.data = res.Data ?? [];
         this.footerTotal = res.TotalData ?? null;
         this.footershowTotal = this.footerTotal ? {
@@ -157,6 +185,8 @@ export class Tls31030CRUComponent implements OnChanges {
           AVN_TotSaleAmt: this.footerTotal.TotalSales,
           TxnCount: this.footerTotal.TotalTxnCount,
           AvgTicket: this.footerTotal.AvgTicket,
+          MonthlyPSM: this.footerTotal.AvgPSM,
+          MonthlyPayment: this.footerTotal.AvgMonthlyPayment,
           MonthlyBudgetTotal: this.footerTotal.TotalMonthlyBudget,
           MonthlySalesTotal: this.footerTotal.TotalMonthlySales,
           AchievementRate: this.footerTotal.AvgAchievementRate,

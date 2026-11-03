@@ -11,19 +11,18 @@ import { MultiSelectComponent } from '@shared/components/multi-select/multi-sele
 import { RadiobuttonComponent } from '@shared/components/radiobutton/radiobutton.component';
 import { TableReportComponent } from '@shared/components/table-report/table-report.component';
 import { ReportColumn, formatAmount, formatAmountWithDecimals } from '@shared/components/table-report/table-report.model';
-import { formatReportInt, formatReportRate } from '@pages/tls/TLS30000/common/report-number-format.util';
 import { AccordionModule } from 'primeng/accordion';
 import { Observable, debounceTime, finalize, map, tap } from 'rxjs';
 import { getSYS1000Options } from 'src/app/service/system/sys1000.service';
 import { ExportContext } from 'src/app/shared/exports/report-export.service';
+import { createPaginationConfig } from '../../../others/component/table/table.model';
 import { TLS26050Service } from '../../../service/api/tls/tls26050.service';
 import { TLS26060Data, TLS26060QueryRequest, TLS26060Service } from '../../../service/api/tls/tls26060.service';
 import { DropdownApiService } from '../../../service/utility/dropdown-api.service';
-import { MenubarComponent } from '../../../shared/components/menubar/menubar.component';
 import { BasicQueryPageComponent } from '../../../shared/componentextends/basic-qpage/basic-query-page.component';
 import { ButtonComponent } from '../../../shared/components/button/button.component';
 import { InputTextComponent } from '../../../shared/components/input-text/input-text.component';
-import { createPaginationConfig } from '../../../others/component/table/table.model';
+import { MenubarComponent } from '../../../shared/components/menubar/menubar.component';
 import { Tls26060CRUComponent } from './tls26060-cru/tls26060-cru.component';
 
 @UntilDestroy()
@@ -76,8 +75,8 @@ export class TLS26060Component extends BasicQueryPageComponent<TLS26060Data> imp
     tlt_no: [null], // 專櫃編號 string[]
     tax: [true], // 是否含稅 boolean
 
-    onedatedd: [this.today], // 日期（日報表）
-    onedatedd_c: [this.yesterday], // 比較日期（日報表）
+    onedatedd: [null], // 日期（日報表）
+    onedatedd_c: [null], // 比較日期（日報表）
     onedateyy: [null], // 年度（週/半年/年報表）
     weeks: [null], // 週數
     startdate: [null as string | null], // 開始日期

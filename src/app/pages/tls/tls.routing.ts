@@ -37,6 +37,8 @@ export const tlsRoutes: Routes = [
   { path: 'tls14030', loadComponent: () => import('./tls14030/tls14030.component').then(m => m.Tls14030Component), data: { progNo: 'Tls14030' } },
   // 保證票彙總表
   { path: 'tls14040', loadComponent: () => import('./tls14040/tls14040.component').then(m => m.Tls14040Component), data: { progNo: 'Tls14040' } },
+  // 合約模板管理
+  { path: 'tls14050', loadComponent: () => import('./tls14050/tls14050.component').then(m => m.TLS14050Component), data: { progNo: 'TLS14050' } },
   // 專櫃位置資料維護 CRU
   { path: 'tls11010cru', loadComponent: () => import('./tls11010-cru/tls11010-cru.component').then(m => m.TLS11010CRUComponent), data: { progNo: 'TLS11010' } },
   // 扣款項目維護作業 CRU

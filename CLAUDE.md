@@ -149,7 +149,7 @@ export class {代碼}Component extends BasicQueryPageComponent<{代碼}Data> imp
 ```
 
 **要點**：
-- 不寫 constructor：依賴一律用 `inject()` 當 class field（跟維護頁一致）。
+- 不寫 constructor：依賴一律用 `inject()` 當 class field（跟維護頁一致）。由 `eslint.config.js` 的 `no-restricted-syntax` 檢查（`src/app/pages/**/*.component.ts`），改完跑 `npx eslint <改到的檔>` 確認沒有這條警告。
 - 送出固定走 `handleSubmit(frm, callback)`，callback 裡才真正打 API。
 - API 呼叫接基底的 `this.withLoading()`（內建關 `loading` + `unblockUi`）再接 `takeUntilDestroyed(this.destroyRef)`，不要手刻 `finalize(() => this.loading = false)` 或用舊版 `untilDestroyed(this)` decorator。
 - 查詢成功記得呼叫 `this.queryStateService.setQueryState(this.ProgNo, frm.value)`——使用者從 CRU 頁「返回」查詢頁時，`initializePage()` 才能自動還原上次查詢條件，漏掉這行「返回」功能就會失效。

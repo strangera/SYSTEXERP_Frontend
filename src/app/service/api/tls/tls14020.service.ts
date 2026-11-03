@@ -24,13 +24,15 @@ export interface ContractItem {
   money_type: string;           // 結帳方式
   check_type: string;           // 對帳方式
   tlt_term_type: string;        // 抽成別
-  store_way: string;            // 配合方式
+  store_way: string;            // 配合方式（'1'=專櫃 '2'=自營）
+  tlt_kind: string;             // 櫃別（'1'=正櫃 '2'=臨時櫃 '3'=特賣會 '4'=虛擬櫃）
   rece_yn: string;              // 開立業主發票
   pos_yn: string;               // 使用業主收銀機
   cash_yn: string;              // 業主收現
   contract_type: string;        // 合約種類
   approve_status: string;       // 合約狀態
   tlt_openflag: string;         // 營運狀態
+  template_name: string;        // 合約書版號
 }
 
 export interface DialogItem {
@@ -73,8 +75,8 @@ export class TLS14020Service {
       tap(response => console.log('查詢結果:', response)),
     );
   }
-  downloadRule(): Observable<any> {
-    return this.http.post<any>(`${this.apiUrl}/downloadRule`, {}).pipe(
+  downloadRule(data: ContractItem): Observable<any> {
+    return this.http.post<any>(`${this.apiUrl}/downloadRule`, data).pipe(
       tap(response => console.log('查詢結果:', response)),
     );
   }
