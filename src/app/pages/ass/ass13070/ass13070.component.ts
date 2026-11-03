@@ -1,29 +1,26 @@
 import { AsyncPipe } from '@angular/common';
-import { Component, computed, OnInit, signal } from '@angular/core';
+import { Component, DestroyRef, inject, OnInit, signal } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormControl, FormsModule, ReactiveFormsModule } from '@angular/forms';
 import { TranslateModule } from '@ngx-translate/core';
-import { ASS12040Service } from '@service/api/ass/ass12040.service';
+import { QueryASS13050Request } from '@pages/ass/ass13050/ass13050.model';
 import { ASS13070Service } from '@service/api/ass/ass13070.service';
-import { TblUserOrgidItem } from '@service/utility/dropdown-api.model';
+import { Option } from '@service/utility/dropdown-api.model';
 import { DropdownApiService } from '@service/utility/dropdown-api.service';
-import { MenubarComponent } from '@shared/components/menubar/menubar.component';
 import { BasicQueryPageComponent } from '@shared/componentextends/basic-qpage/basic-query-page.component';
 import { ButtonComponent } from '@shared/components/button/button.component';
-import { CalendarRangeComponent } from '@shared/components/calendar-range/calendar-range.component';
+import { DropdownRangeComponent } from '@shared/components/dropdown-range/dropdown-range.component';
 import { DropdownComponent } from '@shared/components/dropdown/dropdown.component';
+import { MenubarComponent } from '@shared/components/menubar/menubar.component';
+import { MultiSelectComponent } from '@shared/components/multi-select/multi-select.component';
 import { TableReportComponent } from '@shared/components/table-report/table-report.component';
 import { formatAmount, formatDate, ReportColumn } from '@shared/components/table-report/table-report.model';
-import { CRUDStatus } from '@shared/models/system/CRUDstatus';
 import { removeEmptyValues } from '@shared/utils/object-utils';
-import { ApiResponse } from '@shared/utils/rxjs-operators/validate-api-response';
 import { AccordionModule } from 'primeng/accordion';
-import { combineLatest, distinctUntilChanged, finalize, map, Observable, of, startWith, switchMap, tap } from 'rxjs';
-import { ASS12040QueryRequest } from '../ass12040/ass12040.model';
-import { ASS13070QueryRequest, ASS13070QueryRow } from './ass13070.model';
+import { forkJoin } from 'rxjs';
+import { ASS13070_EXCLUDED_ASSET_STATUS, ASS13070HandoverRow, ASS13070QueryRequest } from './ass13070.model';
 
-type ClassOption = { label: string; value: string | number | null | undefined };
-
-/** 3.1.3.7 財產保管單位設定／移轉作業（查詢） */
+/** 3.1.3.7 財產保管單位設定／移轉作業（查詢）— 已整併 ASS13050 移轉交接表功能 */
 @Component({
   selector: 'app-ass13070',
   templateUrl: './ass13070.component.html',
@@ -36,334 +33,150 @@ type ClassOption = { label: string; value: string | number | null | undefined };
     TranslateModule,
     ButtonComponent,
     DropdownComponent,
-    CalendarRangeComponent,
+    DropdownRangeComponent,
+    MultiSelectComponent,
     MenubarComponent,
     TableReportComponent,
   ],
 })
-export class ASS13070Component extends BasicQueryPageComponent<ASS13070QueryRow> implements OnInit {
+export class ASS13070Component extends BasicQueryPageComponent<ASS13070HandoverRow> implements OnInit {
+  public readonly service = inject(ASS13070Service);
+  private readonly dropdownApi = inject(DropdownApiService);
+  private readonly destroyRef = inject(DestroyRef);
+
   public readonly queryForm = this.formBuilder.group({
-    DEPRE_YN: new FormControl<string | null>(null),
-    SUBPOENA_ID: new FormControl<string | null>(null),
-    GET_DATE_S: new FormControl<Date | null>(null),
-    GET_DATE_E: new FormControl<Date | null>(null),
-    B_CLASS_ID: new FormControl<string | null>(null),
-    M_CLASS_ID: new FormControl<string | null>(null),
-    S_CLASS_ID: new FormControl<string | null>(null),
-    ASSET_ID: new FormControl<string | null>(null),
+    /** 資產編號(連號)起 */
+    ASSET_ID_S: new FormControl<string | null>(null),
+    /** 資產編號(連號)迄 */
+    ASSET_ID_E: new FormControl<string | null>(null),
+    /** 資產編號(多筆) */
+    ASSET_ID_LIST: new FormControl<string[] | null>(null),
     HOLD_ORG_ID: new FormControl<string | null>(null),
-    HOLD_EMP_ID: new FormControl<string | null>(null),
     USE_ORG_ID: new FormControl<string | null>(null),
-    PageSize: new FormControl<number>(10000),
-    PageIndex: new FormControl<number>(1),
   });
 
-  public readonly qf = computed(() => this.queryForm.controls);
-
-  public readonly tableData = signal<ASS13070QueryRow[]>([]);
+  public readonly tableData = signal<ASS13070HandoverRow[]>([]);
   public readonly totalRecords = signal<number>(0);
   public readonly tableLoading = signal<boolean>(false);
-  public lastQueryBody?: ASS13070QueryRequest;
-  public selectedItems: ASS13070QueryRow[] = [];
+  public selectedItems: ASS13070HandoverRow[] = [];
 
-  public readonly depreYnOptions: { label: string; value: string }[] = [
-    { value: '1', label: '資產' },
-    { value: '2', label: '列管品' },
-  ];
-
-  public readonly subpoenaOptions = signal<{ label: string; value: string }[]>([]);
-  public readonly bigClassOptions = signal<{ label: string; value: string }[]>([]);
-  public readonly midClassOptions = signal<ClassOption[]>([]);
-  public readonly smallClassOptions = signal<ClassOption[]>([]);
+  /** 財產編號下拉（SP_FAASSETChooseListQuery 只回 ASSET_STATUS 1/7，已不含報廢/變賣） */
   readonly assetOptions$ = this.dropdownApi.queryFAASSETChooseList_DropDownList();
   readonly orgOptions$ = this.dropdownApi.querySys3100();
-  readonly userOrgidOptions$ = this.dropdownApi.queryTblUserOrgid();
-
-  readonly holdEmpOptions$ = combineLatest([
-    this.queryForm.controls.HOLD_ORG_ID.valueChanges.pipe(
-      startWith(this.queryForm.controls.HOLD_ORG_ID.value),
-    ),
-    this.userOrgidOptions$,
-  ]).pipe(
-    map(([orgId, options]) =>
-      !orgId
-        ? []
-        : (options ?? []).filter(
-          o => (o as unknown as TblUserOrgidItem).Org_ID === orgId,
-        ),
-    ),
-  );
+  /** 資產編號（已排序），供連號區間展開用 */
+  private assetIds: string[] = [];
 
   public readonly columns: ReportColumn[] = [
     { field: 'DEPRE_YN_NAME', header: '財產類型' },
     { field: 'SUBPOENA_ID', header: '進貨單號' },
     { field: 'ASSET_ID', header: '資產編號' },
+    { field: 'GET_DATE', header: '購入日期', format: formatDate },
     {
       field: 'GOODS_NAME',
       header: '品項',
-      format: (_v, _i, row: ASS13070QueryRow) =>
-        row?.GOODS_NAME ?? (row?.GOODS_ID ? `${row.GOODS_ID}` : ''),
+      format: (_v, _i, row: ASS13070HandoverRow) => row?.GOODS_NAME ?? row?.GOODS_ID ?? '',
     },
-    { field: 'GET_DATE', header: '購入日期', format: formatDate },
+    { field: 'QTY', header: '數量' },
+    { field: 'UNIT_NAME', header: '單位' },
+    { field: 'ASSET_STATUS_NAME', header: '資產狀態' },
     { field: 'FIR_GET_COST', header: '原購入金額', format: formatAmount },
     { field: 'ORI_ORG_NAME', header: '原保管單位' },
     { field: 'ORI_EMP_NAME', header: '原保管人' },
-    { field: 'USE_ORG_NAME', header: '原使用單位' },
-    { field: 'USE_EMP_NAME', header: '原使用人' },
+    { field: 'ORI_USE_ORG_NAME', header: '原使用單位' },
+    { field: 'ORI_USE_EMP_NAME', header: '原使用人' },
   ];
 
-  constructor(
-    public readonly service: ASS13070Service,
-    private readonly ass12040Service: ASS12040Service,
-    private readonly dropdownApi: DropdownApiService,
-  ) {
-    super();
-  }
-
   ngOnInit(): void {
-    this.initializePage('ASS13070', 'ass/ass13070cru', this.queryForm, this.onSubmit.bind(this));
-    this.loadBigClassOptions();
-    this.loadSubpoenaOptions();
-    this.setupClassCascades();
-  }
-
-  private formatDateStr(d: Date | null): string | undefined {
-    if (!d) return undefined;
-    const x = new Date(d);
-    const y = x.getFullYear();
-    const m = String(x.getMonth() + 1).padStart(2, '0');
-    const day = String(x.getDate()).padStart(2, '0');
-    return `${y}-${m}-${day}`;
-  }
-
-  private loadBigClassOptions(): void {
-    this.dropdownApi.queryFaClassM({}).subscribe((opts) => {
-      this.bigClassOptions.set(
-        (opts ?? []).map((item) => ({
-          label: item.label,
-          value: String(item.value),
-        })),
-      );
+    this.initializePage('ASS13070', 'ass/ass13070cru', this.queryForm, () => this.onSubmit());
+    this.assetOptions$.pipe(takeUntilDestroyed(this.destroyRef)).subscribe((opts: Option[] | null) => {
+      this.assetIds = (opts ?? [])
+        .map(o => String(o.value ?? ''))
+        .filter(v => v !== '')
+        .sort();
     });
   }
 
-  private setupClassCascades(): void {
-    const bCtrl = this.queryForm.controls.B_CLASS_ID;
-    const mCtrl = this.queryForm.controls.M_CLASS_ID;
-    const sCtrl = this.queryForm.controls.S_CLASS_ID;
-
-    interface ClassOption { label: string; value: string | number | null | undefined }
-
-    const valueInOptions = (opts: ClassOption[], v: unknown): boolean => {
-      if (v == null) return false;
-      const sv = String(v);
-      return opts.some(o => o?.value != null && String(o.value) === sv);
-    };
-
-    // B_CLASS_ID -> M_CLASS_ID
-    bCtrl.valueChanges
-      .pipe(
-        distinctUntilChanged(),
-        tap(() => {
-          // 大分類一變，直接清掉中/小分類（對齊 ASS13050 行為）
-          mCtrl.patchValue(null, { emitEvent: false });
-          sCtrl.patchValue(null, { emitEvent: false });
-          this.midClassOptions.set([]);
-          this.smallClassOptions.set([]);
-        }),
-        switchMap(bClassId => {
-          if (!bClassId) {
-            return of([] as ClassOption[]);
-          }
-          return this.dropdownApi.queryFaClass1({ B_CLASS_ID: bClassId }).pipe(
-            map(midOptions => (midOptions ?? []) as ClassOption[]),
-          );
-        }),
-      )
-      .subscribe(midOptions => {
-        this.midClassOptions.set(midOptions);
-      });
-
-    // M_CLASS_ID -> S_CLASS_ID
-    mCtrl.valueChanges
-      .pipe(
-        distinctUntilChanged(),
-        tap(() => {
-          // 中分類一變，直接清掉小分類
-          sCtrl.patchValue(null, { emitEvent: false });
-          this.smallClassOptions.set([]);
-        }),
-        switchMap(mClassId => {
-          if (!mClassId) {
-            return of([] as ClassOption[]);
-          }
-          return this.dropdownApi
-            .queryFaClass2({ B_CLASS_ID: bCtrl.value ?? undefined, M_CLASS_ID: mClassId })
-            .pipe(
-              map(smallOptions => (smallOptions ?? []) as ClassOption[]),
-            );
-        }),
-      )
-      .subscribe(smallOptions => {
-        this.smallClassOptions.set(smallOptions);
-      });
-
-    // 初始化：載入初始的中/小分類選項
-    const initialBClassId = bCtrl.value;
-    const initialMClassId = mCtrl.value;
-
-    if (initialBClassId) {
-      this.dropdownApi
-        .queryFaClass1({ B_CLASS_ID: initialBClassId })
-        .subscribe(midOptions => {
-          const mids = (midOptions ?? []) as ClassOption[];
-          this.midClassOptions.set(mids);
-
-          // 若還原進來的中分類不在大分類選項內，直接清掉中/小
-          if (mCtrl.value != null && !valueInOptions(mids, mCtrl.value)) {
-            mCtrl.patchValue(null, { emitEvent: false });
-            sCtrl.patchValue(null, { emitEvent: false });
-            this.smallClassOptions.set([]);
-            return;
-          }
-
-          // 再載入小分類
-          if (initialMClassId) {
-            this.dropdownApi
-              .queryFaClass2({ B_CLASS_ID: initialBClassId ?? undefined, M_CLASS_ID: initialMClassId })
-              .subscribe(smallOptions => {
-                const smalls = (smallOptions ?? []) as ClassOption[];
-                this.smallClassOptions.set(smalls);
-
-                // 若還原進來的小分類不在中分類選項內，清掉小分類
-                if (sCtrl.value != null && !valueInOptions(smalls, sCtrl.value)) {
-                  sCtrl.patchValue(null, { emitEvent: false });
-                }
-              });
-          }
-        });
-    } else {
-      // 大分類沒有選，選項清空即可
-      this.midClassOptions.set([]);
-      this.smallClassOptions.set([]);
-    }
-  }
-
-  /** 進貨單號下拉：由採購單審核查詢結果去重取得 */
-  private loadSubpoenaOptions(): void {
-    const body: ASS12040QueryRequest = { PageSize: 1000, PageIndex: 1 };
-    this.ass12040Service.queryASS12040(removeEmptyValues(body) as ASS12040QueryRequest).subscribe({
-      next: res => {
-        if (res.Status !== '0000') return;
-        const seen = new Set<string>();
-        const opts: { label: string; value: string }[] = [];
-        for (const row of res.Data ?? []) {
-          const id = row.SUBPOENA_ID?.trim();
-          if (!id || seen.has(id)) continue;
-          seen.add(id);
-          opts.push({ label: id, value: id });
-        }
-        this.subpoenaOptions.set(opts);
-      },
-    });
-  }
-
-  public queryFunction = (
-    body: ASS13070QueryRequest & { pageSize?: number; pageIndex?: number },
-  ): Observable<ApiResponse<ASS13070QueryRow[]>> => {
+  /** 連號區間 + 多筆勾選 合併後的資產編號清單（空陣列 = 不限制） */
+  private resolveAssetIds(): string[] {
     const raw = this.queryForm.getRawValue();
-    const payload: ASS13070QueryRequest = {
-      DEPRE_YN: raw.DEPRE_YN || undefined,
-      SUBPOENA_ID: raw.SUBPOENA_ID || undefined,
-      GET_DATE_S: raw.GET_DATE_S ? this.formatDateStr(raw.GET_DATE_S) : undefined,
-      GET_DATE_E: raw.GET_DATE_E ? this.formatDateStr(raw.GET_DATE_E) : undefined,
-      B_CLASS_ID: raw.B_CLASS_ID || undefined,
-      M_CLASS_ID: raw.M_CLASS_ID || undefined,
-      S_CLASS_ID: raw.S_CLASS_ID || undefined,
-      ASSET_ID: raw.ASSET_ID || undefined,
-      HOLD_ORG_ID: raw.HOLD_ORG_ID || undefined,
-      HOLD_EMP_ID: raw.HOLD_EMP_ID || undefined,
-      USE_ORG_ID: raw.USE_ORG_ID || undefined,
-      PageSize: body.PageSize ?? (body as { pageSize?: number }).pageSize ?? 100,
-      PageIndex: body.PageIndex ?? (body as { pageIndex?: number }).pageIndex ?? 1,
-      SortBy: body.SortBy,
-    };
-    const clean = removeEmptyValues(payload) as ASS13070QueryRequest;
-    return this.service.queryASS13070(clean);
-  };
+    const result = new Set<string>(raw.ASSET_ID_LIST ?? []);
+    const start = raw.ASSET_ID_S;
+    const end = raw.ASSET_ID_E;
+    if (start || end) {
+      const from = start ?? end ?? '';
+      const to = end ?? start ?? '';
+      // assetIds 來源已排除報廢(4)/變賣(5)，連號不會帶入這兩種資產
+      this.assetIds.filter(id => id >= from && id <= to).forEach(id => result.add(id));
+    }
+    return [...result];
+  }
 
   public onSubmit(): void {
+    const raw = this.queryForm.getRawValue();
+    const assetIds = this.resolveAssetIds();
+    const hasRange = !!(raw.ASSET_ID_S || raw.ASSET_ID_E);
+
+    if (!hasRange && assetIds.length === 0 && !raw.HOLD_ORG_ID && !raw.USE_ORG_ID) {
+      this.messageService.warnBubble('請至少輸入一項查詢條件');
+      return;
+    }
+    if (hasRange && assetIds.length === 0) {
+      this.messageService.warnBubble('資產編號區間內查無可移轉的資產');
+      return;
+    }
+
     this.handleSubmit(this.queryForm, () => {
-      const raw = this.queryForm.getRawValue();
-      this.lastQueryBody = {
-        DEPRE_YN: raw.DEPRE_YN || undefined,
-        SUBPOENA_ID: raw.SUBPOENA_ID || undefined,
-        GET_DATE_S: raw.GET_DATE_S ? this.formatDateStr(raw.GET_DATE_S) : undefined,
-        GET_DATE_E: raw.GET_DATE_E ? this.formatDateStr(raw.GET_DATE_E) : undefined,
-        B_CLASS_ID: raw.B_CLASS_ID || undefined,
-        M_CLASS_ID: raw.M_CLASS_ID || undefined,
-        S_CLASS_ID: raw.S_CLASS_ID || undefined,
-        ASSET_ID: raw.ASSET_ID || undefined,
+      const body = removeEmptyValues({
         HOLD_ORG_ID: raw.HOLD_ORG_ID || undefined,
-        HOLD_EMP_ID: raw.HOLD_EMP_ID || undefined,
         USE_ORG_ID: raw.USE_ORG_ID || undefined,
-        PageSize: raw.PageSize ?? 100,
-        PageIndex: raw.PageIndex ?? 1,
-      } as ASS13070QueryRequest;
+        // 單筆時直接交給後端過濾（LIKE），多筆時一次撈回再於前端比對
+        ASSET_ID: assetIds.length === 1 ? assetIds[0] : undefined,
+        PageSize: 10000,
+        PageIndex: 1,
+      }) as QueryASS13050Request;
 
       this.tableLoading.set(true);
-      this.loading = true;
       this.queryStateService.setQueryState(this.ProgNo, raw);
-      this.queryFunction(this.lastQueryBody)
-        .pipe(
-          finalize(() => {
-            this.tableLoading.set(false);
-            this.loading = false;
-          }),
-        )
-        .subscribe({
-          next: res => {
-  if (res.Status !== '0000') return;
 
-  this.tableData.set(res.Data ?? []);
-  this.totalRecords.set(res.TotalCount ?? 0);
-
-  // 每次重新查詢清空勾選
-  this.selectedItems = [];
-},
-        });
+      // queryASS13050 提供原保管/原使用/資產狀態；財產類型、進貨單號、購入日期由 queryASS13070 依 ID 補入
+      forkJoin([
+        this.service.queryASS13050(body),
+        this.service.queryASS13070(body as ASS13070QueryRequest),
+      ]).pipe(
+        this.withLoading(() => this.tableLoading.set(false)),
+        takeUntilDestroyed(this.destroyRef),
+      ).subscribe(([res, res70]) => {
+        if (res.Status !== '0000') return;
+        const extra = new Map((res70.Data ?? []).map(r => [r.ID, r]));
+        const assetSet = new Set(assetIds);
+        const rows = (res.Data ?? []).map(r => {
+          const e = extra.get(r.ID);
+          return { ...r, DEPRE_YN_NAME: e?.DEPRE_YN_NAME, SUBPOENA_ID: e?.SUBPOENA_ID, GET_DATE: e?.GET_DATE };
+        }).filter(r =>
+          !ASS13070_EXCLUDED_ASSET_STATUS.includes(r.ASSET_STATUS ?? '') &&
+          (assetSet.size === 0 || assetSet.has(r.ASSET_ID ?? '')),
+        );
+        this.tableData.set(rows);
+        this.totalRecords.set(rows.length);
+        this.selectedItems = [];
+      });
     });
   }
 
-  /** 進入移轉頁（需勾選至少一筆） */
-/** 進入移轉頁（需先查詢並勾選至少一筆） */
-public onGoTransfer(): void {
-
-  // 尚未查詢，或查詢後沒有資料
-  if (this.tableData().length === 0) {
-    this.messageService.warnBubble('請先查詢並勾選一筆資料');
-    return;
+  /** 進入移轉頁（需先查詢並勾選至少一筆） */
+  public onGoTransfer(): void {
+    if (this.tableData().length === 0) {
+      this.messageService.warnBubble('請先查詢並勾選資料');
+      return;
+    }
+    if (this.selectedItems.length === 0) {
+      this.messageService.warnBubble('請至少勾選一筆資料');
+      return;
+    }
+    if (this.selectedItems.some(r => r.ID == null)) {
+      this.messageService.warnBubble('勾選資料缺少主鍵 ID，無法移轉');
+      return;
+    }
+    this.onCreate(this.selectedItems);
   }
-
-  // 有查詢資料，但尚未勾選
-  if (this.selectedItems.length === 0) {
-    this.messageService.warnBubble('請至少勾選一筆資料');
-    return;
-  }
-
-  const missingId = this.selectedItems.some(r => r.ID == null);
-
-  if (missingId) {
-    this.messageService.warnBubble('勾選資料缺少主鍵 ID，無法移轉');
-    return;
-  }
-
-  this.router.navigate(['account/ass/ass13070cru'], {
-    state: {
-      crudstatus: CRUDStatus.Create,
-      fromRoute: this.router.url,
-      ass13070Rows: this.selectedItems,
-    },
-  });
-}
 }
