@@ -14,6 +14,7 @@ import { DropdownApiService } from '../../../service/utility/dropdown-api.servic
 
 // 修正為指定的共通 Table 欄位型態與格式化工具路徑
 import {
+  ColumnGroup,
   formatAmount,
   ReportColumn
 } from '../../../shared/components/table-report/table-report.model';
@@ -64,6 +65,7 @@ export class TLS23110Component extends BasicQueryPageComponent<any> implements O
   btnLoading = false;
   historyRequestBody: any | null = null;
   columns: ReportColumn[] = [];
+  columnGroup: ColumnGroup[] = [];
 
   private grandTotal: Record<string, number> = {};
 
@@ -132,6 +134,7 @@ export class TLS23110Component extends BasicQueryPageComponent<any> implements O
 
     // 動態建置包含各式折扣與稅制的欄位
     this.columns = this.buildColumns();
+    this.columnGroup = this.DISCOUNT_KEYS.map((key) => ({ field: key, header: this.labelMap[key] ?? key, align: 'center' }));
 
     // 銷售月份聯動偵聽機制
     this.queryForm.controls.TXN_Month.valueChanges
@@ -201,14 +204,16 @@ export class TLS23110Component extends BasicQueryPageComponent<any> implements O
    * 依據折扣定義桶位結構動態組裝前端表格 ReportColumn (全面校正對齊規格)
    */
   private buildColumns(): ReportColumn[] {
-    const cols: ReportColumn[] = [{ field: 'Day', header: '日期', visible: true }];
+    const cols: ReportColumn[] = [
+      // { field: 'tlt_id_desc', header: '抽成類別', visible: true },
+      { field: 'Day', header: '日期', visible: true },
+    ];
     for (const key of this.DISCOUNT_KEYS) {
-      const label = this.labelMap[key] ?? key;
       cols.push(
-        { field: `${key}_TXN_Net`, header: `${label}-未稅`, visible: true, align: 'right', format: formatAmount, isTotal: true },
-        { field: `${key}_TXN_SaleNoTax`, header: `${label}-免稅`, visible: true, align: 'right', format: formatAmount, isTotal: true },
-        { field: `${key}_TXN_Tax`, header: `${label}-稅額`, visible: true, align: 'right', format: formatAmount, isTotal: true },
-        { field: `${key}_Total`, header: `${label}-合計`, visible: true, align: 'right', format: formatAmount, isTotal: true }
+        { field: `${key}_TXN_Net`, header: '未稅', groupField: key, visible: true, align: 'right', format: formatAmount, isTotal: true },
+        { field: `${key}_TXN_SaleNoTax`, header: '免稅', groupField: key, visible: true, align: 'right', format: formatAmount, isTotal: true },
+        { field: `${key}_TXN_Tax`, header: '稅額', groupField: key, visible: true, align: 'right', format: formatAmount, isTotal: true },
+        { field: `${key}_Total`, header: '合計', groupField: key, visible: true, align: 'right', format: formatAmount, isTotal: true }
       );
     }
     return cols;
@@ -254,25 +259,7 @@ export class TLS23110Component extends BasicQueryPageComponent<any> implements O
         )
         .subscribe({
           next: (res: any) => {
-            const rawRows: any[] = Array.isArray(res?.Data?.QueryData) ? res.Data.QueryData : Array.isArray(res?.Data) ? res.Data : Array.isArray(res?.QueryData) ? res.QueryData : [];
-            const metrics = ['TXN_Net', 'TXN_SaleNoTax', 'TXN_Tax', 'Total'] as const;
-
-            const mapped = rawRows.map((row: any, idx: number) => {
-              const flat: any = { Day: row?.Day ?? '' };
-              const d = row?.Discount_List || {};
-              for (const bucket of this.DISCOUNT_KEYS) {
-                const obj = d[bucket as string];
-                if (!obj) continue;
-                const pick = (o: any, k: 'TXN_Net' | 'TXN_SaleNoTax' | 'TXN_Tax' | 'Total') => k === 'TXN_Net' ? Number(o?.TXN_Net ?? o?.TXN_SaleNoTax ?? 0) : Number(o?.[k] ?? 0);
-                for (const m of metrics) {
-                  const key = `${bucket}_${m}`;
-                  const num = pick(obj, m);
-                  if (Number.isFinite(num)) flat[key] = num;
-                }
-              }
-              flat._rowKey = `tls23110_${flat.Day ? String(flat.Day).trim() : `empty_day_${idx}`}`;
-              return flat;
-            });
+            const mapped = this.mapRows(res);
 
             this.data = mapped;
             this.totalRecords = typeof res?.TotalCount === 'number' ? res.TotalCount : mapped.length;
@@ -308,25 +295,7 @@ export class TLS23110Component extends BasicQueryPageComponent<any> implements O
       pageSize: body?.pageSize ?? 1000, // ⬅️ 固定 1000 規格
     }).pipe(
       map((res: any) => {
-        const rawRows: any[] = Array.isArray(res?.Data?.QueryData) ? res.Data.QueryData : Array.isArray(res?.Data) ? res.Data : Array.isArray(res?.QueryData) ? res.QueryData : [];
-        const metrics = ['TXN_Net', 'TXN_Tax', 'Total'] as const;
-
-        const rows = rawRows.map((row: any, idx: number) => {
-          const flat: any = { Day: row?.Day ?? '' };
-          const d = row?.Discount_List || {};
-          for (const bucket of this.DISCOUNT_KEYS) {
-            const obj = d[bucket as string];
-            if (!obj) continue;
-            const pick = (o: any, k: 'TXN_Net' | 'TXN_Tax' | 'Total') => k === 'TXN_Net' ? Number(o?.TXN_Net ?? o?.TXN_SaleNoTax ?? 0) : Number(o?.[k] ?? 0);
-            for (const m of metrics) {
-              const key = `${bucket}_${m}`;
-              const num = pick(obj, m);
-              if (Number.isFinite(num)) flat[key] = num;
-            }
-          }
-          flat._rowKey = `tls23110_${flat.Day ? String(flat.Day).trim() : `empty_day_${idx}`}`;
-          return flat;
-        });
+        const rows = this.mapRows(res);
 
         const totalCount = typeof res?.TotalCount === 'number' ? res.TotalCount : rows.length;
         const grandFromApi = this.buildGrandFromTotalSummary(res?.Data?.TotalSummary);
@@ -351,6 +320,35 @@ export class TLS23110Component extends BasicQueryPageComponent<any> implements O
       })
     );
   };
+
+  /**
+   * API 結構：Data.QueryData[]（依抽成類別）→ Details[]（依日）→ Discount_List，攤平成每日一列
+   */
+  private mapRows(res: any): any[] {
+    const groups: any[] = Array.isArray(res?.Data?.QueryData) ? res.Data.QueryData : [];
+    const metrics = ['TXN_Net', 'TXN_SaleNoTax', 'TXN_Tax', 'Total'] as const;
+
+    return groups.flatMap((group: any) =>
+      (Array.isArray(group?.Details) ? group.Details : []).map((row: any, idx: number) => {
+        const flat: any = {
+          tlt_id: group?.tlt_id ?? '',
+          tlt_id_desc: group?.tlt_id_desc ?? '',
+          Day: row?.Day ?? '',
+        };
+        const d = row?.Discount_List || {};
+        for (const bucket of this.DISCOUNT_KEYS) {
+          const obj = d[bucket];
+          if (!obj) continue;
+          for (const m of metrics) {
+            const num = Number(obj?.[m] ?? 0);
+            if (Number.isFinite(num)) flat[`${bucket}_${m}`] = num;
+          }
+        }
+        flat._rowKey = `tls23110_${flat.tlt_id}_${flat.Day ? String(flat.Day).trim() : `empty_day_${idx}`}`;
+        return flat;
+      })
+    );
+  }
 
   // ========= 檔案匯出維護處理 =========
   private buildExportBody() {
