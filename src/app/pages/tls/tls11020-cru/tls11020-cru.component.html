@@ -89,69 +89,6 @@
         ></app-dropdown>
       </div>
 
-      <!-- 合約列印區分 / 活動分組 / 顯示順序 / 信用卡設備來源 -->
-      <div class="col-12 md:col-6 lg:col-4">
-        <app-input-text
-          label="合約列印區分"
-          [control]="dataForm.controls.Print_Area"
-          placeholder="請輸入合約列印區分"
-        ></app-input-text>
-      </div>
-
-      <div class="col-12 md:col-6 lg:col-4">
-        <app-input-text
-          label="活動分組"
-          [control]="dataForm.controls.print_group"
-          placeholder="例：母親節、週年慶"
-        ></app-input-text>
-      </div>
-
-      <div class="col-12 md:col-6 lg:col-4">
-        <app-input-number
-          label="顯示順序"
-          [control]="dataForm.controls.sort_order"
-          placeholder="數字越小越前面"
-          [useGrouping]="false"
-        ></app-input-number>
-      </div>
-
-      <div class="col-12 md:col-6 lg:col-4">
-        <app-dropdown
-          label="信用卡設備來源"
-          [control]="dataForm.controls.edc_src"
-          [options]="edcSrcOptions"
-          optionLabel="label"
-          optionValue="value"
-          [showClear]="true"
-          placeholder="不適用"
-        ></app-dropdown>
-      </div>
-
-      <div class="col-12 md:col-6 lg:col-4">
-        <app-input-text
-          label="契約列印-單位"
-          [control]="dataForm.controls.unit"
-          placeholder="例：元/月、元/坪、元/台"
-        ></app-input-text>
-      </div>
-
-      <div class="col-12 md:col-6 lg:col-4">
-        <app-input-text
-          label="契約列印-浮動列說明(table1A)"
-          [control]="dataForm.controls.float_label"
-          placeholder="例：□按表計算、□營業額 %"
-        ></app-input-text>
-      </div>
-
-      <div class="col-12 md:col-6 lg:col-4 flex align-items-center gap-2 pt-4">
-        <p-checkbox
-          [formControl]="dataForm.controls.is_pinned"
-          [binary]="true"
-          inputId="is_pinned"
-        ></p-checkbox>
-        <label for="is_pinned" class="cursor-pointer">固定顯示於合約表格（沒資料也顯示欄位）</label>
-      </div>
-
       <div class="col-12 md:col-6 lg:col-4" *ngIf="isBaseRateVisible">
         <app-input-text
           label="分攤比率"
@@ -258,6 +195,75 @@
           optionLabel="label"
           optionValue="value"
         ></app-dropdown>
+      </div>
+
+      <!-- 契約列印設定 -->
+      <div class="col-12 mt-3">
+        <p-fieldset legend="契約列印設定" [toggleable]="true">
+          <div class="grid p-fluid">
+            <div class="col-12 md:col-6 lg:col-4">
+              <app-input-text
+                label="合約列印區分"
+                [control]="dataForm.controls.Print_Area"
+                placeholder="請輸入合約列印區分"
+              ></app-input-text>
+            </div>
+
+            <div class="col-12 md:col-6 lg:col-4">
+              <app-input-text
+                label="活動分組"
+                [control]="dataForm.controls.print_group"
+                placeholder="例：母親節、週年慶"
+              ></app-input-text>
+            </div>
+
+            <div class="col-12 md:col-6 lg:col-4">
+              <app-input-number
+                label="顯示順序"
+                [control]="dataForm.controls.sort_order"
+                placeholder="數字越小越前面"
+                [useGrouping]="false"
+              ></app-input-number>
+            </div>
+
+            <div class="col-12 md:col-6 lg:col-4">
+              <app-dropdown
+                label="信用卡設備來源"
+                [control]="dataForm.controls.edc_src"
+                [options]="edcSrcOptions"
+                optionLabel="label"
+                optionValue="value"
+                [showClear]="true"
+                placeholder="不適用"
+              ></app-dropdown>
+            </div>
+
+            <div class="col-12 md:col-6 lg:col-4">
+              <app-input-text
+                label="契約列印-單位"
+                [control]="dataForm.controls.unit"
+                placeholder="例：元/月、元/坪、元/台"
+              ></app-input-text>
+            </div>
+
+            <div class="col-12 md:col-6 lg:col-4">
+              <app-input-text
+                label="契約列印-浮動列說明(table1A)"
+                [control]="dataForm.controls.float_label"
+                placeholder="例：□按表計算、□營業額 %"
+              ></app-input-text>
+            </div>
+
+            <div class="col-12 md:col-6 lg:col-4 flex align-items-center gap-2 pt-4">
+              <p-checkbox
+                [formControl]="dataForm.controls.is_pinned"
+                [binary]="true"
+                inputId="is_pinned"
+              ></p-checkbox>
+              <label for="is_pinned" class="cursor-pointer">固定顯示於合約表格（沒資料也顯示欄位）</label>
+            </div>
+          </div>
+        </p-fieldset>
       </div>
 
       <!-- 底部按鈕列：只在 非 Read 模式 顯示 -->

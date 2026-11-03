@@ -17,6 +17,7 @@ import { ValidationService } from '../../../shared/service/validation.service';
 import { NgIf } from '@angular/common';
 import { PanelModule } from 'primeng/panel';
 import { CheckboxModule } from 'primeng/checkbox';
+import { FieldsetModule } from 'primeng/fieldset';
 import { MenubarComponent } from '../../../shared/components/menubar/menubar.component';
 import { ButtonComponent } from '../../../shared/components/button/button.component';
 import { DropdownComponent } from '../../../shared/components/dropdown/dropdown.component';
@@ -40,6 +41,7 @@ import { MultiSelectComponent } from '../../../shared/components/multi-select/mu
     DropdownComponent,
     MultiSelectComponent,
     CheckboxModule,
+    FieldsetModule,
     NgIf,
     TranslateModule,
   ],
