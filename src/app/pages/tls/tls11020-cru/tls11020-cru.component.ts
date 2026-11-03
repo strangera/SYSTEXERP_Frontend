@@ -16,6 +16,7 @@ import { ValidationService } from '../../../shared/service/validation.service';
 
 import { NgIf } from '@angular/common';
 import { PanelModule } from 'primeng/panel';
+import { CheckboxModule } from 'primeng/checkbox';
 import { MenubarComponent } from '../../../shared/components/menubar/menubar.component';
 import { ButtonComponent } from '../../../shared/components/button/button.component';
 import { DropdownComponent } from '../../../shared/components/dropdown/dropdown.component';
@@ -38,6 +39,7 @@ import { MultiSelectComponent } from '../../../shared/components/multi-select/mu
     InputNumberComponent,
     DropdownComponent,
     MultiSelectComponent,
+    CheckboxModule,
     NgIf,
     TranslateModule,
   ],
@@ -97,6 +99,7 @@ export class TLS11020CRUComponent extends BasicCruPageComponent<any> {
     sort_order: [null as number | null],
     unit: [null as string | null, [Validators.maxLength(10)]],
     float_label: [null as string | null, [Validators.maxLength(20)]],
+    is_pinned: [false],
   });
 
   constructor(
@@ -337,6 +340,7 @@ export class TLS11020CRUComponent extends BasicCruPageComponent<any> {
       sort_order: null,
       unit: null,
       float_label: null,
+      is_pinned: false,
     });
     this.dataForm.markAsPristine();
   }

@@ -143,6 +143,15 @@
         ></app-input-text>
       </div>
 
+      <div class="col-12 md:col-6 lg:col-4 flex align-items-center gap-2 pt-4">
+        <p-checkbox
+          [formControl]="dataForm.controls.is_pinned"
+          [binary]="true"
+          inputId="is_pinned"
+        ></p-checkbox>
+        <label for="is_pinned" class="cursor-pointer">固定顯示於合約表格（沒資料也顯示欄位）</label>
+      </div>
+
       <div class="col-12 md:col-6 lg:col-4" *ngIf="isBaseRateVisible">
         <app-input-text
           label="分攤比率"
