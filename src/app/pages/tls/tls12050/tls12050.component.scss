@@ -57,6 +57,29 @@
   pointer-events: none;
 }
 
+/* 統計表格共用樣式 */
+.stats-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 14px;
+}
+
+.stats-table td,
+.stats-table th {
+  padding: 8px 10px;
+}
+
+.stats-header td,
+.stats-table thead th {
+  background-color: rgb(185, 236, 219);
+  font-weight: 600;
+}
+
+.stat-icon {
+  text-align: center;
+  font-size: 16px;
+}
+
 :host ::ng-deep .image-container img {
   display: block;
   margin: 0 auto;

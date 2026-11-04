@@ -1,17 +1,18 @@
-import { CommonModule, NgIf } from '@angular/common';
-import { Component, OnInit } from '@angular/core';
-import { FormBuilder, FormGroup, ReactiveFormsModule } from '@angular/forms';
+import { CommonModule } from '@angular/common';
+import { Component, DestroyRef, inject, OnInit } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { FormGroup, ReactiveFormsModule } from '@angular/forms';
 import { TranslateModule } from '@ngx-translate/core';
 import { TableReportComponent } from '@shared/components/table-report/table-report.component';
 import { AccordionModule } from 'primeng/accordion';
 import { ImageModule } from 'primeng/image';
-import { finalize } from 'rxjs';
 import { environment } from 'src/environments/environment';
 import { QueryTLS12050Request, TLS12050Detail, TLS12050Service, TLS12050Summary } from '../../../service/api/tls/tls12050.service';
 import { MenubarComponent } from '../../../shared/components/menubar/menubar.component';
 import { BasicQueryPageComponent } from '../../../shared/componentextends/basic-qpage/basic-query-page.component';
+import { ButtonComponent } from '../../../shared/components/button/button.component';
 import { DropdownComponent } from '../../../shared/components/dropdown/dropdown.component';
-import { formatDate, ReportColumn } from '../tls2f010-cru/tls2f010-table-report.model';
+import { ReportColumn } from '../tls2f010-cru/tls2f010-table-report.model';
 
 
 @Component({
@@ -22,17 +23,20 @@ import { formatDate, ReportColumn } from '../tls2f010-cru/tls2f010-table-report.
   imports: [
     CommonModule,
     MenubarComponent,
+    ButtonComponent,
     DropdownComponent,
     ReactiveFormsModule,
     AccordionModule,
     TranslateModule,
-    NgIf,
     ImageModule,
     TableReportComponent
   ],
 })
 export class TLS12050Component extends BasicQueryPageComponent<TLS12050Detail> implements OnInit {
-  queryForm = this.fb.group({
+  private readonly tls12050Service = inject(TLS12050Service);
+  private readonly destroyRef = inject(DestroyRef);
+
+  queryForm = this.formBuilder.group({
     building_no: ['A'],
     FLOOR_NO: ['1F'],
   });
@@ -51,63 +55,56 @@ export class TLS12050Component extends BasicQueryPageComponent<TLS12050Detail> i
     { label: '5F', value: '5F' },
     { label: '6F', value: '6F' },
   ];
+
   columns: ReportColumn[] = [
-    { field: 'LOCATION_No', header: '位置', visible: true },
-    { field: 'LOCATION_Status_Desc', header: '店位狀態文字', visible: true },
-    { field: 'tlt_no', header: '專櫃編號', visible: true },
-    { field: 'tlt_name', header: '專櫃名稱', visible: true },
-    { field: 'ven_no', header: '廠商編號', visible: true },
-    { field: 'VEN_Name', header: '廠商名稱', visible: true },
-    { field: 'tlt_bdate', header: '合約起日', visible: true, format: formatDate },
-    { field: 'tlt_edate', header: '合約迄日', visible: true, format: formatDate },
-    { field: 'contract_no', header: '合約編號', visible: true },
-    { field: 'contract_subno', header: '版次', visible: true },
+    { field: 'LOCATION_No', header: '位置編號', visible: true },
+    { field: 'LOCATION_Status_Desc', header: '狀態', visible: true },
   ];
+
   blank = 'assets/images/blank.jpg';
-  selectedImage?: string; // 圖片 URL
-  selectedFloor = ''; // 選擇的樓層
-  selectedbuilding_no = ''; // 選擇的館別
-  All_Count = 0; // 選擇的樓層數量
+  selectedImage?: string;
+  selectedFloor = '';
+  selectedbuilding_no = '';
+  All_Count = 0;
   data: TLS12050Detail[] = [];
   totalRecords = 0;
-  Idle = '';
-  Under_Negotiation = '';
-  In_Operation = '';
-  Outof_Service = '';
   lastQuery: QueryTLS12050Request | null = null;
   statsList: TLS12050Summary[] = [];
+
+  // 5 種狀態統計（格式：數量 / 佔比%）
+  Idle = '';
+  Under_Negotiation = '';
+  LOO_Status = '';
+  LOA_Status = '';
+  Contract_Status = '';
+  Outof_Service = '';
+
+
   // mouse coordinates relative to image (origin: left-bottom)
   mouseX = 0;
   mouseY = 0;
-  // marker (標定) coordinates and visibility
-  markerLeft = 0;   // css left (px)
-  markerTop = 0;    // css top (px)
-  markerBottom = 0; // displayed Y with origin at bottom
+  // marker coordinates and visibility
+  markerLeft = 0;
+  markerTop = 0;
+  markerBottom = 0;
   markerVisible = false;
-
-  constructor(
-    private readonly fb: FormBuilder,
-    public readonly tls12050Service: TLS12050Service,
-  ) {
-    super();
-  }
 
   ngOnInit(): void {
     this.initializePage('TLS12050', 'tls/tls12050cru', this.queryForm, (form) => this.onSubmit(form));
-    this.loadOptions();
-    this.queryForm.get('building_no')?.valueChanges.subscribe(() => {
-      this.triggerImageUpdate();
-    });
-
-    this.queryForm.get('FLOOR_NO')?.valueChanges.subscribe(() => {
-      this.triggerImageUpdate();
-    });
+    this.queryForm.get('building_no')?.valueChanges
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe(() => this.triggerImageUpdate());
+    this.queryForm.get('FLOOR_NO')?.valueChanges
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe(() => this.triggerImageUpdate());
     this.triggerImageUpdate();
   }
+
   onImageError(event: Event): void {
     const imgElement = event.target as HTMLImageElement;
-    imgElement.src = this.blank; // 請替換成你自己的預設圖路徑
+    imgElement.src = this.blank;
   }
+
   triggerImageUpdate(): void {
     const category = this.queryForm.get('building_no')?.value;
     const floor = this.queryForm.get('FLOOR_NO')?.value;
@@ -123,7 +120,6 @@ export class TLS12050Component extends BasicQueryPageComponent<TLS12050Detail> i
 
   private buildQueryPayload(formValue?: Partial<QueryTLS12050Request>): QueryTLS12050Request {
     const currentValue = this.queryForm.getRawValue();
-
     return {
       building_no: formValue?.building_no ?? currentValue.building_no ?? '',
       FLOOR_NO: formValue?.FLOOR_NO ?? currentValue.FLOOR_NO ?? '',
@@ -143,10 +139,12 @@ export class TLS12050Component extends BasicQueryPageComponent<TLS12050Detail> i
     this.selectedFloor = String(payload.FLOOR_NO ?? '');
     this.selectedbuilding_no = String(payload.building_no ?? '');
     this.All_Count = total;
-    this.Idle = this.calculatePercent(summary?.Idle ?? 0, total);
-    this.Under_Negotiation = this.calculatePercent(summary?.Under_Negotiation ?? 0, total);
-    this.In_Operation = this.calculatePercent(summary?.In_Operation ?? 0, total);
-    this.Outof_Service = this.calculatePercent(summary?.Outof_Service ?? 0, total);
+    this.Idle = this.formatStat(summary?.Idle ?? 0, total);
+    this.Under_Negotiation = this.formatStat(summary?.Under_Negotiation ?? 0, total);
+    this.LOO_Status = this.formatStat(summary?.LOO_Status ?? 0, total);
+    this.LOA_Status = this.formatStat(summary?.LOA_Status ?? 0, total);
+    this.Contract_Status = this.formatStat(summary?.Contract_Status ?? 0, total);
+    this.Outof_Service = this.formatStat(summary?.Outof_Service ?? 0, total);
     this.data = details;
     this.totalRecords = details.length;
     this.lastQuery = payload;
@@ -155,10 +153,12 @@ export class TLS12050Component extends BasicQueryPageComponent<TLS12050Detail> i
 
   fetchImageAndStats(frm: FormGroup): void {
     const payload = this.buildQueryPayload(frm.getRawValue());
-
     this.loading = true;
     this.tls12050Service.queryTLS12050Details(payload)
-      .pipe(finalize(() => this.loading = false))
+      .pipe(
+        this.withLoading(),
+        takeUntilDestroyed(this.destroyRef)
+      )
       .subscribe({
         next: (res) => {
           this.applySummary(res.Summary, payload, res.Data ?? []);
@@ -173,42 +173,46 @@ export class TLS12050Component extends BasicQueryPageComponent<TLS12050Detail> i
     }
   }
 
-  private calculatePercent(value: number, total: number): string {
-    if (!total || total === 0) return '0%';
-    const percent = (value / total) * 100;
-    return percent.toFixed(1) + '%';
+  onExportExcel(): void {
+    const payload = this.buildQueryPayload();
+    this.loading = true;
+    this.tls12050Service.exportExcel(payload)
+      .pipe(this.withLoading(), takeUntilDestroyed(this.destroyRef))
+      .subscribe(blob => {
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        const today = new Date().toISOString().slice(0, 10).replace(/-/g, '');
+        a.href = url;
+        a.download = `TLS12050_專櫃位置圖_${today}.xlsx`;
+        a.click();
+        URL.revokeObjectURL(url);
+      });
   }
 
-  loadOptions(): void {
-    // 如果 dropdown 要動態載入，可放這裡
+  private formatStat(value: number, total: number): string {
+    if (!total) return `0 / 0%`;
+    const percent = ((value / total) * 100).toFixed(1);
+    return `${value} / ${percent}%`;
   }
+
   get selectedBuildingLabel(): string {
     return this.dropdown1.find(opt => opt.value === this.selectedbuilding_no)?.label ?? this.selectedbuilding_no;
   }
 
-  // mouse move handler on image container
   onImageMouseMove(event: MouseEvent, container?: HTMLElement): void {
     const el = container ?? (event.currentTarget as HTMLElement);
     if (!el) return;
     const img = el.querySelector('img') as HTMLImageElement | null;
     const rect = img ? img.getBoundingClientRect() : el.getBoundingClientRect();
-    const x = event.clientX - rect.left; // distance from left of img
-    const yFromTop = event.clientY - rect.top; // distance from top of img
-    const yFromBottom = rect.height - yFromTop; // convert to distance from bottom
-
-    // clamp and round
+    const x = event.clientX - rect.left;
+    const yFromTop = event.clientY - rect.top;
+    const yFromBottom = rect.height - yFromTop;
     this.mouseX = Math.max(0, Math.min(Math.round(x), Math.round(rect.width)));
     this.mouseY = Math.max(0, Math.min(Math.round(yFromBottom), Math.round(rect.height)));
   }
 
-  onImageMouseLeave(): void {
-    // optional: clear or keep last coordinate. Here we keep last value.
-    // To clear, uncomment next two lines:
-    // this.mouseX = 0;
-    // this.mouseY = 0;
-  }
+  onImageMouseLeave(): void { /* keep last coordinate on leave */ }
 
-  // click to set marker coordinate
   onImageClick(event: MouseEvent, container?: HTMLElement): void {
     const el = container ?? (event.currentTarget as HTMLElement);
     if (!el) return;
@@ -217,8 +221,6 @@ export class TLS12050Component extends BasicQueryPageComponent<TLS12050Detail> i
     const x = Math.round(event.clientX - rect.left);
     const yFromTop = Math.round(event.clientY - rect.top);
     const yFromBottom = Math.round(rect.height - yFromTop);
-
-    // store both css top/left for positioning and bottom-based Y for display
     this.markerLeft = Math.max(0, Math.min(x, Math.round(rect.width)));
     this.markerTop = Math.max(0, Math.min(yFromTop, Math.round(rect.height)));
     this.markerBottom = Math.max(0, Math.min(yFromBottom, Math.round(rect.height)));
@@ -231,12 +233,9 @@ export class TLS12050Component extends BasicQueryPageComponent<TLS12050Detail> i
     const x = Math.round(rect.width / 2);
     const yFromTop = Math.round(rect.height / 2);
     const yFromBottom = Math.round(rect.height - yFromTop);
-
     this.markerLeft = x;
     this.markerTop = yFromTop;
     this.markerBottom = yFromBottom;
     this.markerVisible = true;
   }
-
 }
-

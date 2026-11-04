@@ -27,7 +27,9 @@ export interface TLS12050Detail {
 export interface TLS12050Summary {
   Idle: number;
   Under_Negotiation: number;
-  In_Operation: number;
+  LOO_Status: number;
+  LOA_Status: number;
+  Contract_Status: number;
   Outof_Service: number;
   All_Count: number;
   Image_Url: string;
@@ -65,5 +67,9 @@ export class TLS12050Service {
         };
       })
     );
+  }
+
+  exportExcel(data: QueryTLS12050Request): Observable<Blob> {
+    return this.http.post(`${this.apiUrl}/exportTLS12050Excel`, data, { responseType: 'blob' });
   }
 }
