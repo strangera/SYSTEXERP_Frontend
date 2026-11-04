@@ -8,31 +8,97 @@
     <form [formGroup]="dataForm" id="dataForm" (ngSubmit)="onConfirm()">
       <div class="grid p-fluid">
         <app-dropdown class="col-12 md:col-6 lg:col-4" label="新保管單位" controlName="NEW_HOLD_ORG_ID"
-          [options]="(orgOptions$ | async) ?? []" optionLabel="label" optionValue="value"
+          [options]="orgOptions$ | async" optionLabel="label" optionValue="value"
           [control]="dataForm.controls.NEW_HOLD_ORG_ID" [submitted]="submitted"></app-dropdown>
-        <app-dropdown class="col-12 md:col-6 lg:col-4" label="新保管人" controlName="NEW_HOLD_EMP_ID" [options]="empOptions"
-          optionLabel="label" optionValue="value" [control]="dataForm.controls.NEW_HOLD_EMP_ID"
-          [submitted]="submitted"></app-dropdown>
+        <app-dropdown class="col-12 md:col-6 lg:col-4" label="新保管人" controlName="NEW_HOLD_EMP_ID"
+          [options]="newHoldEmpOptions$ | async" optionLabel="label" optionValue="value"
+          [control]="dataForm.controls.NEW_HOLD_EMP_ID" [submitted]="submitted"></app-dropdown>
         <app-calendar class="col-12 md:col-6 lg:col-4" calendarType="dateOne" label="移轉生效日"
           [control]="dataForm.controls.TRANSFER_DATE" [submitted]="submitted"></app-calendar>
         <app-dropdown class="col-12 md:col-6 lg:col-4" label="新使用單位" controlName="NEW_USE_ORG_ID"
-          [options]="(orgOptions$ | async) ?? []" optionLabel="label" optionValue="value"
+          [options]="orgOptions$ | async" optionLabel="label" optionValue="value"
           [control]="dataForm.controls.NEW_USE_ORG_ID" [submitted]="submitted"></app-dropdown>
-        <app-dropdown class="col-12 md:col-6 lg:col-4" label="新使用人" controlName="NEW_USE_EMP_ID" [options]="empOptions"
-          optionLabel="label" optionValue="value" [control]="dataForm.controls.NEW_USE_EMP_ID"
-          [submitted]="submitted"></app-dropdown>
+        <app-dropdown class="col-12 md:col-6 lg:col-4" label="新使用人" controlName="NEW_USE_EMP_ID"
+          [options]="newUseEmpOptions$ | async" optionLabel="label" optionValue="value"
+          [control]="dataForm.controls.NEW_USE_EMP_ID" [submitted]="submitted"></app-dropdown>
+        <app-dropdown class="col-12 md:col-6 lg:col-4" label="移轉單標題" controlName="HEADLINE"
+          [options]="titleOptions" optionLabel="label" optionValue="value" [showClear]="false"
+          [control]="dataForm.controls.HEADLINE" [submitted]="submitted"></app-dropdown>
       </div>
-      <div class="col-12 pt-3">
-        <app-table-report [data]="tableRows()" [dataKey]="transferCompleted() ? 'ASSET_ID' : 'ID'" [ItemSize]="24.44"
-          tableKey="ASS13070_CRU_Detail" [columns]="columnsPreview" [totalRecords]="tableRows().length"
-          [loading]="tableLoading()" [lazy]="false" [showReportMode]="false" [showCaption]="false" [showManage]="false"
-          [showCheckBox]="true" [selectedItems]="selectedRows" (selectionChange)="selectedRows = $event">
-        </app-table-report>
-      </div>
-      <div class="grid justify-content-end gap-2 m-0 mt-4 border-top-1 surface-border pt-3">
-        <app-button btnType="cancel" [form]="dataForm" (clickEvent)="onReset()" />
-        <app-button btnType="submit" [loading]="loading" />
-      </div>
+
+      @if (!transferCompleted()) {
+        <div class="col-12 pt-3">
+          <app-table-report [data]="tableRows()" dataKey="ID" [ItemSize]="24.44" tableKey="ASS13070_CRU_Detail"
+            [columns]="columnsPreview" [totalRecords]="tableRows().length" [lazy]="false" [showReportMode]="false"
+            [showCaption]="false" [showManage]="false" [showCheckBox]="true" [selectedItems]="selectedRows"
+            (selectionChange)="selectedRows = $event">
+          </app-table-report>
+        </div>
+        <div class="grid justify-content-end gap-2 m-0 mt-4 border-top-1 surface-border pt-3">
+          <app-button btnType="cancel" [form]="dataForm" (clickEvent)="onReset()" />
+          <app-button btnType="submit" [loading]="loading" />
+        </div>
+      }
     </form>
+
+    @if (transferCompleted()) {
+      <div class="flex justify-content-end gap-2 mt-3">
+        <app-button label="下載移轉交接表" icon="pi pi-file-excel" (click)="onDownloadHandover()" />
+        <app-button label="列印移轉交接表" icon="pi pi-print" (click)="onPrint()" />
+      </div>
+      <div class="ass13070-print-area mt-3">
+        <h3 class="text-center m-0 mb-2" style="line-height: 1.6">
+          {{ company }}<br />資產、列管品{{ printHeadline() }}表
+        </h3>
+        <div class="flex justify-content-between mb-2">
+          <span>交接日期 :{{ toChineseDate(printDate()) }}</span>
+          <span>頁 數：1/1</span>
+        </div>
+        <table>
+          <thead>
+            <tr>
+              <th rowspan="2">序號</th>
+              <th colspan="4">項目</th>
+              <th rowspan="2">確定交接</th>
+              <th colspan="4">原保管</th>
+              <th colspan="4">新保管</th>
+              <th rowspan="2">資產狀態</th>
+              <th rowspan="2">原始取得金額</th>
+              <th rowspan="2">備註</th>
+              <th rowspan="2">簽名</th>
+            </tr>
+            <tr>
+              <th>財產編號</th><th>品項</th><th>數量</th><th>單位</th>
+              <th>保管單位</th><th>保管人</th><th>使用單位</th><th>使用人</th>
+              <th>保管單位</th><th>保管人</th><th>使用單位</th><th>使用人</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (r of printRows(); track r.ID; let i = $index) {
+              <tr>
+                <td>{{ i + 1 }}</td>
+                <td>{{ r.ASSET_ID }}</td>
+                <td>{{ r.GOODS_NAME ?? r.GOODS_ID }}</td>
+                <td>{{ r.QTY ?? 1 }}</td>
+                <td>{{ r.UNIT_NAME ?? r.UNIT }}</td>
+                <td></td>
+                <td>{{ idName(r.ORI_ORG_ID, r.ORI_ORG_NAME) }}</td>
+                <td>{{ idName(r.ORI_EMP_ID, r.ORI_EMP_NAME) }}</td>
+                <td>{{ idName(r.ORI_USE_ORG_ID, r.ORI_USE_ORG_NAME) }}</td>
+                <td>{{ idName(r.ORI_USE_EMP_ID, r.ORI_USE_EMP_NAME) }}</td>
+                <td>{{ labelToIdName(r.NEW_HOLD_ORG_LABEL) }}</td>
+                <td>{{ labelToIdName(r.NEW_HOLD_EMP_LABEL) }}</td>
+                <td>{{ labelToIdName(r.NEW_USE_ORG_LABEL) }}</td>
+                <td>{{ labelToIdName(r.NEW_USE_EMP_LABEL) }}</td>
+                <td>{{ r.ASSET_STATUS_NAME }}</td>
+                <td class="ass13070-money">{{ (r.FIR_GET_COST ?? 0) | number: '1.0-0' }}</td>
+                <td>{{ r.NOTES }}</td>
+                <td class="ass13070-sign-cell"></td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    }
   </p-panel>
 </div>
