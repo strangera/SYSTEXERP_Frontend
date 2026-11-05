@@ -386,7 +386,7 @@ export class TLS31060Component extends BasicQueryPageComponent<TLS31060Item> imp
 
   private setMonthSpaceColumnsVisible(monthly: boolean) {
     this.columns = this.columns.map((col) => {
-      if (col.field === 'MonthlyPSM') return { ...col, header: monthly ? '月坪效' : '坪效', format: formatReportInt };
+      if (col.field === 'MonthlyPSM') return { ...col, header: monthly ? '月坪效' : '坪效' };
       if (col.field === 'MonthlyPayment') return { ...col, visible: monthly };
       return col;
     });
