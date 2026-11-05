@@ -20,16 +20,6 @@
           <div class="flex col-12" *ngIf="queryForm.controls.reportType.value === '1'">
             <div class="col-6 flex flex-column border-right-1 surface-border">
               <div class="col-12 flex justify-content-center">
-                <B><u>基準資料查詢條件</u></B>
-              </div>
-              <!-- 基準日期 -->
-              <div class="col-12">
-                <app-calendar calendarType="dateOne" label="基準日期" [control]="queryForm.controls.onedatedd"
-                  [submitted]="submitted"></app-calendar>
-              </div>
-            </div>
-            <div class="col-6 flex flex-column">
-              <div class="col-12 flex justify-content-center">
                 <B><u>比較資料查詢條件</u></B>
               </div>
               <!-- 比較日期 -->
@@ -38,30 +28,20 @@
                   [submitted]="submitted"></app-calendar>
               </div>
             </div>
+            <div class="col-6 flex flex-column">
+              <div class="col-12 flex justify-content-center">
+                <B><u>基準資料查詢條件</u></B>
+              </div>
+              <!-- 基準日期 -->
+              <div class="col-12">
+                <app-calendar calendarType="dateOne" label="基準日期" [control]="queryForm.controls.onedatedd"
+                  [submitted]="submitted"></app-calendar>
+              </div>
+            </div>
           </div>
           <!-- 週營業報表 -->
           <div class="flex col-12" *ngIf="queryForm.controls.reportType.value === '2'">
             <div class="col-6 flex flex-column border-right-1 surface-border">
-              <div class="col-12 flex justify-content-center">
-                <B><u>基準資料查詢條件</u></B>
-              </div>
-              <!-- 基準年度 -->
-              <div class="col-12">
-                <app-calendar calendarType="dateYearOne" label="基準年度" [control]="queryForm.controls.onedateyy"
-                  [submitted]="submitted"></app-calendar>
-              </div>
-              <!-- 基準週數 -->
-              <div class="col-12">
-                <app-input-text label="基準週數" controlName="weeks" [control]="queryForm.controls.weeks"
-                  [submitted]="submitted" (blurEvent)="queryWeek($event, 'base')"></app-input-text>
-              </div>
-              <!-- 基準日期範圍 -->
-              <div class="col-12">
-                <app-calendar-range label="基準日期範圍" [startControl]="queryForm.controls.startdate"
-                  [endControl]="queryForm.controls.enddate" [submitted]="submitted" />
-              </div>
-            </div>
-            <div class="col-6 flex flex-column">
               <div class="col-12 flex justify-content-center">
                 <B><u>比較資料查詢條件</u></B>
               </div>
@@ -81,20 +61,30 @@
                   [endControl]="queryForm.controls.enddate_c" [submitted]="submitted" />
               </div>
             </div>
+            <div class="col-6 flex flex-column">
+              <div class="col-12 flex justify-content-center">
+                <B><u>基準資料查詢條件</u></B>
+              </div>
+              <!-- 基準年度 -->
+              <div class="col-12">
+                <app-calendar calendarType="dateYearOne" label="基準年度" [control]="queryForm.controls.onedateyy"
+                  [submitted]="submitted"></app-calendar>
+              </div>
+              <!-- 基準週數 -->
+              <div class="col-12">
+                <app-input-text label="基準週數" controlName="weeks" [control]="queryForm.controls.weeks"
+                  [submitted]="submitted" (blurEvent)="queryWeek($event, 'base')"></app-input-text>
+              </div>
+              <!-- 基準日期範圍 -->
+              <div class="col-12">
+                <app-calendar-range label="基準日期範圍" [startControl]="queryForm.controls.startdate"
+                  [endControl]="queryForm.controls.enddate" [submitted]="submitted" />
+              </div>
+            </div>
           </div>
           <!-- 月營業報表 -->
           <div class="flex col-12" *ngIf="queryForm.controls.reportType.value === '3'">
             <div class="col-6 flex flex-column border-right-1 surface-border">
-              <div class="col-12 flex justify-content-center">
-                <B><u>基準資料查詢條件</u></B>
-              </div>
-              <!-- 基準年月 -->
-              <div class="col-12">
-                <app-calendar calendarType="dateMonthOne" label="基準年月" [control]="queryForm.controls.onedatemm"
-                  [submitted]="submitted"></app-calendar>
-              </div>
-            </div>
-            <div class="col-6 flex flex-column">
               <div class="col-12 flex justify-content-center">
                 <B><u>比較資料查詢條件</u></B>
               </div>
@@ -104,25 +94,20 @@
                   [submitted]="submitted"></app-calendar>
               </div>
             </div>
+            <div class="col-6 flex flex-column">
+              <div class="col-12 flex justify-content-center">
+                <B><u>基準資料查詢條件</u></B>
+              </div>
+              <!-- 基準年月 -->
+              <div class="col-12">
+                <app-calendar calendarType="dateMonthOne" label="基準年月" [control]="queryForm.controls.onedatemm"
+                  [submitted]="submitted"></app-calendar>
+              </div>
+            </div>
           </div>
           <!-- 半年營業報表 -->
           <div class="flex col-12" *ngIf="queryForm.controls.reportType.value === '4'">
             <div class="col-6 flex flex-column border-right-1 surface-border">
-              <div class="col-12 flex justify-content-center">
-                <B><u>基準資料查詢條件</u></B>
-              </div>
-              <!-- 基準年度 -->
-              <div class="col-12">
-                <app-calendar calendarType="dateYearOne" label="基準年度" [control]="queryForm.controls.halfyear_onedateyy"
-                  [submitted]="submitted"></app-calendar>
-              </div>
-              <!-- 基準半年別 -->
-              <div class="col-12">
-                <app-dropdown label="基準半年別" controlName="halfyear" [options]="halfyearOptions" optionLabel="label"
-                  optionValue="value" [control]="queryForm.controls.halfyear" [submitted]="submitted"></app-dropdown>
-              </div>
-            </div>
-            <div class="col-6 flex flex-column">
               <div class="col-12 flex justify-content-center">
                 <B><u>比較資料查詢條件</u></B>
               </div>
@@ -137,20 +122,25 @@
                   optionValue="value" [control]="queryForm.controls.halfyear_c" [submitted]="submitted"></app-dropdown>
               </div>
             </div>
-          </div>
-          <!-- 年營業報表 -->
-          <div class="flex col-12" *ngIf="queryForm.controls.reportType.value === '5'">
-            <div class="col-6 flex flex-column border-right-1 surface-border">
+            <div class="col-6 flex flex-column">
               <div class="col-12 flex justify-content-center">
                 <B><u>基準資料查詢條件</u></B>
               </div>
               <!-- 基準年度 -->
               <div class="col-12">
-                <app-calendar calendarType="dateYearOne" label="基準年度" [control]="queryForm.controls.year_onedateyy"
+                <app-calendar calendarType="dateYearOne" label="基準年度" [control]="queryForm.controls.halfyear_onedateyy"
                   [submitted]="submitted"></app-calendar>
               </div>
+              <!-- 基準半年別 -->
+              <div class="col-12">
+                <app-dropdown label="基準半年別" controlName="halfyear" [options]="halfyearOptions" optionLabel="label"
+                  optionValue="value" [control]="queryForm.controls.halfyear" [submitted]="submitted"></app-dropdown>
+              </div>
             </div>
-            <div class="col-6 flex flex-column">
+          </div>
+          <!-- 年營業報表 -->
+          <div class="flex col-12" *ngIf="queryForm.controls.reportType.value === '5'">
+            <div class="col-6 flex flex-column border-right-1 surface-border">
               <div class="col-12 flex justify-content-center">
                 <B><u>比較資料查詢條件</u></B>
               </div>
@@ -160,20 +150,20 @@
                   [submitted]="submitted"></app-calendar>
               </div>
             </div>
+            <div class="col-6 flex flex-column">
+              <div class="col-12 flex justify-content-center">
+                <B><u>基準資料查詢條件</u></B>
+              </div>
+              <!-- 基準年度 -->
+              <div class="col-12">
+                <app-calendar calendarType="dateYearOne" label="基準年度" [control]="queryForm.controls.year_onedateyy"
+                  [submitted]="submitted"></app-calendar>
+              </div>
+            </div>
           </div>
           <!-- 區間營業報表 -->
           <div class="flex col-12" *ngIf="queryForm.controls.reportType.value === '6'">
             <div class="col-6 flex flex-column border-right-1 surface-border">
-              <div class="col-12 flex justify-content-center">
-                <B><u>基準資料查詢條件</u></B>
-              </div>
-              <!-- 基準日期範圍 -->
-              <div class="col-12">
-                <app-calendar-range label="基準日期範圍" [startControl]="queryForm.controls.sad_startdate"
-                  [endControl]="queryForm.controls.sad_enddate" [submitted]="submitted" />
-              </div>
-            </div>
-            <div class="col-6 flex flex-column">
               <div class="col-12 flex justify-content-center">
                 <B><u>比較資料查詢條件</u></B>
               </div>
@@ -183,26 +173,20 @@
                   [endControl]="queryForm.controls.sad_enddate_c" [submitted]="submitted" />
               </div>
             </div>
+            <div class="col-6 flex flex-column">
+              <div class="col-12 flex justify-content-center">
+                <B><u>基準資料查詢條件</u></B>
+              </div>
+              <!-- 基準日期範圍 -->
+              <div class="col-12">
+                <app-calendar-range label="基準日期範圍" [startControl]="queryForm.controls.sad_startdate"
+                  [endControl]="queryForm.controls.sad_enddate" [submitted]="submitted" />
+              </div>
+            </div>
           </div>
           <!-- 活動區間營業報表 -->
           <div class="flex col-12" *ngIf="queryForm.controls.reportType.value === '7'">
             <div class="col-6 flex flex-column border-right-1 surface-border">
-              <div class="col-12 flex justify-content-center">
-                <B><u>基準資料查詢條件</u></B>
-              </div>
-              <!-- 基準活動 -->
-              <div class="col-12">
-                <app-dropdown label="基準活動" controlName="eventID" [options]="EventIDOptions" optionLabel="label"
-                  optionValue="value" [control]="queryForm.controls.eventID" [submitted]="submitted"
-                  (valueChange)="queryEvent($event, 'base')"></app-dropdown>
-              </div>
-              <!-- 基準日期範圍 -->
-              <div class="col-12">
-                <app-calendar-range label="基準日期範圍" [startControl]="queryForm.controls.event_startdate"
-                  [endControl]="queryForm.controls.event_enddate" [submitted]="submitted" />
-              </div>
-            </div>
-            <div class="col-6 flex flex-column">
               <div class="col-12 flex justify-content-center">
                 <B><u>比較資料查詢條件</u></B>
               </div>
@@ -216,6 +200,22 @@
               <div class="col-12">
                 <app-calendar-range label="比較日期範圍" [startControl]="queryForm.controls.event_startdate_c"
                   [endControl]="queryForm.controls.event_enddate_c" [submitted]="submitted" />
+              </div>
+            </div>
+            <div class="col-6 flex flex-column">
+              <div class="col-12 flex justify-content-center">
+                <B><u>基準資料查詢條件</u></B>
+              </div>
+              <!-- 基準活動 -->
+              <div class="col-12">
+                <app-dropdown label="基準活動" controlName="eventID" [options]="EventIDOptions" optionLabel="label"
+                  optionValue="value" [control]="queryForm.controls.eventID" [submitted]="submitted"
+                  (valueChange)="queryEvent($event, 'base')"></app-dropdown>
+              </div>
+              <!-- 基準日期範圍 -->
+              <div class="col-12">
+                <app-calendar-range label="基準日期範圍" [startControl]="queryForm.controls.event_startdate"
+                  [endControl]="queryForm.controls.event_enddate" [submitted]="submitted" />
               </div>
             </div>
           </div>
