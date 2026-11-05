@@ -612,6 +612,8 @@ type CalendarType = 'timeOne' | 'dateOne' | 'dateTimeOne' | 'dateMonthOne' | 'da
 </app-table>
 ```
 
+> **報表頁總計列（`app-table-report`）**：總計列只渲染 `[footerData]`（各頁通常組成 `footershowTotal` 傳入），`footershowPercent` 等其他物件不會被渲染；百分比總計也要放進 `footerData`。
+
 ### 3.5 Column Definition
 
 **Location**: `src/app/shared/models/table/table.model.ts`
