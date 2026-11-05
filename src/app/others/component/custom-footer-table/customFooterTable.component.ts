@@ -48,7 +48,7 @@ export class CustomFooterTableComponent extends BasicPrintDataComponent implemen
   @Input() showFilter = true;                 // 是否顯示 Filter
   @Input() showReportMode = true;             // 是否顯示 匯出按鈕
   @Input() pageOrientation: string | null = 'Landscape'; // PDF橫式
-  @Input() pageSizeSetting: string | null = 'A4'; // PDF A4
+  @Input() pageSizeSetting: string | null = 'A3'; // PDF A3
   @Input() showInsert = false;                // 是否顯示 Insert新增按鈕
   @Output() insert = new EventEmitter<any>(); // 新增事件
   @Input() insertDisabled = false;            // 新增按鈕是否禁用

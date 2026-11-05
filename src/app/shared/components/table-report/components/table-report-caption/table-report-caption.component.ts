@@ -163,7 +163,7 @@ export class TableReportCaptionComponent implements OnChanges {
   @Input() showReportExcel = true;             // 是否顯示 匯出Excel按鈕
   @Input() customReport = false;               // 是否自訂報表
   @Input() pageOrientation: string | null = 'Landscape';  // PDF橫式
-  @Input() pageSizeSetting: string | null = 'A4';  // PDF A4
+  @Input() pageSizeSetting: string | null = 'A3';  // PDF A3
   @Output() exportEvent = new EventEmitter<string>(); // 自訂報表 事件
   @Input() showInsert = false;                // 是否顯示 Insert新增按鈕
   @Output() insert = new EventEmitter<any>(); // 新增事件

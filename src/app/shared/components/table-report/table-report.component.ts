@@ -72,7 +72,7 @@ export class TableReportComponent implements OnChanges, AfterViewInit, OnDestroy
   // Inputs & Outputs 宣告
   @Input() exportContext?: ExportContext;
   @Input() pageOrientation: string | null = 'Landscape';
-  @Input() pageSizeSetting: string | null = 'A4';
+  @Input() pageSizeSetting: string | null = 'A3';
   @Input() lastQueryBody?: any;
   @Input({ required: true }) totalRecords = 0;
   @Input({ required: true }) data: any[] = [];

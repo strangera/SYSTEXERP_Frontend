@@ -105,7 +105,7 @@ export class TableExportComponent implements OnInit, OnDestroy {
   @Output() save = new EventEmitter<TableExport>();
 
   @Input() pageOrientation: string | null = 'Landscape';  // PDF橫式
-  @Input() pageSizeSetting: string | null = 'A4';  // PDF A4
+  @Input() pageSizeSetting: string | null = 'A3';  // PDF A3
 
   private destroy$ = new Subject<void>();
 
@@ -121,7 +121,7 @@ export class TableExportComponent implements OnInit, OnDestroy {
     print_line_number: ['Y'],
     footer_DataType: [''],
     page_orientation: ['Landscape'],
-    page_size_setting: ['A4']
+    page_size_setting: ['A3']
   });
   constructor(private formBuilder: FormBuilder) { };
   ngOnInit() {
@@ -209,7 +209,7 @@ export class TableExportComponent implements OnInit, OnDestroy {
       footer_DataType: this.form.value.footer_DataType || '',
 
       page_orientation: this.pageOrientation || this.form.value.page_orientation || 'Landscape',
-      page_size_setting: this.pageSizeSetting || this.form.value.page_size_setting || 'A4',
+      page_size_setting: this.pageSizeSetting || this.form.value.page_size_setting || 'A3',
     };
     this.save.emit(tableExportData);
     this.visible = false;
