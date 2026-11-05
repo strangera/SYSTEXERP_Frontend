@@ -353,24 +353,24 @@ export class TLS26050Component extends BasicQueryPageComponent<TLS26050Data> imp
       { field: 'bus_class_name', header: '大分類', visible: false, align: 'left' },
 
       // 當期預售金額
-      { field: 'preorder_amt_now', header: '當期預售金額', visible: tax, format: formatReportInt, reportType: 'integer', isTotal: true, align: 'right' },
-      { field: 'preorder_namt_now', header: '當期預售金額', visible: !tax, format: formatReportInt, reportType: 'integer', isTotal: true, align: 'right' },
+      { field: 'preorder_amt_now', header: '比較預售金額', visible: tax, format: formatReportInt, reportType: 'integer', isTotal: true, align: 'right' },
+      { field: 'preorder_namt_now', header: '比較預售金額', visible: !tax, format: formatReportInt, reportType: 'integer', isTotal: true, align: 'right' },
 
-      { field: 'preorder_custcnt_now', header: '當期交易筆數', visible: true, isTotal: true, format: formatAmount, align: 'right' },
+      { field: 'preorder_custcnt_now', header: '比較交易筆數', visible: true, isTotal: true, format: formatAmount, align: 'right' },
 
       // 當期客單價
-      { field: 'avg_ordervalue_now', header: '當期客單價', visible: tax, format: formatReportInt, reportType: 'integer', isTotal: true, align: 'right' },
-      { field: 'navg_ordervalue_now', header: '當期客單價', visible: !tax, format: formatReportInt, reportType: 'integer', isTotal: true, align: 'right' },
+      { field: 'avg_ordervalue_now', header: '比較客單價', visible: tax, format: formatReportInt, reportType: 'integer', isTotal: true, align: 'right' },
+      { field: 'navg_ordervalue_now', header: '比較客單價', visible: !tax, format: formatReportInt, reportType: 'integer', isTotal: true, align: 'right' },
 
       // 比較期預售金額
-      { field: 'preorder_amt_last', header: '去年同期預售金額', visible: tax, format: formatReportInt, reportType: 'integer', isTotal: true, align: 'right' },
-      { field: 'preorder_namt_last', header: '去年同期預售金額', visible: !tax, format: formatReportInt, reportType: 'integer', isTotal: true, align: 'right' },
+      { field: 'preorder_amt_last', header: '基準預售金額', visible: tax, format: formatReportInt, reportType: 'integer', isTotal: true, align: 'right' },
+      { field: 'preorder_namt_last', header: '基準預售金額', visible: !tax, format: formatReportInt, reportType: 'integer', isTotal: true, align: 'right' },
 
-      { field: 'preorder_custcnt_last', header: '去年同期交易筆數', visible: true, isTotal: true, format: formatAmount, align: 'right' },
+      { field: 'preorder_custcnt_last', header: '基準交易筆數', visible: true, isTotal: true, format: formatAmount, align: 'right' },
 
       // 比較期客單價
-      { field: 'avg_ordervalue_last', header: '去年同期客單價', visible: tax, format: formatReportInt, reportType: 'integer', isTotal: true, align: 'right' },
-      { field: 'navg_ordervalue_last', header: '去年同期客單價', visible: !tax, format: formatReportInt, reportType: 'integer', isTotal: true, align: 'right' },
+      { field: 'avg_ordervalue_last', header: '基準客單價', visible: tax, format: formatReportInt, reportType: 'integer', isTotal: true, align: 'right' },
+      { field: 'navg_ordervalue_last', header: '基準客單價', visible: !tax, format: formatReportInt, reportType: 'integer', isTotal: true, align: 'right' },
 
       // 成長比
       {

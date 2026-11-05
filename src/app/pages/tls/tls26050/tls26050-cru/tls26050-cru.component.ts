@@ -10,13 +10,13 @@ import {
 } from '@angular/core';
 
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { map } from 'rxjs';
 import { DialogModule } from 'primeng/dialog';
+import { map } from 'rxjs';
 
 import { formatAmount } from '@others/component/table/table.model';
+import { formatReportInt, formatReportRate } from '@pages/tls/TLS30000/common/report-number-format.util';
 import { TableReportComponent } from '@shared/components/table-report/table-report.component';
 import { formatAmountWithDecimals, ReportColumn } from '@shared/components/table-report/table-report.model';
-import { formatReportInt, formatReportRate } from '@pages/tls/TLS30000/common/report-number-format.util';
 
 import {
   TLS26050Data,
@@ -53,24 +53,24 @@ export class Tls26050CRUComponent implements OnChanges {
   columns: ReportColumn[] = [];
 
   // API
-readonly detailQueryFn = (body: TLS26070QueryRequest) => {
-  return this.tls26070Service.queryTLS26070(body).pipe(
-    map((response: any) => {
-      const queryData: TLS26070Data[] = response?.Data?.QueryData ?? [];
-      const sumData: TLS26070Data[] = response?.Data?.SumData ?? [];
-      const allData: TLS26070Data[] = response?.Data?.AllData ?? [];
+  readonly detailQueryFn = (body: TLS26070QueryRequest) => {
+    return this.tls26070Service.queryTLS26070(body).pipe(
+      map((response: any) => {
+        const queryData: TLS26070Data[] = response?.Data?.QueryData ?? [];
+        const sumData: TLS26070Data[] = response?.Data?.SumData ?? [];
+        const allData: TLS26070Data[] = response?.Data?.AllData ?? [];
 
-      return {
-        Data: queryData,
-        QueryData: queryData,
-        SumData: sumData,
-        AllData: allData,
-        TotalCount: response?.TotalCount ?? queryData.length
-      };
-    }),
-    takeUntilDestroyed(this.destroyRef)
-  );
-};
+        return {
+          Data: queryData,
+          QueryData: queryData,
+          SumData: sumData,
+          AllData: allData,
+          TotalCount: response?.TotalCount ?? queryData.length
+        };
+      }),
+      takeUntilDestroyed(this.destroyRef)
+    );
+  };
   ngOnChanges(changes: SimpleChanges): void {
     if (changes['visible']?.currentValue === true && this.rowData) {
       this.data = [];
@@ -198,22 +198,22 @@ readonly detailQueryFn = (body: TLS26070QueryRequest) => {
       { field: 'tlt_name', header: '專櫃名稱', visible: true, align: 'left' },
 
 
-      { field: 'preorder_amt_now', header: '當期預售金額', visible: tax, format: formatReportInt, reportType: 'integer', isTotal: true, align: 'right' },
-      { field: 'preorder_namt_now', header: '當期預售金額', visible: !tax, format: formatReportInt, reportType: 'integer', isTotal: true, align: 'right' },
+      { field: 'preorder_amt_now', header: '比較預售金額', visible: tax, format: formatReportInt, reportType: 'integer', isTotal: true, align: 'right' },
+      { field: 'preorder_namt_now', header: '比較預售金額', visible: !tax, format: formatReportInt, reportType: 'integer', isTotal: true, align: 'right' },
 
 
-      { field: 'preorder_custcnt_now', header: '當期交易筆數', visible: true, isTotal: true, format: formatAmount, align: 'right' },
+      { field: 'preorder_custcnt_now', header: '比較交易筆數', visible: true, isTotal: true, format: formatAmount, align: 'right' },
 
-      { field: 'avg_ordervalue_now', header: '當期客單價', visible: tax, format: formatReportInt, reportType: 'integer', isTotal: true, align: 'right' },
-      { field: 'navg_ordervalue_now', header: '當期客單價', visible: !tax, format: formatReportInt, reportType: 'integer', isTotal: true, align: 'right' },
+      { field: 'avg_ordervalue_now', header: '比較客單價', visible: tax, format: formatReportInt, reportType: 'integer', isTotal: true, align: 'right' },
+      { field: 'navg_ordervalue_now', header: '比較客單價', visible: !tax, format: formatReportInt, reportType: 'integer', isTotal: true, align: 'right' },
 
-      { field: 'preorder_amt_last', header: '去年同期預售金額', visible: tax, format: formatReportInt, reportType: 'integer', isTotal: true, align: 'right' },
-      { field: 'preorder_namt_last', header: '去年同期預售金額', visible: !tax, format: formatReportInt, reportType: 'integer', isTotal: true, align: 'right' },
+      { field: 'preorder_amt_last', header: '基準預售金額', visible: tax, format: formatReportInt, reportType: 'integer', isTotal: true, align: 'right' },
+      { field: 'preorder_namt_last', header: '基準預售金額', visible: !tax, format: formatReportInt, reportType: 'integer', isTotal: true, align: 'right' },
 
-      { field: 'preorder_custcnt_last', header: '去年同期交易筆數', visible: true, isTotal: true, format: formatAmount, align: 'right' },
+      { field: 'preorder_custcnt_last', header: '基準交易筆數', visible: true, isTotal: true, format: formatAmount, align: 'right' },
 
-      { field: 'avg_ordervalue_last', header: '去年同期客單價', visible: tax, format: formatReportInt, reportType: 'integer', isTotal: true, align: 'right' },
-      { field: 'navg_ordervalue_last', header: '去年同期客單價', visible: !tax, format: formatReportInt, reportType: 'integer', isTotal: true, align: 'right' },
+      { field: 'avg_ordervalue_last', header: '基準客單價', visible: tax, format: formatReportInt, reportType: 'integer', isTotal: true, align: 'right' },
+      { field: 'navg_ordervalue_last', header: '基準客單價', visible: !tax, format: formatReportInt, reportType: 'integer', isTotal: true, align: 'right' },
 
       { field: 'Growth', header: '成長比', visible: tax, format: formatReportRate, isTotal: true, align: 'right', exportFormat: 'percentage1' },
       { field: 'nGrowth', header: '成長比', visible: !tax, format: formatReportRate, isTotal: true, align: 'right', exportFormat: 'percentage1' },
