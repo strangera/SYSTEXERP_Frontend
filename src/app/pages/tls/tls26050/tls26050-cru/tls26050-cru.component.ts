@@ -8,6 +8,7 @@ import {
   Output,
   SimpleChanges
 } from '@angular/core';
+import { isMonthlyReportType } from '@pages/tls/TLS30000/common/report-date-range.util';
 
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { DialogModule } from 'primeng/dialog';
@@ -75,7 +76,7 @@ export class Tls26050CRUComponent implements OnChanges {
     if (changes['visible']?.currentValue === true && this.rowData) {
       this.data = [];
       this.totalRecords = 0;
-      this.columns = this.buildColumns(this.queryConditions?.tax ?? true);
+      this.columns = this.buildColumns(this.queryConditions?.tax ?? true, this.queryConditions?.reportType);
       this.queryDetail();
     }
   }
@@ -186,7 +187,9 @@ export class Tls26050CRUComponent implements OnChanges {
   }
 
   // 欄位
-  private buildColumns(tax: boolean): ReportColumn[] {
+  private buildColumns(tax: boolean, reportType?: string): ReportColumn[] {
+    // 月坪效：僅月／半年／年報表顯示
+    const monthly = isMonthlyReportType(reportType);
     return [
       { field: 'tlt_building', header: '館別', visible: true, align: 'left' },
       { field: 'tlt_no', header: '專櫃編號', visible: true, align: 'left' },
@@ -228,8 +231,8 @@ export class Tls26050CRUComponent implements OnChanges {
 
       { field: 'tlt_space', header: '營業坪數', visible: true, format: (value) => formatAmountWithDecimals(value, 2), isTotal: true, align: 'right', exportFormat: 'decimal2' },
 
-      { field: 'MonthlyFloorEffect', header: '月坪效', visible: tax, format: formatAmount, isTotal: true, align: 'right' },
-      { field: 'nMonthlyFloorEffect', header: '月坪效', visible: !tax, format: formatAmount, isTotal: true, align: 'right' }
+      { field: 'MonthlyFloorEffect', header: '月坪效', visible: monthly && tax, format: formatAmount, isTotal: true, align: 'right' },
+      { field: 'nMonthlyFloorEffect', header: '月坪效', visible: monthly && !tax, format: formatAmount, isTotal: true, align: 'right' }
     ];
   }
 }

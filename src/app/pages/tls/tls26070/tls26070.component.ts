@@ -1,4 +1,5 @@
 ﻿import { DatePipe, NgIf } from '@angular/common';
+import { isMonthlyReportType } from '@pages/tls/TLS30000/common/report-date-range.util';
 import { Component, OnInit } from '@angular/core';
 import { FormGroup, FormsModule, ReactiveFormsModule, Validators } from '@angular/forms';
 import { UntilDestroy, untilDestroyed } from '@ngneat/until-destroy';
@@ -252,7 +253,7 @@ export class TLS26070Component extends BasicQueryPageComponent<TLS26070Data> imp
       this.tls26070Service.queryTLS26070(payload)
         .pipe(untilDestroyed(this), finalize(() => this.loading = false))
         .subscribe(response => {
-          this.setColumns(frm.value.tax);
+          this.setColumns(frm.value.tax, frm.value.reportType);
           this.data = response.Data.QueryData;
           const allData = response.Data.AllData;
           this.footerData = Array.isArray(allData) && allData.length > 0
@@ -349,7 +350,9 @@ export class TLS26070Component extends BasicQueryPageComponent<TLS26070Data> imp
   }
 
   // 根據銷售金額是否含稅設定顯示Header（ReportColumn 僅用 visible，不用 hidden）
-  setColumns(tax: boolean) {
+  setColumns(tax: boolean, reportType?: string) {
+    // 月坪效：僅月／半年／年報表顯示
+    const monthly = isMonthlyReportType(reportType);
     this.columns = [
       { field: 'tlt_building', header: '館別', visible: true, align: 'left' },
       { field: 'tlt_no', header: '專櫃編號', visible: true, align: 'left' },
@@ -380,8 +383,8 @@ export class TLS26070Component extends BasicQueryPageComponent<TLS26070Data> imp
       { field: 'OrdervalueDiff', header: '客單差異', visible: !tax, isTotal: true, align: 'right' },
       { field: 'nOrdervalueDiff', header: '客單差異', visible: tax, isTotal: true, align: 'right' },
       { field: 'tlt_space', header: '營業坪數', visible: true, format: (value) => formatAmountWithDecimals(value, 2), isTotal: true, align: 'right', exportFormat: 'decimal2' },
-      { field: 'MonthlyFloorEffect', header: '月坪效', visible: !tax, format: formatAmount, isTotal: true, align: 'right' },
-      { field: 'nMonthlyFloorEffect', header: '月坪效', visible: tax, format: formatAmount, isTotal: true, align: 'right' }
+      { field: 'MonthlyFloorEffect', header: '月坪效', visible: monthly && !tax, format: formatAmount, isTotal: true, align: 'right' },
+      { field: 'nMonthlyFloorEffect', header: '月坪效', visible: monthly && tax, format: formatAmount, isTotal: true, align: 'right' }
     ];
   }
 
