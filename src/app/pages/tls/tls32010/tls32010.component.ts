@@ -3,6 +3,7 @@ import { Component, OnInit, ViewChild } from '@angular/core';
 import { FormGroup, FormsModule, ReactiveFormsModule, Validators } from '@angular/forms';
 import { untilDestroyed } from '@ngneat/until-destroy';
 import { TranslateModule } from '@ngx-translate/core';
+import { formatReportInt, formatReportRate, formatReportSpace } from '@pages/tls/TLS30000/common/report-number-format.util';
 import { getSYS1000Options } from '@service/system/sys1000.service';
 import { Option } from '@service/utility/dropdown-api.model';
 import { DropdownApiService } from '@service/utility/dropdown-api.service';
@@ -13,7 +14,6 @@ import { MultiSelectComponent } from '@shared/components/multi-select/multi-sele
 import { RadiobuttonComponent } from '@shared/components/radiobutton/radiobutton.component';
 import { TableReportComponent } from '@shared/components/table-report/table-report.component';
 import { ReportColumn } from '@shared/components/table-report/table-report.model';
-import { formatReportInt, formatReportRate, formatReportSpace } from '@pages/tls/TLS30000/common/report-number-format.util';
 import { FileExportService } from '@shared/service/file-export.service';
 import { AccordionModule } from 'primeng/accordion';
 import { ButtonModule } from 'primeng/button';
@@ -26,12 +26,44 @@ import { BasicQueryPageComponent } from '../../../shared/componentextends/basic-
 import { ButtonComponent } from '../../../shared/components/button/button.component';
 import { MenubarComponent } from '../../../shared/components/menubar/menubar.component';
 import { applyDisplayStatusVisibility } from '../TLS30000/common/report-display-status.util';
-
 @Component({
   selector: 'app-tls32010',
   templateUrl: './tls32010.component.html',
   standalone: true,
-  imports: [CategorySelectComponent, ButtonModule, CalendarRangeComponent, CalendarComponent, TableReportComponent, AsyncPipe, MenubarComponent, ButtonComponent, AccordionModule, FormsModule, ReactiveFormsModule, TranslateModule, RadiobuttonComponent, DropdownComponent, NgIf, MultiSelectComponent, CalendarRangeComponent, CheckboxModule,]
+  styles: [`
+    :host ::ng-deep {
+      app-table-report .p-datatable-tbody > tr,
+      app-table-report .p-datatable-tbody > tr > td {
+        height: 60px !important;
+        min-height: 60px !important;
+      }
+
+      .summary-mode app-table-report .p-datatable-tbody > tr,
+      .summary-mode app-table-report .p-datatable-tbody > tr > td {
+        height: 60px !important;
+        min-height: 60px !important;
+      }
+    }
+  `],
+  imports: [
+    CategorySelectComponent,
+    ButtonModule,
+    CalendarRangeComponent,
+    CalendarComponent,
+    TableReportComponent,
+    AsyncPipe,
+    MenubarComponent,
+    ButtonComponent,
+    AccordionModule,
+    FormsModule,
+    ReactiveFormsModule,
+    TranslateModule,
+    RadiobuttonComponent,
+    DropdownComponent,
+    NgIf,
+    MultiSelectComponent,
+    CheckboxModule
+  ]
 })
 export class TLS32010Component extends BasicQueryPageComponent<TLS32010Data> implements OnInit {
   @ViewChild('dt') tableReport!: TableReportComponent;
