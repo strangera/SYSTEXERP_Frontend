@@ -154,7 +154,7 @@ export class TLS31060Component extends BasicQueryPageComponent<TLS31060Item> imp
     { field: 'AvgTicket', header: '客單價', groupField: '客單價', align: 'right', format: formatReportInt, reportType: 'integer' },
     { field: 'tlt_space', header: '坪數', groupField: '營業坪效', align: 'right', format: formatReportSpace, exportFormat: 'decimal2' },
     // 月/半年/年報表：「坪效」欄標題改「月坪效」（同綁 MonthlyPSM）並顯示「月坪貢獻」（見 setMonthSpaceColumnsVisible）
-    { field: 'MonthlyPSM', header: '坪效', groupField: '營業坪效', format: formatAmount, align: 'right' },
+    { field: 'MonthlyPSM', header: '坪效', groupField: '營業坪效', format: formatReportInt, align: 'right' },
     { field: 'MonthlyPayment', header: '月坪貢獻', groupField: '營業坪效', format: formatReportInt, align: 'right', visible: false },
     { field: 'TempCounterSaleAmt', header: '營業實績', groupField: '臨時櫃', align: 'right', format: formatReportInt, reportType: 'integer' },
     { field: 'TempCounterSalesRate', header: '營業實績佔比', groupField: '臨時櫃', format: (v) => formatPercentage(v, 2), align: 'right' },
@@ -256,9 +256,11 @@ export class TLS31060Component extends BasicQueryPageComponent<TLS31060Item> imp
             AVN_TotSaleAmt: this.footerTotal.TotalSales,
             TxnCount: this.footerTotal.TotalTxnCount,
             AvgTicket: this.footerTotal.AvgTicket,
+            tlt_space: this.footerTotal.TotalSpace,
             MonthlyPSM: this.footerTotal.AvgPSM,
             MonthlyPayment: this.footerTotal.AvgMonthlyPayment,
             TempCounterSaleAmt: this.footerTotal.TotalTempCounterSales,
+            TempCounterSalesRate: this.footerTotal.AvgTempCounterSalesRate,
             MonthlyBudgetTotal: this.footerTotal.TotalMonthlyBudget,
             MonthlySalesTotal: this.footerTotal.TotalMonthlySales,
             AchievementRate: this.footerTotal.AvgAchievementRate,
@@ -384,7 +386,7 @@ export class TLS31060Component extends BasicQueryPageComponent<TLS31060Item> imp
 
   private setMonthSpaceColumnsVisible(monthly: boolean) {
     this.columns = this.columns.map((col) => {
-      if (col.field === 'MonthlyPSM') return { ...col, header: monthly ? '月坪效' : '坪效', format: monthly ? formatReportInt : formatAmount };
+      if (col.field === 'MonthlyPSM') return { ...col, header: monthly ? '月坪效' : '坪效' };
       if (col.field === 'MonthlyPayment') return { ...col, visible: monthly };
       return col;
     });

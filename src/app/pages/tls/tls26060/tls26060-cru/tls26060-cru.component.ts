@@ -1,9 +1,9 @@
 import { Component, DestroyRef, EventEmitter, inject, Input, OnChanges, Output, SimpleChanges } from '@angular/core';
+import { isMonthlyReportType } from '@pages/tls/TLS30000/common/report-date-range.util';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { formatAmount } from '@others/component/table/table.model';
 import { TableReportComponent } from '@shared/components/table-report/table-report.component';
 import { formatAmountWithDecimals, ReportColumn } from '@shared/components/table-report/table-report.model';
-import { formatReportInt, formatReportRate } from '@pages/tls/TLS30000/common/report-number-format.util';
 import { DialogModule } from 'primeng/dialog';
 import { map } from 'rxjs';
 import { TLS26060Data, TLS26060QueryRequest } from 'src/app/service/api/tls/tls26060.service';
@@ -56,7 +56,7 @@ export class Tls26060CRUComponent implements OnChanges {
     if (changes['visible']?.currentValue === true && this.rowData) {
       this.data = [];
       this.totalRecords = 0;
-      this.columns = this.buildColumns(this.queryConditions?.tax ?? true);
+      this.columns = this.buildColumns(this.queryConditions?.tax ?? true, this.queryConditions?.reportType);
       this.queryDetail();
     }
   }
@@ -91,7 +91,9 @@ export class Tls26060CRUComponent implements OnChanges {
   }
 
   // 欄位定義比照 TLS26070 現有 columns（tls26070.component.ts setColumns()）
-  private buildColumns(tax: boolean): ReportColumn[] {
+  private buildColumns(tax: boolean, reportType?: string): ReportColumn[] {
+    // 月坪效：僅月／半年／年報表顯示
+    const monthly = isMonthlyReportType(reportType);
     return [
       { field: 'tlt_building', header: '館別', visible: true, align: 'left' },
       { field: 'tlt_no', header: '專櫃編號', visible: true, align: 'left' },
@@ -102,18 +104,18 @@ export class Tls26060CRUComponent implements OnChanges {
       { field: 'bus_sclass_name', header: '小分類', visible: true, align: 'left' },
       { field: 'tlt_name', header: '專櫃名稱', visible: true, align: 'left' },
       { field: 'budget_now', header: '目標', visible: true, format: formatAmount, isTotal: true, align: 'right' },
-      { field: 'preorder_amt_now', header: '當期預售金額', visible: !tax, format: formatAmount, isTotal: true, align: 'right' },
-      { field: 'preorder_namt_now', header: '當期預售金額', visible: tax, format: formatAmount, isTotal: true, align: 'right' },
+      { field: 'preorder_amt_now', header: '比較預售金額', visible: !tax, format: formatAmount, isTotal: true, align: 'right' },
+      { field: 'preorder_namt_now', header: '比較預售金額', visible: tax, format: formatAmount, isTotal: true, align: 'right' },
       { field: 'Achievement_rate_now', header: '目標達成率', visible: !tax, format: (value: number) => value ? `${value.toFixed(2)}%` : '0%', isTotal: true, align: 'right', exportFormat: 'percentage' },
       { field: 'nAchievement_rate_now', header: '目標達成率', visible: tax, format: (value: number) => value ? `${value.toFixed(2)}%` : '0%', isTotal: true, align: 'right', exportFormat: 'percentage' },
-      { field: 'preorder_custcnt_now', header: '當期交易筆數', visible: true, isTotal: true, format: formatAmount, align: 'right' },
-      { field: 'avg_ordervalue_now', header: '當期客單價', visible: !tax, format: formatAmount, isTotal: true, align: 'right' },
-      { field: 'navg_ordervalue_now', header: '當期客單價', visible: tax, format: formatAmount, isTotal: true, align: 'right' },
-      { field: 'preorder_amt_last', header: '去年同期預售金額', visible: !tax, format: formatAmount, isTotal: true, align: 'right' },
-      { field: 'preorder_namt_last', header: '去年同期預售金額', visible: tax, format: formatAmount, isTotal: true, align: 'right' },
-      { field: 'preorder_custcnt_last', header: '去年同期交易筆數', visible: true, isTotal: true, format: formatAmount, align: 'right' },
-      { field: 'avg_ordervalue_last', header: '去年同期客單價', visible: !tax, format: formatAmount, isTotal: true, align: 'right' },
-      { field: 'navg_ordervalue_last', header: '去年同期客單價', visible: tax, format: formatAmount, isTotal: true, align: 'right' },
+      { field: 'preorder_custcnt_now', header: '比較交易筆數', visible: true, isTotal: true, format: formatAmount, align: 'right' },
+      { field: 'avg_ordervalue_now', header: '比較客單價', visible: !tax, format: formatAmount, isTotal: true, align: 'right' },
+      { field: 'navg_ordervalue_now', header: '比較客單價', visible: tax, format: formatAmount, isTotal: true, align: 'right' },
+      { field: 'preorder_amt_last', header: '基準預售金額', visible: !tax, format: formatAmount, isTotal: true, align: 'right' },
+      { field: 'preorder_namt_last', header: '基準預售金額', visible: tax, format: formatAmount, isTotal: true, align: 'right' },
+      { field: 'preorder_custcnt_last', header: '基準交易筆數', visible: true, isTotal: true, format: formatAmount, align: 'right' },
+      { field: 'avg_ordervalue_last', header: '基準客單價', visible: !tax, format: formatAmount, isTotal: true, align: 'right' },
+      { field: 'navg_ordervalue_last', header: '基準客單價', visible: tax, format: formatAmount, isTotal: true, align: 'right' },
       { field: 'Growth', header: '成長比', visible: !tax, format: (value: number) => value ? `${value.toFixed(2)}%` : '0%', isTotal: true, align: 'right', exportFormat: 'percentage' },
       { field: 'nGrowth', header: '成長比', visible: tax, format: (value: number) => value ? `${value.toFixed(2)}%` : '0%', isTotal: true, align: 'right', exportFormat: 'percentage' },
       { field: 'PerformanceDiff', header: '業績差異', visible: !tax, format: formatAmount, isTotal: true, align: 'right' },
@@ -122,8 +124,8 @@ export class Tls26060CRUComponent implements OnChanges {
       { field: 'OrdervalueDiff', header: '客單差異', visible: !tax, isTotal: true, align: 'right' },
       { field: 'nOrdervalueDiff', header: '客單差異', visible: tax, isTotal: true, align: 'right' },
       { field: 'tlt_space', header: '營業坪數', visible: true, format: (value) => formatAmountWithDecimals(value, 2), isTotal: true, align: 'right', exportFormat: 'decimal2' },
-      { field: 'MonthlyFloorEffect', header: '月坪效', visible: !tax, format: formatAmount, isTotal: true, align: 'right' },
-      { field: 'nMonthlyFloorEffect', header: '月坪效', visible: tax, format: formatAmount, isTotal: true, align: 'right' }
+      { field: 'MonthlyFloorEffect', header: '月坪效', visible: monthly && !tax, format: formatAmount, isTotal: true, align: 'right' },
+      { field: 'nMonthlyFloorEffect', header: '月坪效', visible: monthly && tax, format: formatAmount, isTotal: true, align: 'right' }
     ];
   }
 }

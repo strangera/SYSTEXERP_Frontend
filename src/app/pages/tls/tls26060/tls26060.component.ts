@@ -1,4 +1,5 @@
 ﻿import { DatePipe, NgIf } from '@angular/common';
+import { isMonthlyReportType } from '@pages/tls/TLS30000/common/report-date-range.util';
 import { Component, OnInit } from '@angular/core';
 import { FormGroup, FormsModule, ReactiveFormsModule, Validators } from '@angular/forms';
 import { UntilDestroy, untilDestroyed } from '@ngneat/until-destroy';
@@ -239,7 +240,7 @@ export class TLS26060Component extends BasicQueryPageComponent<TLS26060Data> imp
       this.tls26060Service.queryTLS26060(payload)
         .pipe(untilDestroyed(this), finalize(() => this.loading = false))
         .subscribe(response => {
-          this.setColumns(frm.value.tax);
+          this.setColumns(frm.value.tax, frm.value.reportType);
           this.data = (response.Data.QueryData ?? []).map((item: TLS26060Data & { team_no?: string; division_no?: string }) => ({
             ...item,
             // team_name: `${item.team_no ?? ''}-${item.team_name ?? ''}`,
@@ -370,7 +371,9 @@ export class TLS26060Component extends BasicQueryPageComponent<TLS26060Data> imp
   }
 
   // 根據銷售金額是否含稅設定顯示 Header（僅輸出要顯示的欄位，供 table-report 使用）
-  setColumns(tax: boolean) {
+  setColumns(tax: boolean, reportType?: string) {
+    // 月坪效：僅月／半年／年報表顯示
+    const monthly = isMonthlyReportType(reportType);
     const allColumns: ReportColumn[] = [
       { field: 'talent_id', header: '專櫃編號', visible: false, align: 'left' },
       { field: 'tlt_building', header: '館別', align: 'left' },
@@ -380,18 +383,18 @@ export class TLS26060Component extends BasicQueryPageComponent<TLS26060Data> imp
       { field: 'tlt_kind', header: '櫃別', align: 'left' },
       { field: 'bus_class_name', header: '大分類', visible: false, align: 'left' },
       { field: 'budget_now', header: '目標', format: formatAmount, isTotal: true, align: 'right' },
-      { field: 'preorder_amt_now', header: '當期預售金額', visible: !tax, format: formatAmount, isTotal: true, align: 'right' },
-      { field: 'preorder_namt_now', header: '當期預售金額', visible: tax, format: formatAmount, isTotal: true, align: 'right' },
+      { field: 'preorder_amt_now', header: '比較預售金額', visible: !tax, format: formatAmount, isTotal: true, align: 'right' },
+      { field: 'preorder_namt_now', header: '比較預售金額', visible: tax, format: formatAmount, isTotal: true, align: 'right' },
       { field: 'Achievement_rate_now', header: '目標達成率', visible: !tax, format: (value: number) => value ? `${value.toFixed(2)}%` : '0%', isTotal: true, align: 'right', exportFormat: 'percentage' },
       { field: 'nAchievement_rate_now', header: '目標達成率', visible: tax, format: (value: number) => value ? `${value.toFixed(2)}%` : '0%', isTotal: true, align: 'right', exportFormat: 'percentage' },
-      { field: 'preorder_custcnt_now', header: '當期交易筆數', isTotal: true, format: formatAmount, align: 'right' },
-      { field: 'avg_ordervalue_now', header: '當期客單價', visible: !tax, format: formatAmount, isTotal: true, align: 'right' },
-      { field: 'navg_ordervalue_now', header: '當期客單價', visible: tax, format: formatAmount, isTotal: true, align: 'right' },
-      { field: 'preorder_amt_last', header: '去年同期預售金額', visible: !tax, format: formatAmount, isTotal: true, align: 'right' },
-      { field: 'preorder_namt_last', header: '去年同期預售金額', visible: tax, format: formatAmount, isTotal: true, align: 'right' },
-      { field: 'preorder_custcnt_last', header: '去年同期交易筆數', isTotal: true, format: formatAmount, align: 'right' },
-      { field: 'avg_ordervalue_last', header: '去年同期客單價', visible: !tax, format: formatAmount, isTotal: true, align: 'right' },
-      { field: 'navg_ordervalue_last', header: '去年同期客單價', visible: tax, format: formatAmount, isTotal: true, align: 'right' },
+      { field: 'preorder_custcnt_now', header: '比較交易筆數', isTotal: true, format: formatAmount, align: 'right' },
+      { field: 'avg_ordervalue_now', header: '比較客單價', visible: !tax, format: formatAmount, isTotal: true, align: 'right' },
+      { field: 'navg_ordervalue_now', header: '比較客單價', visible: tax, format: formatAmount, isTotal: true, align: 'right' },
+      { field: 'preorder_amt_last', header: '基準預售金額', visible: !tax, format: formatAmount, isTotal: true, align: 'right' },
+      { field: 'preorder_namt_last', header: '基準預售金額', visible: tax, format: formatAmount, isTotal: true, align: 'right' },
+      { field: 'preorder_custcnt_last', header: '基準交易筆數', isTotal: true, format: formatAmount, align: 'right' },
+      { field: 'avg_ordervalue_last', header: '基準客單價', visible: !tax, format: formatAmount, isTotal: true, align: 'right' },
+      { field: 'navg_ordervalue_last', header: '基準客單價', visible: tax, format: formatAmount, isTotal: true, align: 'right' },
       { field: 'Growth', header: '成長比', visible: !tax, format: (value: number) => value ? `${value.toFixed(2)}%` : '0%', isTotal: true, align: 'right', exportFormat: 'percentage' },
       { field: 'nGrowth', header: '成長比', visible: tax, format: (value: number) => value ? `${value.toFixed(2)}%` : '0%', isTotal: true, align: 'right', exportFormat: 'percentage' },
       { field: 'PerformanceDiff', header: '業績差異', visible: !tax, format: formatAmount, isTotal: true, align: 'right' },
@@ -400,8 +403,8 @@ export class TLS26060Component extends BasicQueryPageComponent<TLS26060Data> imp
       { field: 'OrdervalueDiff', header: '客單差異', visible: !tax, isTotal: true, format: formatAmount, align: 'right' },
       { field: 'nOrdervalueDiff', header: '客單差異', visible: tax, isTotal: true, format: formatAmount, align: 'right' },
       { field: 'tlt_space', header: '營業坪數', isTotal: true, format: (value) => formatAmountWithDecimals(value, 2), align: 'right', exportFormat: 'decimal2' },
-      { field: 'MonthlyFloorEffect', header: '月坪效', visible: !tax, format: formatAmount, isTotal: true, align: 'right' },
-      { field: 'nMonthlyFloorEffect', header: '月坪效', visible: tax, format: formatAmount, isTotal: true, align: 'right' }
+      { field: 'MonthlyFloorEffect', header: '月坪效', visible: monthly && !tax, format: formatAmount, isTotal: true, align: 'right' },
+      { field: 'nMonthlyFloorEffect', header: '月坪效', visible: monthly && tax, format: formatAmount, isTotal: true, align: 'right' }
     ];
     this.columns = allColumns.filter(c => c.visible !== false);
   }
