@@ -1,0 +1,601 @@
+import { CommonModule } from '@angular/common';
+import { FormsModule } from '@angular/forms';
+import { AfterViewInit, Component, DestroyRef, ElementRef, HostListener, inject, NgZone, OnInit, ViewChild } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { TranslateModule } from '@ngx-translate/core';
+import { ImageModule } from 'primeng/image';
+import { environment } from 'src/environments/environment';
+import { MapPolygonItem, MapPolygonPoint, TLS11030FloorRow, TLS11030Service } from '../../../service/api/tls/tls11030.service';
+import { QueryTLS12050Request, TLS12050Detail, TLS12050Service } from '../../../service/api/tls/tls12050.service';
+import { ButtonComponent } from '../../../shared/components/button/button.component';
+import { MenubarComponent } from '../../../shared/components/menubar/menubar.component';
+import { BasicQueryPageComponent } from '../../../shared/componentextends/basic-qpage/basic-query-page.component';
+
+export interface MapShape {
+  id: number;
+  no: string;
+  s: string;
+  points: MapPolygonPoint[];  // percentage coords
+}
+
+const FILL: Record<string, string> = {
+  '0': 'rgba(170,170,170,0.5)',  '1': 'rgba(255,153,153,0.65)',
+  '2': 'rgba(255,204,0,0.65)',   '3': 'rgba(255,102,0,0.65)',
+  '4': 'rgba(51,153,255,0.55)',  '5': 'rgba(204,204,204,0.3)',
+};
+const STROKE: Record<string, string> = {
+  '0': '#888888', '1': '#cc3333', '2': '#cc9900', '3': '#cc4400', '4': '#1a66cc', '5': '#aaaaaa',
+};
+const STATUS_NAME: Record<string, string> = {
+  '0': '閒置中', '1': '洽談中', '2': '意願書階段', '3': '要約書階段', '4': '契約書階段', '5': '停用',
+};
+
+@Component({
+  selector: 'app-tls11030',
+  templateUrl: './tls11030.component.html',
+  styleUrls: ['./tls11030.component.scss'],
+  standalone: true,
+  imports: [CommonModule, FormsModule, MenubarComponent, ButtonComponent, ImageModule, TranslateModule],
+})
+export class TLS11030Component extends BasicQueryPageComponent<TLS11030FloorRow> implements OnInit, AfterViewInit {
+  private readonly service = inject(TLS11030Service);
+  private readonly tls12050Service = inject(TLS12050Service);
+  private readonly destroyRef = inject(DestroyRef);
+  private readonly ngZone = inject(NgZone);
+
+  @ViewChild('floorImg') floorImgRef!: ElementRef<HTMLImageElement>;
+  @ViewChild('svgOverlay') svgRef!: ElementRef<SVGElement>;
+  @ViewChild('editorWrap') editorWrapRef!: ElementRef<HTMLDivElement>;
+
+  // ── 清單模式 ──
+  rows: TLS11030FloorRow[] = [];
+  uploadingKey = '';
+
+  // ── 編輯器模式 ──
+  viewMode: 'list' | 'editor' = 'list';
+  selectedFloor: TLS11030FloorRow | null = null;
+
+  shapes: MapShape[] = [];
+  draft: { x: number; y: number }[] = [];   // pixel coords during drawing
+  mousePos: { x: number; y: number } | null = null;
+  selId: number | null = null;
+  drawMode: 'draw' | 'select' = 'draw';
+  nextId = 1;
+
+  imgW = 0;
+  imgH = 0;
+  scale = 1;
+  panX = 0;
+  panY = 0;
+  shiftDown = false;
+  spaceDown = false;
+
+  labelInput = '';
+  showLabelPopup = false;
+  pendingPts: MapPolygonPoint[] | null = null;
+
+  propNo = '';
+  locationDetails: TLS12050Detail[] = [];
+
+  isDraggingPt: { shapeId: number; ptIndex: number } | null = null;
+  isDraggingShape: { shapeId: number; startClient: { x: number; y: number }; startPoints: MapPolygonPoint[]; moved: boolean } | null = null;
+  isPanning = false;
+  panStartClient = { x: 0, y: 0 };
+  panStartXY = { x: 0, y: 0 };
+
+  // expose to template
+  readonly FILL = FILL;
+  readonly STROKE = STROKE;
+  readonly STATUS_NAME = STATUS_NAME;
+
+  ngOnInit(): void {
+    this.initializePage('TLS11030');
+    this.loadList();
+  }
+
+  ngAfterViewInit(): void {
+    // wheel 事件需要 passive:false，不能在 template 設定
+    this.ngZone.runOutsideAngular(() => {
+      document.addEventListener('mousemove', this.onDocMouseMove.bind(this));
+      document.addEventListener('mouseup', this.onDocMouseUp.bind(this));
+    });
+  }
+
+  // ════════════════════════
+  //  清單相關
+  // ════════════════════════
+  loadList(): void {
+    this.loading = true;
+    this.service.queryTLS11030()
+      .pipe(this.withLoading(), takeUntilDestroyed(this.destroyRef))
+      .subscribe(res => { this.rows = res.Data ?? []; });
+  }
+
+  imageUrl(row: TLS11030FloorRow): string {
+    return `${environment.ApiUrl}/${row.image_url}`;
+  }
+
+  rowKey(row: TLS11030FloorRow): string {
+    return `${row.building_no}_${row.floor_no}`;
+  }
+
+  triggerUpload(row: TLS11030FloorRow): void {
+    const input = document.getElementById(`file_${this.rowKey(row)}`) as HTMLInputElement;
+    input?.click();
+  }
+
+  onFileSelected(event: Event, row: TLS11030FloorRow): void {
+    const file = (event.target as HTMLInputElement).files?.[0];
+    if (!file) return;
+    this.uploadingKey = this.rowKey(row);
+    this.loading = true;
+    this.service.uploadFloorImage(row.building_no, row.floor_no, row.floor_desc, file)
+      .pipe(this.withLoading(), takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: () => {
+          this.messageService.successBubble('底圖上傳成功');
+          this.uploadingKey = '';
+          this.loadList();
+        },
+        error: () => { this.uploadingKey = ''; },
+      });
+    (event.target as HTMLInputElement).value = '';
+  }
+
+  // ════════════════════════
+  //  進入 / 離開編輯模式
+  // ════════════════════════
+  openEditor(row: TLS11030FloorRow): void {
+    this.selectedFloor = row;
+    this.viewMode = 'editor';
+    this.shapes = [];
+    this.draft = [];
+    this.selId = null;
+    this.scale = 1; this.panX = 0; this.panY = 0;
+    this.drawMode = 'draw';
+  }
+
+  closeEditor(): void {
+    this.viewMode = 'list';
+    this.selectedFloor = null;
+    this.draft = [];
+  }
+
+  get floorImageUrl(): string {
+    return this.selectedFloor ? this.imageUrl(this.selectedFloor) : '';
+  }
+
+  get editorTitle(): string {
+    if (!this.selectedFloor) return '';
+    return `${this.selectedFloor.building_label} ${this.selectedFloor.floor_desc}`;
+  }
+
+  onImgLoad(): void {
+    const img = this.floorImgRef?.nativeElement;
+    if (!img) return;
+    this.imgW = img.naturalWidth || img.offsetWidth;
+    this.imgH = img.naturalHeight || img.offsetHeight;
+    this.loadPolygons();
+    this.autoFitImage();
+
+    this.ngZone.runOutsideAngular(() => {
+      this.editorWrapRef?.nativeElement.addEventListener('wheel', (e: WheelEvent) => {
+        e.preventDefault();
+        this.ngZone.run(() => this.onWheel(e));
+      }, { passive: false });
+    });
+  }
+
+  autoFitImage(): void {
+    const wrap = this.editorWrapRef?.nativeElement;
+    if (!wrap || !this.imgW || !this.imgH) return;
+    const ww = wrap.clientWidth;
+    const wh = wrap.clientHeight;
+    const newScale = Math.min(ww / this.imgW, wh / this.imgH) * 0.97;
+    this.scale = newScale;
+    this.panX = (ww - this.imgW * newScale) / 2;
+    this.panY = (wh - this.imgH * newScale) / 2;
+  }
+
+  loadPolygons(): void {
+    if (!this.selectedFloor) return;
+    this.service.getMapPolygons(this.selectedFloor.building_no, this.selectedFloor.floor_desc)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe(res => {
+        this.shapes = (res.Data ?? []).map(row => ({
+          id: this.nextId++,
+          no: row.LOCATION_No,
+          s: '0',
+          points: JSON.parse(row.map_points) as MapPolygonPoint[],
+        }));
+        this.loadRealStatuses();
+      });
+  }
+
+  private loadRealStatuses(): void {
+    if (!this.selectedFloor) return;
+    const payload: QueryTLS12050Request = {
+      building_no: this.selectedFloor.building_no,
+      FLOOR_NO: this.selectedFloor.floor_desc,
+      pageSize: 999,
+      pageIndex: 1,
+    };
+    this.tls12050Service.queryTLS12050Details(payload)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (res) => {
+          this.locationDetails = res.Data ?? [];
+          const statusMap = new Map(this.locationDetails.map(d => [d.LOCATION_No, d.LOCATION_Status_Desc ?? '']));
+          this.shapes = this.shapes.map(s => ({
+            ...s,
+            s: this.descToStatusKey(statusMap.get(s.no) ?? ''),
+          }));
+        },
+      });
+  }
+
+  private descToStatusKey(desc: string): string {
+    if (desc.includes('停用')) return '5';
+    if (desc.includes('契約書')) return '4';
+    if (desc.includes('要約書')) return '3';
+    if (desc.includes('意願書')) return '2';
+    if (desc.includes('洽談中')) return '1';
+    return '0';
+  }
+
+  get selectedShape(): MapShape | undefined {
+    return this.selId !== null ? this.shapes.find(s => s.id === this.selId) : undefined;
+  }
+
+  // Font sizes stay constant on-screen regardless of zoom (divided by scale to cancel CSS transform)
+  get locFontSize(): number { return Math.max(10, this.imgW / 160) / this.scale; }
+  get statusFontSize(): number { return Math.max(8, this.imgW / 160) / this.scale; }
+  get locStrokeW(): number { return Math.max(0.5, this.imgW / 2500) / this.scale; }
+  get labelOffsetY(): number { return Math.max(5, this.imgW / 230) / this.scale; }
+  get statusOffsetY(): number { return Math.max(9, this.imgW / 160) / this.scale; }
+
+  // ════════════════════════
+  //  座標工具
+  // ════════════════════════
+  private getImgCoords(e: MouseEvent): { x: number; y: number } {
+    const img = this.floorImgRef?.nativeElement;
+    if (!img) return { x: 0, y: 0 };
+    const r = img.getBoundingClientRect();
+    const displayScale = r.width / this.imgW;
+    return {
+      x: (e.clientX - r.left) / displayScale,
+      y: (e.clientY - r.top) / displayScale,
+    };
+  }
+
+  pxToPct(x: number, y: number): MapPolygonPoint {
+    return {
+      x: parseFloat((x / this.imgW * 100).toFixed(3)),
+      y: parseFloat((y / this.imgH * 100).toFixed(3)),
+    };
+  }
+
+  pctToPx(p: MapPolygonPoint): { x: number; y: number } {
+    return { x: p.x / 100 * this.imgW, y: p.y / 100 * this.imgH };
+  }
+
+  polyStr(shape: MapShape): string {
+    return shape.points.map(p => `${p.x / 100 * this.imgW},${p.y / 100 * this.imgH}`).join(' ');
+  }
+
+  centerOf(shape: MapShape): { x: number; y: number } {
+    const pts = shape.points.map(p => this.pctToPx(p));
+    return {
+      x: pts.reduce((s, p) => s + p.x, 0) / pts.length,
+      y: pts.reduce((s, p) => s + p.y, 0) / pts.length,
+    };
+  }
+
+  handlePos(shape: MapShape, i: number): { x: number; y: number } {
+    return this.pctToPx(shape.points[i]);
+  }
+
+  draftPolyStr(): string {
+    return this.draft.map(p => `${p.x},${p.y}`).join(' ');
+  }
+
+  snapPos(raw: { x: number; y: number }): { x: number; y: number } {
+    if (!this.shiftDown || this.draft.length === 0) return raw;
+    const last = this.draft[this.draft.length - 1];
+    const dx = Math.abs(raw.x - last.x), dy = Math.abs(raw.y - last.y);
+    return dx < dy ? { x: last.x, y: raw.y } : { x: raw.x, y: last.y };
+  }
+
+  get snappedMouse(): { x: number; y: number } | null {
+    if (!this.mousePos) return null;
+    return this.snapPos(this.mousePos);
+  }
+
+  get draftLines(): { x1: number; y1: number; x2: number; y2: number }[] {
+    const lines: { x1: number; y1: number; x2: number; y2: number }[] = [];
+    for (let i = 1; i < this.draft.length; i++) {
+      lines.push({ x1: this.draft[i-1].x, y1: this.draft[i-1].y, x2: this.draft[i].x, y2: this.draft[i].y });
+    }
+    return lines;
+  }
+
+  // ════════════════════════
+  //  滑鼠事件（互動層）
+  // ════════════════════════
+  onLayerClick(e: MouseEvent): void {
+    if (this.drawMode !== 'draw' || this.spaceDown || this.isPanning) return;
+    const raw = this.getImgCoords(e);
+    const pos = this.snapPos(raw);
+
+    if (this.draft.length > 0) {
+      const fp = this.draft[0];
+      const displayScale = this.floorImgRef.nativeElement.getBoundingClientRect().width / this.imgW;
+      if (Math.hypot(pos.x - fp.x, pos.y - fp.y) < 12 / (this.scale * displayScale)) {
+        this.closeDraft(); return;
+      }
+    }
+    this.draft = [...this.draft, pos];
+  }
+
+  onLayerMouseMove(e: MouseEvent): void {
+    this.ngZone.run(() => {
+      this.mousePos = this.getImgCoords(e);
+    });
+  }
+
+  onShapeClick(shape: MapShape, e: MouseEvent): void {
+    if (this.drawMode !== 'select') return;
+    e.stopPropagation();
+    this.selectShape(shape.id);
+  }
+
+  onSvgClick(e: MouseEvent): void {
+    if (this.drawMode === 'select' && e.target === this.svgRef?.nativeElement) {
+      this.deselect();
+    }
+  }
+
+  onHandleMouseDown(e: MouseEvent, shapeId: number, ptIndex: number): void {
+    e.stopPropagation();
+    this.isDraggingPt = { shapeId, ptIndex };
+    e.preventDefault();
+  }
+
+  onDocMouseMove(e: MouseEvent): void {
+    if (this.isDraggingPt) {
+      this.ngZone.run(() => {
+        const raw = this.getImgCoords(e);
+        const pos = this.shiftDown ? this.snapForPt(this.isDraggingPt!.shapeId, this.isDraggingPt!.ptIndex, raw) : raw;
+        const shape = this.shapes.find(s => s.id === this.isDraggingPt!.shapeId);
+        if (!shape) return;
+        const newPts = [...shape.points];
+        newPts[this.isDraggingPt!.ptIndex] = this.pxToPct(
+          Math.max(0, Math.min(this.imgW, pos.x)),
+          Math.max(0, Math.min(this.imgH, pos.y)),
+        );
+        this.shapes = this.shapes.map(s => s.id === shape.id ? { ...s, points: newPts } : s);
+      });
+      return;
+    }
+
+    if (this.isDraggingShape) {
+      this.ngZone.run(() => {
+        const img = this.floorImgRef?.nativeElement;
+        if (!img) return;
+        const r = img.getBoundingClientRect();
+        const displayScale = r.width / this.imgW;
+        const dsx = e.clientX - this.isDraggingShape!.startClient.x;
+        const dsy = e.clientY - this.isDraggingShape!.startClient.y;
+        if (!this.isDraggingShape!.moved && Math.hypot(dsx, dsy) > 3) {
+          this.isDraggingShape = { ...this.isDraggingShape!, moved: true };
+        }
+        const dpx = (dsx / displayScale) / this.imgW * 100;
+        const dpy = (dsy / displayScale) / this.imgH * 100;
+        const newPts = this.isDraggingShape!.startPoints.map(p => ({
+          x: Math.max(0, Math.min(100, p.x + dpx)),
+          y: Math.max(0, Math.min(100, p.y + dpy)),
+        }));
+        this.shapes = this.shapes.map(s =>
+          s.id === this.isDraggingShape!.shapeId ? { ...s, points: newPts } : s
+        );
+      });
+      return;
+    }
+
+    if (this.isPanning) {
+      this.ngZone.run(() => {
+        this.panX = this.panStartXY.x + (e.clientX - this.panStartClient.x);
+        this.panY = this.panStartXY.y + (e.clientY - this.panStartClient.y);
+      });
+    }
+  }
+
+  onDocMouseUp(): void {
+    if (this.isDraggingPt) this.ngZone.run(() => { this.isDraggingPt = null; });
+    if (this.isDraggingShape) this.ngZone.run(() => { this.isDraggingShape = null; });
+    if (this.isPanning) this.ngZone.run(() => { this.isPanning = false; });
+  }
+
+  onShapeMouseDown(e: MouseEvent, shape: MapShape): void {
+    if (this.drawMode !== 'select' || e.button !== 0) return;
+    e.stopPropagation();
+    this.selectShape(shape.id);
+    this.isDraggingShape = {
+      shapeId: shape.id,
+      startClient: { x: e.clientX, y: e.clientY },
+      startPoints: shape.points.map(p => ({ ...p })),
+      moved: false,
+    };
+  }
+
+  onCanvasMouseDown(e: MouseEvent): void {
+    if (this.viewMode !== 'editor') return;
+    if (e.button === 1 || (e.button === 0 && this.spaceDown)) {
+      e.preventDefault();
+      this.isPanning = true;
+      this.panStartClient = { x: e.clientX, y: e.clientY };
+      this.panStartXY = { x: this.panX, y: this.panY };
+    }
+  }
+
+  private snapForPt(shapeId: number, pi: number, pos: { x: number; y: number }): { x: number; y: number } {
+    const shape = this.shapes.find(s => s.id === shapeId);
+    if (!shape || shape.points.length < 2) return pos;
+    const ref = this.pctToPx(shape.points[(pi + 1) % shape.points.length]);
+    const dx = Math.abs(pos.x - ref.x), dy = Math.abs(pos.y - ref.y);
+    return dx < dy ? { x: ref.x, y: pos.y } : { x: pos.x, y: ref.y };
+  }
+
+  // ════════════════════════
+  //  縮放
+  // ════════════════════════
+  onWheel(e: WheelEvent): void {
+    const wrap = this.editorWrapRef?.nativeElement.getBoundingClientRect();
+    if (!wrap) return;
+    const cx = e.clientX - wrap.left;
+    const cy = e.clientY - wrap.top;
+    const delta = e.deltaY < 0 ? 0.15 : -0.15;
+    const newScale = Math.max(0.3, Math.min(5, this.scale + delta));
+    const ratio = newScale / this.scale;
+    this.panX = cx - ratio * (cx - this.panX);
+    this.panY = cy - ratio * (cy - this.panY);
+    this.scale = newScale;
+  }
+
+  zoomIn(): void  { this.applyZoomDelta(+0.2); }
+  zoomOut(): void { this.applyZoomDelta(-0.2); }
+  resetZoom(): void { this.autoFitImage(); }
+  get zoomLabel(): string { return Math.round(this.scale * 100) + '%'; }
+
+  private applyZoomDelta(delta: number): void {
+    const wrap = this.editorWrapRef?.nativeElement;
+    if (!wrap) return;
+    const cx = wrap.clientWidth / 2, cy = wrap.clientHeight / 2;
+    const newScale = Math.max(0.3, Math.min(5, this.scale + delta));
+    const ratio = newScale / this.scale;
+    this.panX = cx - ratio * (cx - this.panX);
+    this.panY = cy - ratio * (cy - this.panY);
+    this.scale = newScale;
+  }
+
+  get transformStyle(): string {
+    return `translate(${this.panX}px,${this.panY}px) scale(${this.scale})`;
+  }
+
+  // ════════════════════════
+  //  繪製操作
+  // ════════════════════════
+  setDrawMode(m: 'draw' | 'select'): void {
+    if (this.drawMode === 'draw' && this.draft.length) this.cancelDraw();
+    this.drawMode = m;
+    if (m === 'draw') this.deselect();
+  }
+
+  private closeDraft(): void {
+    if (this.draft.length < 3) {
+      this.messageService.warnBubble('至少需要 3 個點才能閉合多邊形');
+      return;
+    }
+    this.pendingPts = this.draft.map(p => this.pxToPct(p.x, p.y));
+    this.draft = [];
+    this.labelInput = '';
+    this.showLabelPopup = true;
+  }
+
+  cancelDraw(): void {
+    this.draft = [];
+    this.mousePos = null;
+  }
+
+  undoLastPoint(): void {
+    if (this.draft.length) this.draft = this.draft.slice(0, -1);
+  }
+
+  confirmLabel(): void {
+    const no = this.labelInput.trim().toUpperCase();
+    if (!no || !this.pendingPts) return;
+    this.showLabelPopup = false;
+    const statusKey = this.statusForLocation(no);
+    this.shapes = [...this.shapes, { id: this.nextId++, no, s: statusKey, points: this.pendingPts }];
+    this.pendingPts = null;
+    this.selectShape(this.shapes[this.shapes.length - 1].id);
+  }
+
+  cancelLabel(): void {
+    this.showLabelPopup = false;
+    this.pendingPts = null;
+  }
+
+  // ════════════════════════
+  //  選取 / 刪除 / 套用
+  // ════════════════════════
+  selectShape(id: number): void {
+    this.selId = id;
+    const s = this.shapes.find(sh => sh.id === id);
+    if (s) { this.propNo = s.no; }
+    if (this.drawMode === 'draw') this.drawMode = 'select';
+  }
+
+  deselect(): void {
+    this.selId = null;
+  }
+
+  deleteSelected(): void {
+    if (this.selId === null) return;
+    this.shapes = this.shapes.filter(s => s.id !== this.selId);
+    this.selId = null;
+  }
+
+  applyProps(): void {
+    if (this.selId === null) return;
+    const no = this.propNo.trim().toUpperCase();
+    if (!no) return;
+    const statusKey = this.statusForLocation(no);
+    this.shapes = this.shapes.map(s => s.id === this.selId ? { ...s, no, s: statusKey } : s);
+  }
+
+  private statusForLocation(no: string): string {
+    const detail = this.locationDetails.find(d => d.LOCATION_No === no);
+    return this.descToStatusKey(detail?.LOCATION_Status_Desc ?? '');
+  }
+
+  // ════════════════════════
+  //  儲存
+  // ════════════════════════
+  savePolygons(): void {
+    if (!this.selectedFloor) return;
+    this.loading = true;
+    const polygons: MapPolygonItem[] = this.shapes.map(s => ({
+      LOCATION_No: s.no,
+      points: s.points,
+    }));
+    this.service.saveMapPolygons(
+      this.selectedFloor.building_no, this.selectedFloor.floor_desc, polygons)
+      .pipe(this.withLoading(), takeUntilDestroyed(this.destroyRef))
+      .subscribe(() => {
+        this.messageService.successBubble('多邊形座標儲存成功');
+      });
+  }
+
+  // ════════════════════════
+  //  鍵盤
+  // ════════════════════════
+  @HostListener('document:keydown', ['$event'])
+  onKeyDown(e: KeyboardEvent): void {
+    if (this.viewMode !== 'editor') return;
+    if ((e.target as HTMLElement).tagName === 'INPUT') return;
+    this.shiftDown = e.shiftKey;
+    if (e.key === ' ') { e.preventDefault(); this.spaceDown = true; return; }
+    if (e.key === 'Shift') return;
+    if (e.key === 'Enter' && this.draft.length >= 3) { e.preventDefault(); this.closeDraft(); }
+    if (e.key === 'Escape') { this.cancelDraw(); this.deselect(); this.showLabelPopup = false; }
+    if ((e.key === 'Delete' || e.key === 'Backspace') && this.selId !== null) this.deleteSelected();
+    if (e.ctrlKey && e.key === 'z') { e.preventDefault(); this.undoLastPoint(); }
+  }
+
+  @HostListener('document:keyup', ['$event'])
+  onKeyUp(e: KeyboardEvent): void {
+    if (e.key === 'Shift') this.shiftDown = false;
+    if (e.key === ' ') this.spaceDown = false;
+  }
+}

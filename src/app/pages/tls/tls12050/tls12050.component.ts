@@ -6,7 +6,9 @@ import { TranslateModule } from '@ngx-translate/core';
 import { TableReportComponent } from '@shared/components/table-report/table-report.component';
 import { AccordionModule } from 'primeng/accordion';
 import { ImageModule } from 'primeng/image';
+
 import { environment } from 'src/environments/environment';
+import { MapPolygonPoint, MapPolygonRow, TLS11030Service } from '../../../service/api/tls/tls11030.service';
 import { QueryTLS12050Request, TLS12050Detail, TLS12050Service, TLS12050Summary } from '../../../service/api/tls/tls12050.service';
 import { MenubarComponent } from '../../../shared/components/menubar/menubar.component';
 import { BasicQueryPageComponent } from '../../../shared/componentextends/basic-qpage/basic-query-page.component';
@@ -14,6 +16,15 @@ import { ButtonComponent } from '../../../shared/components/button/button.compon
 import { DropdownComponent } from '../../../shared/components/dropdown/dropdown.component';
 import { ReportColumn } from '../tls2f010-cru/tls2f010-table-report.model';
 
+interface ParsedPolygon {
+  locationNo: string;
+  svgPoints: string;
+  cx: number;
+  cy: number;
+  fillColor: string;
+  strokeColor: string;
+  brandName: string;
+}
 
 @Component({
   selector: 'app-tls12050',
@@ -34,7 +45,26 @@ import { ReportColumn } from '../tls2f010-cru/tls2f010-table-report.model';
 })
 export class TLS12050Component extends BasicQueryPageComponent<TLS12050Detail> implements OnInit {
   private readonly tls12050Service = inject(TLS12050Service);
+  private readonly tls11030Service = inject(TLS11030Service);
   private readonly destroyRef = inject(DestroyRef);
+
+  private readonly STATUS_FILL: Record<string, string> = {
+    '閒置': 'rgba(170,170,170,0.5)',
+    '洽談中': 'rgba(255,153,153,0.65)',
+    '意願書': 'rgba(255,204,0,0.65)',
+    '要約書': 'rgba(255,102,0,0.65)',
+    '契約書': 'rgba(51,153,255,0.55)',
+    '停用': 'rgba(204,204,204,0.3)',
+  };
+
+  private readonly STATUS_STROKE: Record<string, string> = {
+    '閒置': '#888888',
+    '洽談中': '#cc3333',
+    '意願書': '#cc9900',
+    '要約書': '#cc4400',
+    '契約書': '#1a66cc',
+    '停用': '#aaaaaa',
+  };
 
   queryForm = this.formBuilder.group({
     building_no: ['A'],
@@ -71,7 +101,6 @@ export class TLS12050Component extends BasicQueryPageComponent<TLS12050Detail> i
   lastQuery: QueryTLS12050Request | null = null;
   statsList: TLS12050Summary[] = [];
 
-  // 5 種狀態統計（格式：數量 / 佔比%）
   Idle = '';
   Under_Negotiation = '';
   LOO_Status = '';
@@ -79,11 +108,11 @@ export class TLS12050Component extends BasicQueryPageComponent<TLS12050Detail> i
   Contract_Status = '';
   Outof_Service = '';
 
+  parsedPolygons: ParsedPolygon[] = [];
+  private rawPolygons: MapPolygonRow[] = [];
 
-  // mouse coordinates relative to image (origin: left-bottom)
   mouseX = 0;
   mouseY = 0;
-  // marker coordinates and visibility
   markerLeft = 0;
   markerTop = 0;
   markerBottom = 0;
@@ -155,16 +184,55 @@ export class TLS12050Component extends BasicQueryPageComponent<TLS12050Detail> i
     const payload = this.buildQueryPayload(frm.getRawValue());
     this.loading = true;
     this.tls12050Service.queryTLS12050Details(payload)
-      .pipe(
-        this.withLoading(),
-        takeUntilDestroyed(this.destroyRef)
-      )
+      .pipe(this.withLoading(), takeUntilDestroyed(this.destroyRef))
       .subscribe({
-        next: (res) => {
-          this.applySummary(res.Summary, payload, res.Data ?? []);
+        next: (stats) => {
+          this.applySummary(stats.Summary, payload, stats.Data ?? []);
           this.queryStateService.setQueryState(this.ProgNo, payload);
+          this.loadPolygons(payload.building_no ?? '', payload.FLOOR_NO ?? '');
         },
       });
+  }
+
+  private loadPolygons(buildingNo: string, floorNo: string): void {
+    this.tls11030Service.getMapPolygons(buildingNo, floorNo)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (res) => {
+          this.rawPolygons = res.Data ?? [];
+          this.rebuildPolygons();
+        },
+        error: () => {
+          this.rawPolygons = [];
+          this.parsedPolygons = [];
+        },
+      });
+  }
+
+  private rebuildPolygons(): void {
+    if (!this.rawPolygons.length) {
+      this.parsedPolygons = [];
+      return;
+    }
+    const detailMap = new Map(this.data.map(d => [d.LOCATION_No, d]));
+    this.parsedPolygons = this.rawPolygons.map(row => {
+      const pts: MapPolygonPoint[] = JSON.parse(row.map_points);
+      const svgPoints = pts.map(p => `${p.x.toFixed(2)},${p.y.toFixed(2)}`).join(' ');
+      const cx = pts.reduce((s, p) => s + p.x, 0) / pts.length;
+      const cy = pts.reduce((s, p) => s + p.y, 0) / pts.length;
+      const detail = detailMap.get(row.LOCATION_No);
+      const desc = detail?.LOCATION_Status_Desc ?? '閒置';
+      const key = Object.keys(this.STATUS_FILL).find(k => desc.includes(k)) ?? '閒置';
+      return {
+        locationNo: row.LOCATION_No,
+        svgPoints,
+        cx,
+        cy,
+        fillColor: this.STATUS_FILL[key],
+        strokeColor: this.STATUS_STROKE[key],
+        brandName: detail?.tlt_name ?? '',
+      };
+    });
   }
 
   onSubmit(form: FormGroup): void {

@@ -35,6 +35,29 @@
           @if (selectedImage) {
             <p-image [src]="selectedImage" (onImageError)="onImageError($event)"
               [attr.alt]="'目前選擇樓層：' + selectedFloor" [preview]="false" imageClass="w-full h-auto max-w-full"></p-image>
+            @if (parsedPolygons.length > 0) {
+              <svg class="floor-svg" viewBox="0 0 100 100" preserveAspectRatio="none">
+                @for (poly of parsedPolygons; track poly.locationNo) {
+                  <polygon [attr.points]="poly.svgPoints"
+                           [attr.fill]="poly.fillColor"
+                           [attr.stroke]="poly.strokeColor"
+                           stroke-width="0.3"
+                           stroke-linejoin="round"/>
+                  <text [attr.x]="poly.cx" [attr.y]="poly.cy - 1"
+                        text-anchor="middle"
+                        font-size="1.8" font-weight="700" fill="#fff"
+                        paint-order="stroke" stroke="rgba(0,0,0,0.65)" stroke-width="0.5"
+                        font-family="Microsoft JhengHei,sans-serif">{{ poly.locationNo }}</text>
+                  @if (poly.brandName) {
+                    <text [attr.x]="poly.cx" [attr.y]="poly.cy + 2.2"
+                          text-anchor="middle"
+                          font-size="1.5" fill="#fff"
+                          paint-order="stroke" stroke="rgba(0,0,0,0.6)" stroke-width="0.4"
+                          font-family="Microsoft JhengHei,sans-serif">{{ poly.brandName }}</text>
+                  }
+                }
+              </svg>
+            }
           }
           @if (markerVisible) {
             <div class="marker" [style.left.px]="markerLeft" [style.top.px]="markerTop"></div>
