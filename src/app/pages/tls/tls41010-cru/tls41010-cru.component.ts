@@ -377,6 +377,8 @@ export class TLS41010CRUComponent extends BasicCruPageComponent<TLS41010Data> im
         }
 
         this.dataForm.patchValue(patchObj, { emitEvent: false });
+        // emitEvent:false 不會觸發位置編號同步，範本帶入位置後手動同步館別/樓層/區域顯示
+        this.syncLocNo(this.dataForm.get('ECR_LocNo')?.value ?? null);
       });
     this.dataForm.get('ECR_Type')?.valueChanges
       .pipe(takeUntilDestroyed(this.destroyRef))
