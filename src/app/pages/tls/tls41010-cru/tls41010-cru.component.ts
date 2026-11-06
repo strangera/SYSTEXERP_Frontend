@@ -1,6 +1,6 @@
 import { Component, DestroyRef, inject, OnInit } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
+import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { TranslateModule } from '@ngx-translate/core';
 import { getSYS1000Options } from '@service/system/sys1000.service';
 import { AccordionModule } from 'primeng/accordion';
@@ -9,7 +9,7 @@ import { finalize } from 'rxjs';
 import { AutoCompleteComponent } from '@shared/components/auto-complete/auto-complete.component';
 import { InputTextareaComponent } from "src/app/shared/components/input-textarea/input-textarea.component";
 import { TLS41010Service } from '../../../service/api/tls/tls41010.service';
-import { TLTTALENTActiveContractItem } from '../../../service/utility/dropdown-api.model';
+import { Pos2002LocationItem, TLTTALENTActiveContractItem } from '../../../service/utility/dropdown-api.model';
 import { DropdownApiService } from '../../../service/utility/dropdown-api.service';
 import { DropDownListService, IDropdownItem, ITLS42010KBLevelItem } from '../../../service/utility/dropDownList.service';
 import { BasicCruPageComponent } from '../../../shared/componentextends/basic-crupage/basic-cru-page.component';
@@ -207,6 +207,12 @@ export class TLS41010CRUComponent extends BasicCruPageComponent<TLS41010Data> im
   tltNoPickerColumns = tltNoPickerCruColumns;
   CashierOptions: IDropdownItem[] = [];
   LocOptions: IDropdownItem[] = [];
+  /** 位置主檔(含館別/樓層/區域代碼與說明)，僅供依位置編號查表；null=尚未載入 */
+  private locMaster: Pos2002LocationItem[] | null = null;
+  /** 館別/樓層/區域「名稱」純顯示控制項：不在 dataForm 內，不會被送出；ECR_Group/SubGroup/AreaNo 仍只存代碼 */
+  readonly groupNameCtrl = new FormControl<string>({ value: '', disabled: true }, { nonNullable: true });
+  readonly subGroupNameCtrl = new FormControl<string>({ value: '', disabled: true }, { nonNullable: true });
+  readonly areaNameCtrl = new FormControl<string>({ value: '', disabled: true }, { nonNullable: true });
   /** 目前輸入的位置編號是否查無位置主檔(POS2002)資料，控制常駐警告文字顯示(不阻擋送出) */
   locNoWarning = false;
   readonly locNoWarningMessage = '查無此位置編號對應的位置主檔資料';
@@ -248,7 +254,7 @@ export class TLS41010CRUComponent extends BasicCruPageComponent<TLS41010Data> im
       'ECR_ElecSVCrdA', 'ECR_ElecSVCrdB', 'ECR_ElecSVCrdC', 'ECR_ElecPay', 'ECR_Drawer',
       'CRT_Date', 'CRT_USR_No', 'CRT_USR_Name', 'UPD_Date', 'UPD_USR_No', 'UPD_USR_Name',
       'ECR_TLT_Name',
-      // 館別/樓層/區域：一律由位置編號查位置主檔(POS2002)自動回填，不開放手動輸入
+      // 館別/樓層/區域代碼：由位置編號查位置主檔(POS2002)自動回填，不開放手動輸入(畫面顯示名稱走 groupNameCtrl 等純顯示控制項)
       'ECR_Group', 'ECR_SubGroup', 'ECR_AreaNo',
     ]) this.dataForm.get(field)?.disable();
 
@@ -313,7 +319,15 @@ export class TLS41010CRUComponent extends BasicCruPageComponent<TLS41010Data> im
       .subscribe(options => {
         this.LocOptions = (options ?? []) as IDropdownItem[];
         // LocOptions 是非同步載入，編輯模式的既有位置編號在這批資料回來前就已由 initializePage() 帶入表單，
-        // 這裡載入完成後要用目前欄位值重新查一次，警告提示/館別樓層區域才會跟著正確顯示
+        // 這裡載入完成後要用目前欄位值重新查一次(ECR_TLT_Name 預設帶入要用到)
+        this.syncLocNo(this.dataForm.get('ECR_LocNo')?.value);
+      });
+
+    // 位置主檔(含館別/樓層/區域說明)：同樣非同步，晚到時也要用目前位置編號重新比對
+    this.dropdownApiService.queryPos2002Location()
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe(items => {
+        this.locMaster = items ?? [];
         this.syncLocNo(this.dataForm.get('ECR_LocNo')?.value);
       });
 
@@ -413,24 +427,31 @@ export class TLS41010CRUComponent extends BasicCruPageComponent<TLS41010Data> im
   }
 
   /**
-   * 位置編號比對位置主檔(POS2002)：查得到就回填館別/樓層/區域並隱藏警告，查不到則清空該三欄並顯示常駐警告，
-   * 不論來源是自動帶入(專櫃合約/範本)、手動輸入，或 LocOptions 非同步載入完成後的重新比對，都走同一套邏輯。
+   * 位置編號比對位置主檔(POS2002)：查得到就回填館別/樓層/區域(代碼進表單、名稱進純顯示控制項)並隱藏警告，
+   * 查不到則全部清空並顯示常駐警告；不論來源是自動帶入、手動輸入，或兩份位置資料非同步載入完成後的重新比對，都走同一套邏輯。
    */
   private syncLocNo(selectedNo: string | null | undefined): void {
-    const selected = this.LocOptions.find(c => c.value === selectedNo);
-    this.locNoWarning = !!selectedNo && !selected;
-
-    const patch: Record<string, string> = {
-      ECR_Group: selected?.tlt_building || '',
-      ECR_SubGroup: selected?.tlt_floor || '',
-      ECR_AreaNo: selected?.area_no || '',
-    };
-
-    if (selected && this.isFormCreateable && !this.dataForm.get('ECR_TLT_Name')?.value) {
-      patch['ECR_TLT_Name'] = selected.Name || '';
+    const opt = this.LocOptions.find(c => c.value === selectedNo);
+    if (opt && this.isFormCreateable && !this.dataForm.get('ECR_TLT_Name')?.value) {
+      const namepatch: Record<string, string> = { ECR_TLT_Name: opt.Name || '' };
+      this.dataForm.patchValue(namepatch, { emitEvent: false });
     }
 
-    this.dataForm.patchValue(patch, { emitEvent: false });
+    // 位置主檔尚未載入：先不動三欄也不顯示警告，等載入完成後會再呼叫一次
+    if (this.locMaster === null) return;
+
+    const loc = selectedNo ? this.locMaster.find(l => l.location_no === selectedNo) : undefined;
+    this.locNoWarning = !!selectedNo && !loc;
+
+    const codes: Record<string, string> = {
+      ECR_Group: loc?.tlt_building || '',
+      ECR_SubGroup: loc?.tlt_floor || '',
+      ECR_AreaNo: loc?.area_no || '',
+    };
+    this.dataForm.patchValue(codes, { emitEvent: false });
+    this.groupNameCtrl.setValue(loc?.building_desc || '');
+    this.subGroupNameCtrl.setValue(loc?.floor_desc || '');
+    this.areaNameCtrl.setValue(loc?.area_desc || '');
   }
 
   /** 判斷 TLT (專櫃編號) 必填 */
