@@ -632,11 +632,12 @@ export class ASS13010CRUComponent extends BasicCruPageComponent<any> implements 
     'original_assetsCode',
   ];
 
-  /** 非財務類欄位：不論是否已攤提皆可編輯，對應驗收條件列出的 8 個欄位。 */
+  /**
+   * 非財務類欄位：不論是否已攤提皆可編輯。
+   * 保管人(keepingPerson)/保管單位(keepingUnit) 僅新增時可填，編輯模式一律鎖定。
+   */
   private readonly nonFinancialEditFields: readonly string[] = [
     'assetsStatus',
-    'keepingPerson',
-    'keepingUnit',
     'user',
     'userUnit',
     'deviceCode',
