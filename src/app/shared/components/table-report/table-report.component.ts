@@ -81,6 +81,8 @@ export class TableReportComponent implements OnChanges, AfterViewInit, OnDestroy
 
   virtualData: any = [];
   @Input() ItemSize = 46;
+  /** 強制停用虛擬捲動（預設 false＝維持資料 ≥30 列才啟用）；小清單彈窗用，避免 Scroller 量測造成資料列延遲出現 */
+  @Input() disableVirtualScroll = false;
   @Input() numToleratedItems?: number;
   get computedNumToleratedItems(): number {
     return this.numToleratedItems ?? Math.ceil(700 / this.ItemSize) * 2;
@@ -324,7 +326,7 @@ export class TableReportComponent implements OnChanges, AfterViewInit, OnDestroy
     this.virtualScrollEnabled = false;
     this.cdr.detectChanges();
     setTimeout(() => {
-      this.virtualScrollEnabled = this.data.length >= 30;
+      this.virtualScrollEnabled = !this.disableVirtualScroll && this.data.length >= 30;
       this.cdr.detectChanges();
     });
   }
@@ -337,7 +339,7 @@ export class TableReportComponent implements OnChanges, AfterViewInit, OnDestroy
       this.hasSearched = true;
     }
 
-    this.virtualScrollEnabled = this.data.length >= 30;
+    this.virtualScrollEnabled = !this.disableVirtualScroll && this.data.length >= 30;
 
     if (changes['data']) {
       this.selectionService.reset();
@@ -511,7 +513,7 @@ export class TableReportComponent implements OnChanges, AfterViewInit, OnDestroy
           this.data = res.Data;
           this._buildSelectableCache();
           this.totalRecords = res.TotalCount || this.data.length;
-          this.virtualScrollEnabled = this.effectiveLazy && this.data.length >= 30;
+          this.virtualScrollEnabled = !this.disableVirtualScroll && this.effectiveLazy && this.data.length >= 30;
           this.virtualData = this.data;
           this.internalData = this.data;
           this.recalculateColumnWidths(this.data, 'reset');

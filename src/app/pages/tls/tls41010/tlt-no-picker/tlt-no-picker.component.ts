@@ -60,12 +60,6 @@ export class TltNoPickerComponent {
 
   readonly dialogVisible = signal(false);
   readonly filterText = signal('');
-  /**
-   * 表格延後掛載旗標：p-dialog 開啟動畫尚未結束前容器寬高還沒定案，
-   * 若這時就掛載 app-table-report(內部有 virtualScroll) 量測到的視窗尺寸會是錯的，導致清單看起來空白。
-   * 因此改成等 app-dialog 的 (show)（對應 p-dialog 的 onShow，動畫完全結束才觸發）之後才掛載表格。
-   */
-  readonly tableReady = signal(false);
 
   /** 依「專櫃代號」或「專櫃名稱」做 contains 篩選（不分大小寫），純前端記憶體運算，不打 API */
   readonly filteredOptions = computed(() => {
@@ -80,14 +74,12 @@ export class TltNoPickerComponent {
 
   openDialog(): void {
     this.filterText.set('');
-    this.tableReady.set(false);
     this.dialogVisible.set(true);
   }
 
   closeDialog(): void {
     this.dialogVisible.set(false);
     this.filterText.set('');
-    this.tableReady.set(false);
   }
 
   onFilterInput(event: Event): void {
