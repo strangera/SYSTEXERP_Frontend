@@ -60,6 +60,8 @@ export class TltNoPickerComponent {
 
   readonly dialogVisible = signal(false);
   readonly filterText = signal('');
+  /** 表格延後掛載旗標：等 app-dialog 的 (show)（p-dialog onShow，開啟動畫完全結束）觸發後才掛載表格 */
+  readonly tableReady = signal(false);
 
   /** 依「專櫃代號」或「專櫃名稱」做 contains 篩選（不分大小寫），純前端記憶體運算，不打 API */
   readonly filteredOptions = computed(() => {
@@ -74,12 +76,14 @@ export class TltNoPickerComponent {
 
   openDialog(): void {
     this.filterText.set('');
+    this.tableReady.set(false);
     this.dialogVisible.set(true);
   }
 
   closeDialog(): void {
     this.dialogVisible.set(false);
     this.filterText.set('');
+    this.tableReady.set(false);
   }
 
   onFilterInput(event: Event): void {
