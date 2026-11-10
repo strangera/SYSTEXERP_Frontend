@@ -9,7 +9,7 @@
     @if (tableReady()) {
       <app-table-report tableKey="TltNoPicker" dataKey="talent_id" [data]="filteredOptions()" [columns]="columns"
         [totalRecords]="filteredOptions().length" [showManage]="false" [showCheckBox]="false" [showCaption]="false"
-        [lazy]="false" emptyMessage="查無資料" (itemClick)="selectRow($event)" [ItemSize]="24.25"></app-table-report>
+        [lazy]="false" emptyMessage="查無資料" (itemClick)="selectRow($event)" [ItemSize]="24.25" [skipVirtualScrollSelfHeal]="true"></app-table-report>
     }
   </div>
 </app-dialog>

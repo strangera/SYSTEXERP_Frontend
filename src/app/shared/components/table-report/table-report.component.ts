@@ -70,6 +70,8 @@ export class TableReportComponent implements OnChanges, AfterViewInit, OnDestroy
   private hasSelfHealedVirtualScroll = false;
 
   // Inputs & Outputs 宣告
+  /** 為 true 時不啟用「變可視時重建虛擬捲動」的自癒機制（呼叫端已自行等容器可視才掛載表格、且資料量大時重建會同步全渲染造成卡頓） */
+  @Input() skipVirtualScrollSelfHeal = false;
   @Input() exportContext?: ExportContext;
   @Input() pageOrientation: string | null = 'Landscape';
   @Input() pageSizeSetting: string | null = 'A3';
@@ -300,7 +302,7 @@ export class TableReportComponent implements OnChanges, AfterViewInit, OnDestroy
    * 強制把虛擬捲動關掉再開啟一次，讓 PrimeNG 整個 Scroller 重新建立、重新量測，不必依賴上述時序巧合。
    */
   ngAfterViewInit(): void {
-    if (!isPlatformBrowser(this.platformId) || typeof IntersectionObserver === 'undefined') return;
+    if (this.skipVirtualScrollSelfHeal || !isPlatformBrowser(this.platformId) || typeof IntersectionObserver === 'undefined') return;
     this.ngZone.runOutsideAngular(() => {
       this.intersectionObserver = new IntersectionObserver((entries) => {
         if (this.hasSelfHealedVirtualScroll || !entries[0]?.isIntersecting) return;
