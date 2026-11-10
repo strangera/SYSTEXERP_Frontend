@@ -401,7 +401,7 @@ export class ASS14010CRUComponent extends BasicCruPageComponent<ass14010detailDa
     return new Date(date.getFullYear(), date.getMonth() + 1, 1 + payDays);
   }
 
-  /** 申報年月僅限雙數月：選到單數月自動進位到下一個雙數月（1→2、3→4…） */
+  /** 申報年月僅限雙數月：選單已隱藏單數月，此處為手動輸入單數月的保險，自動進位到下一個雙數月（1→2、3→4…） */
   private toEvenMonth = (_rowData: Ass14010Supplier, value: Date | null): Record<string, unknown> => {
     if (!(value instanceof Date) || isNaN(value.getTime())) return {};
     const month = value.getMonth() + 1;
@@ -415,8 +415,8 @@ export class ASS14010CRUComponent extends BasicCruPageComponent<ass14010detailDa
       // 發票日期變更 -> 自動帶入付款日期（發票日期次月1號 + 供應商月結天數）
       { field: 'RECEIPT_DATE', header: '發票日期', type: 'date', calculate: (_row, value) => { const d = this.calcTicketDate(value); return d ? { TICKET_DATE: d } : {}; } },
       { field: 'TICKET_DATE', header: '付款日期', type: 'date' },
-      // --- 申報年月：月份選擇器，僅限雙數月（比照 FIN72010 #1042：選到單數月自動進位） ---
-      { field: 'DEC_YM', header: '申報年月', type: 'date', width: '120px', dateFormat: 'yy-mm', view: 'month', calculate: this.toEvenMonth },
+      // --- 申報年月：月份選擇器只顯示雙數月（#1324）；手動輸入單數月仍由 calculate 自動進位（比照 FIN72010 #1042）、存檔另有驗證 ---
+      { field: 'DEC_YM', header: '申報年月', type: 'date', width: '120px', dateFormat: 'yy-mm', view: 'month', evenMonthOnly: true, calculate: this.toEvenMonth },
       { field: 'INV_FORMAT', header: '發票格式', type: 'dropdown', options: [...this.INV_FORMAT_Options], optionLabel: 'label', optionValue: 'value' },
       { field: 'TAX_CODE', header: '稅別', type: 'dropdown', options: [...this.TAX_CODE_Options], optionLabel: 'label', optionValue: 'value' },
       { field: 'REDU_CODE', header: '扣抵別', type: 'dropdown', options: [...this.REDU_CODE_Options], optionLabel: 'label', optionValue: 'value' },
