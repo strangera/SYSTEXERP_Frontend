@@ -60,7 +60,7 @@ export class TLS24020Component extends BasicQueryPageComponent<TLS24020ResultDat
     { label: '抽成類別修正', value: 'TLTIdEdit' },
     { label: '付款別修正', value: 'PayNoEdit' },
     { label: '是否為預售交易修正', value: 'PreOrderEdit' },
-    { label: '交易資料作廢', value: 'VoidEdit' },
+    { label: '作廢交易+作廢交易取消+折讓單', value: 'VoidEdit' },
   ];
   exportContext: ExportContext = {
     apiUrl: 'queryTLS24020',

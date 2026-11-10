@@ -1,4 +1,3 @@
-import { getSYS1000 } from "@service/system/sys1000.service";
 import { Column, formatAmount, formatDate, formatYN } from "@others/component/table/table.model";
 
 // 專櫃編號修正
@@ -93,5 +92,5 @@ export const VoidEditColumn: Column[] = [
   { field: 'Void_Date', header: '作廢日期', format: formatDate },
   { field: 'Void_USR_No', header: '作廢人員編號' },
   { field: 'Void_USR_Name', header: '作廢名稱' },
-  { field: 'TXN_Status', header: '狀態', format: (value) => getSYS1000('TXN_Status', value) },
+  { field: 'Void_TypeName', header: '狀態' },
 ];
