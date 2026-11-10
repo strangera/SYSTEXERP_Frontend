@@ -366,6 +366,9 @@ export class TLS41010CRUComponent extends BasicCruPageComponent<TLS41010Data> im
             continue;
           }
 
+          // 清機提示(日期/時間)：範本值為空就不覆蓋表單現值，兩欄獨立判斷
+          if ((key === 'ECR_SettleDD' || key === 'ECR_SettleHHNN') && (value === null || value === '')) continue;
+
           // 特別處理 ECR_SettleHHNN：可能為 '2330' / 2330 / Date
           if (key === 'ECR_SettleHHNN') {
             patchObj[key] = this.parseSettleTime(value);
