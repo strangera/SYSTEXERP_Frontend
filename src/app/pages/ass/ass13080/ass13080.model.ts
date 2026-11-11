@@ -200,8 +200,11 @@ export interface ASS13080QueryRow {
   /** 變賣廠商 */
   BUYER_VENNO?: string | null;
 
-  /** 傳票 */
+  /** 變賣傳票編號 */
   Voucher_No?: string | null;
+
+  /** 原始購入傳票編號（資產主檔入帳傳票編號） */
+  PURCHASE_VOUCHER_NO?: string | null;
 
   /** 稅額 */
   SALE_TAX?: number | null;
@@ -406,8 +409,11 @@ export interface ASS13080Detail {
   /** 變賣廠商 */
   BUYER_VENNO?: string | null;
 
-  /** 原始購入 / 入帳傳票 */
+  /** 變賣傳票編號 */
   Voucher_No?: string | null;
+
+  /** 原始購入傳票編號（資產主檔入帳傳票編號） */
+  PURCHASE_VOUCHER_NO?: string | null;
 
   /** 變賣稅額 */
   SALE_TAX?: number | null;
