@@ -2488,10 +2488,14 @@ export class ASS13080CRUComponent
             },
 
 
-            error: () => {
+            error: (error) => {
 
               this.messageService.errorBubble(
-                '操作失敗：請稍後再試'
+                '操作失敗：' +
+                (
+                  error?.error?.Message ??
+                  '請稍後再試'
+                )
               );
             },
           });
