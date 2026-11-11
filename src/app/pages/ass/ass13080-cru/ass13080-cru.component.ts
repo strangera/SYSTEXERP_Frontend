@@ -26,7 +26,6 @@ import { ASS13080Service } from '@service/api/ass/ass13080.service';
 
 import {
   DropDownListService,
-  IPOS2013Request,
   ISYS1000Request,
 } from '@service/utility/dropDownList.service';
 
@@ -203,7 +202,7 @@ export class ASS13080CRUComponent
     /** 變賣廠商 */
     soldVendorNo: new FormControl<string | null>(
       null,
-      [Validators.required]
+      [Validators.required, Validators.maxLength(12)]
     ),
 
     /** 原始購入傳票編號（資產主檔入帳傳票，唯讀） */
@@ -278,11 +277,6 @@ export class ASS13080CRUComponent
   }[] = [];
 
   accOptions: {
-    value: string;
-    label: string;
-  }[] = [];
-
-  vendorOptions: {
     value: string;
     label: string;
   }[] = [];
@@ -1985,79 +1979,6 @@ export class ASS13080CRUComponent
           );
       });
 
-
-    // ==========================================================
-    // 變賣廠商
-    // ==========================================================
-
-    this.dropDownListService
-      .queryPOS2013_DropDownList(
-        {} as IPOS2013Request
-      )
-      .pipe(
-        untilDestroyed(this)
-      )
-      .subscribe(res => {
-
-        if (
-          res.Status !== '0000'
-        ) {
-          return;
-        }
-
-
-        /**
-         * 你目前送出的 BUYER_VENNO：
-         *
-         * 00087184
-         *
-         * 與 POS2013 Dropdown 的 No 相同，
-         * 所以這裡使用 No 是正確的。
-         */
-        this.vendorOptions =
-          this.toOpt(
-            res.Data ??
-            []
-          );
-
-
-        /**
-         * 查看舊資料時，
-         * 如果目前值已不存在下拉，
-         * 至少補一筆避免顯示空白。
-         */
-        const currentVendorNo =
-          String(
-            this.df()
-              .soldVendorNo
-              .value ??
-            ''
-          ).trim();
-
-
-        if (
-          currentVendorNo &&
-          !this.vendorOptions.some(
-            x =>
-              x.value ===
-              currentVendorNo
-          )
-        ) {
-
-          this.vendorOptions = [
-
-            {
-              value:
-                currentVendorNo,
-
-              label:
-                currentVendorNo,
-            },
-
-            ...this.vendorOptions,
-          ];
-        }
-      });
   }
 
 

@@ -106,8 +106,8 @@
       <div class="grid p-fluid">
         <app-calendar class="col-12 md:col-6 lg:col-4" calendarType="dateOne" label="變賣日期" controlName="soldDate"
           [control]="df().soldDate" [submitted]="submitted"></app-calendar>
-        <app-dropdown class="col-12 md:col-6 lg:col-4" label="變賣廠商" controlName="soldVendorNo" [options]="vendorOptions"
-          optionLabel="label" optionValue="value" [control]="df().soldVendorNo" [submitted]="submitted"></app-dropdown>
+        <app-input-text class="col-12 md:col-6 lg:col-4" label="變賣廠商" controlName="soldVendorNo"
+          [control]="df().soldVendorNo" [submitted]="submitted" helpMsg="統編或名稱，最多 12 字"></app-input-text>
         <app-input-text class="col-12 md:col-6 lg:col-4" label="原始購入傳票編號" controlName="purchaseVoucherNo"
           [control]="df().purchaseVoucherNo" [submitted]="submitted"></app-input-text>
         <app-input-text class="col-12 md:col-6 lg:col-4" label="變賣傳票編號" controlName="soldVoucherNo"
