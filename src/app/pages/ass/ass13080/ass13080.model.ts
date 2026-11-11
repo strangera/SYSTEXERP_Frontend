@@ -203,7 +203,7 @@ export interface ASS13080QueryRow {
   /** 變賣傳票編號 */
   Voucher_No?: string | null;
 
-  /** 原始購入傳票編號（資產主檔入帳傳票編號） */
+  /** 原始購入傳票編號（資產主檔原始購入傳票編號） */
   PURCHASE_VOUCHER_NO?: string | null;
 
   /** 稅額 */
@@ -412,7 +412,7 @@ export interface ASS13080Detail {
   /** 變賣傳票編號 */
   Voucher_No?: string | null;
 
-  /** 原始購入傳票編號（資產主檔入帳傳票編號） */
+  /** 原始購入傳票編號（資產主檔原始購入傳票編號） */
   PURCHASE_VOUCHER_NO?: string | null;
 
   /** 變賣稅額 */

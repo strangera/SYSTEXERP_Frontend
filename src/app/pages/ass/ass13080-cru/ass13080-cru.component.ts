@@ -205,7 +205,7 @@ export class ASS13080CRUComponent
       [Validators.required, Validators.maxLength(12)]
     ),
 
-    /** 原始購入傳票編號（資產主檔入帳傳票，唯讀） */
+    /** 原始購入傳票編號（資產主檔原始購入傳票，唯讀） */
     purchaseVoucherNo: new FormControl<string | null>(null),
 
     /** 變賣傳票編號（變賣單傳票號，唯讀） */
@@ -943,7 +943,7 @@ export class ASS13080CRUComponent
         d.HANDLE_VENDOR ??
         null,
 
-      // 原始購入傳票 = 資產主檔入帳傳票編號
+      // 原始購入傳票 = 資產主檔原始購入傳票編號
       purchaseVoucherNo:
         d.SUBPOENA_ID ??
         null,
@@ -2318,18 +2318,6 @@ export class ASS13080CRUComponent
 
               this.onCancel();
             },
-
-
-            error: (error) => {
-
-              this.messageService.errorBubble(
-                '操作失敗：' +
-                (
-                  error?.error?.Message ??
-                  '請稍後再試'
-                )
-              );
-            },
           });
       },
     });
@@ -2437,18 +2425,6 @@ export class ASS13080CRUComponent
 
 
               this.onCancel();
-            },
-
-
-            error: (error) => {
-
-              this.messageService.errorBubble(
-                '操作失敗：' +
-                (
-                  error?.error?.Message ??
-                  '請稍後再試'
-                )
-              );
             },
           });
       },
