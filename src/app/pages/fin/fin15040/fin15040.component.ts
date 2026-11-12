@@ -81,6 +81,7 @@ export class FIN15040Component extends BasicQueryPageComponent<FIN15040Data> imp
     ECR_No: [null],                                         // 收銀機號                                     // 是否有統一編號
     PUR_DiscNo: [null],                                         // 折抵代號 (dropdown)
     OnlyB2B: [false],                                        // 僅有B2B發票
+    SaleNoTaxOnly: [false],                                  // 免稅銷售額（只列含免稅額發票）
     INV_Cancel: [null],                                      // 發票狀態
     ...createPaginationConfig([{ field: 'INV_GUIType', order: 1 }, { field: 'INV_GUINumber', order: 1 }])
   });
@@ -105,8 +106,9 @@ export class FIN15040Component extends BasicQueryPageComponent<FIN15040Data> imp
     { field: 'INV_YM1', header: '資料所屬年月', visible: true },
     { field: 'INV_YM2', header: '申報年月', visible: true },
     { field: 'TXN_Uniform', header: '統一編號', visible: true },
-    { field: 'TXN_Net', header: '發票金額', visible: true, format: formatAmount, isTotal: true },
+    { field: 'TXN_Net', header: '應稅銷售額', visible: true, format: formatAmount, isTotal: true },
     { field: 'TXN_Tax', header: '發票稅額', visible: true, format: formatAmount, isTotal: true },
+    { field: 'TXN_SaleNoTax', header: '免稅銷售額', visible: true, format: formatAmount, isTotal: true },
     { field: 'TXN_SaleAmt', header: '發票總金額', visible: true, format: formatAmount, isTotal: true },
     { field: 'PLU_TaxType', header: '課稅別', visible: true, format: (value: string) => this.taxTypeOptions.find(opt => opt.value === value)?.label ?? value },
     { field: 'Voucher_No', header: '傳票號碼', visible: true },
@@ -209,6 +211,7 @@ export class FIN15040Component extends BasicQueryPageComponent<FIN15040Data> imp
             group_name: '合計',
             TXN_Net: res.Data.TotalNet,
             TXN_Tax: res.Data.TotalTax,
+            TXN_SaleNoTax: res.Data.TotalSaleNoTax,
             TXN_SaleAmt: res.Data.TotalAmt
           }];
           this.totalRecords = res.Data.TotalCount;
