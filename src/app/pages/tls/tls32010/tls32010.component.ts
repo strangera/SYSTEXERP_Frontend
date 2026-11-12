@@ -99,6 +99,7 @@ export class TLS32010Component extends BasicQueryPageComponent<TLS32010Data> imp
     ConsumerNum: [false],
   });
   totalRecords = 0;
+  monthSpaceVisible = false;
   historyRequestBody: TLS32010QueryRequest | null = null;
   data: TLS32010Data[] = [];
 
@@ -125,7 +126,7 @@ export class TLS32010Component extends BasicQueryPageComponent<TLS32010Data> imp
     { field: 'SaleAmtRank', header: '營業實績', align: 'right', format: formatAmountCN, groupField: '排名順位' },
     { field: 'CustCntRank', header: '交易筆數', align: 'right', groupField: '排名順位' },
     { field: 'AvgTicketAmtRank', header: '客單價', align: 'right', format: formatAmountCN, groupField: '排名順位' },
-    { field: 'MonthlySpaceEfficiencyRank', header: '月坪效', align: 'right', format: formatAmountCN, groupField: '排名順位' },
+    { field: 'MonthlySpaceEfficiencyRank', header: '月坪效', align: 'right', format: formatAmountCN, groupField: '排名順位', visible: false },
     { field: 'AchievementRateRank', header: '達成率', align: 'right', format: formatAmountCN, groupField: '排名順位' },
     // { field: 'PreOrderAmt', header: '預售業績', align: 'right', format: formatAmountCN },
     { field: 'PreOrderAmt', header: '預售業績', visible: this.isPreSale, format: formatReportInt, align: 'right', isTotal: true },
@@ -185,6 +186,11 @@ export class TLS32010Component extends BasicQueryPageComponent<TLS32010Data> imp
 
   ngOnInit(): void {
     this.initializePage('TLS32010');
+    // 月、半年、年報：營業期間不足的櫃位整列文字標紅（footer 另走 footerData，不受影響）
+    this.columns = this.columns.map(col => ({
+      ...col,
+      cellClass: (row: TLS32010Data) => this.monthSpaceVisible && this.isPartialPeriod(row) ? 'text-red-500' : '',
+    }));
     // 初始化週次選項
     const initialYear = this.queryForm.controls.year.value;
     if (initialYear) {
@@ -456,6 +462,7 @@ export class TLS32010Component extends BasicQueryPageComponent<TLS32010Data> imp
         untilDestroyed(this),
         finalize(() => this.loading = false)
       ).subscribe(response => {
+        this.setMonthSpaceColumnsVisible(['3', '4', '5'].includes(formValue.reportType ?? ''));
         this.historyRequestBody = body; // 這時候歷史請求參數就確定包含了正確的 PreSale 與 ConsumerNum 布林值
 
         const rawData = response.Data || [];
@@ -509,6 +516,17 @@ export class TLS32010Component extends BasicQueryPageComponent<TLS32010Data> imp
       this.historyRequestBody.PreSale = this.queryForm.get('PreSale')?.value === true;
       this.historyRequestBody.ConsumerNum = this.queryForm.get('ConsumerNum')?.value === true;
     }
+  }
+
+  private isPartialPeriod(row: TLS32010Data): boolean {
+    const flag = row?.IsPartialPeriod;
+    return flag === true || flag === 1;
+  }
+
+  private setMonthSpaceColumnsVisible(visible: boolean) {
+    this.monthSpaceVisible = visible;
+    const fields = ['MonthlySpaceEfficiency', 'MonthlySpaceContrib', 'MonthlySpaceEfficiencyRank'];
+    this.columns = this.columns.map(col => fields.includes(col.field) ? { ...col, visible } : col);
   }
 
   setColumns() {
