@@ -22,6 +22,8 @@ import { TLS26040BatchRevertDialogComponent } from './tls26040-batch-revert-dial
 @Component({
   selector: 'app-tls26040',
   templateUrl: './tls26040.component.html',
+  // app-table 不支援欄寬設定，透過 cellClass 指定櫃位名稱欄固定 300px（超過自動換行）
+  styles: [`:host ::ng-deep td.col-tlt-name { width: 300px; max-width: 300px; white-space: normal; word-break: break-all; }`],
   standalone: true,
   imports: [
     MenubarComponent,
@@ -71,7 +73,7 @@ export class TLS26040Component extends BasicQueryPageComponent<TLS26040Data> imp
     { field: 'sad_date', header: '預售日期', visible: true, format: formatDate },
     { field: 'sad_preorder_date', header: '結帳日期', visible: true, format: formatDate },
     { field: 'tlt_no', header: '櫃別編號', visible: true, align: 'left' },
-    { field: 'tlt_name', header: '櫃位名稱', visible: true, align: 'left' },
+    { field: 'tlt_name', header: '櫃位名稱', visible: true, align: 'left', cellClass: () => 'col-tlt-name' },
     { field: 'batch_no', header: '批號', visible: true },
     { field: 'TXN_TotSaleAmt', header: '金額', visible: true, format: formatAmount, align: 'right' },
   ];

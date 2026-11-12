@@ -87,7 +87,7 @@ export class TableSubheaderComponent extends BasicPrintDataComponent implements 
   /** 是否顯示 匯出PDF按鈕 @default true */
 
   @Input() pageOrientation: string | null = 'Landscape'; // PDF橫式
-  @Input() pageSizeSetting: string | null = 'A4'; // PDF A4
+  @Input() pageSizeSetting: string | null = 'A3'; // PDF A3
 
   @Input() showReportPDF = true;
   /** 是否顯示 匯出Excel按鈕 @default true */

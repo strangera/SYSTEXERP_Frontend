@@ -4,6 +4,8 @@ This document provides detailed development patterns, API references, and code e
 
 > **For project overview and basic setup, see [CLAUDE.md](./CLAUDE.md)**
 
+> **table-edit 有兩份**：共用的在 `src/app/shared/components/table-edit`（含 `table-edit.model.ts` 的 `EditColumn`、`table-edit-cell/date-cell.component.ts`）；FIN53010 另有獨立一份在 `src/app/pages/fin/fin53010-cru/table-edit`。改欄位選項前先看頁面 import 的是 `@shared` 還是頁內那份。
+
 ---
 
 ## Table of Contents

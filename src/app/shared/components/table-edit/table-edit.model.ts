@@ -51,6 +51,8 @@ export interface EditColumn {
   dateFormat?: string;
   showSeconds?: boolean;
   view?: CalendarTypeView;
+  /** 僅月份檢視（view=month）生效：月份選擇器隱藏單數月，只顯示 2/4/6/8/10/12（例：申報年月） */
+  evenMonthOnly?: boolean;
   minDate?: Date;
   maxDate?: Date;
   isUserInput?: boolean; // 模板是否當成輸入欄位

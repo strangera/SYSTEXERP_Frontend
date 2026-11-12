@@ -1,4 +1,3 @@
-import { getSYS1000 } from "@service/system/sys1000.service";
 import { Column, formatAmount, formatDate, formatYN } from "@others/component/table/table.model";
 
 // 專櫃編號修正
@@ -56,10 +55,12 @@ export const PayNoEditColumn: Column[] = [
   { field: 'TLT_No', header: '專櫃編號' },
   { field: 'TLT_Name', header: '專櫃名稱' },
   { field: 'PRM_PAY_Name', header: '原付款別' },
-  { field: 'PAY_Name', header: '修正後付款別' },
-  { field: 'TXN_PayAmt', header: '金額', format: formatAmount },
+  { field: 'PRM_TXN_PayAmt', header: '原金額', format: formatAmount },
   { field: 'PRM_TERM_Name', header: '原分期數' },
+  { field: 'PAY_Name', header: '修正後付款別' },
+  { field: 'TXN_PayAmt', header: '修正後金額', format: formatAmount },
   { field: 'TERM_Name', header: '修正後分期數' },
+  { field: 'Edit_Remark', header: '備註' },
   { field: 'UPD_Date', header: '修正日期', format: formatDate },
   { field: 'UPD_USR_No', header: '修正者編號' },
   { field: 'UPD_USR_Name', header: '修正者名稱' },
@@ -93,5 +94,5 @@ export const VoidEditColumn: Column[] = [
   { field: 'Void_Date', header: '作廢日期', format: formatDate },
   { field: 'Void_USR_No', header: '作廢人員編號' },
   { field: 'Void_USR_Name', header: '作廢名稱' },
-  { field: 'TXN_Status', header: '狀態', format: (value) => getSYS1000('TXN_Status', value) },
+  { field: 'Void_TypeName', header: '狀態' },
 ];

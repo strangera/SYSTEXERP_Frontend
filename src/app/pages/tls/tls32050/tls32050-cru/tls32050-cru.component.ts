@@ -38,7 +38,7 @@ export class Tls32050CRUComponent implements OnChanges {
     this.tls32060Service.queryTLS32060(body);
 
   // 欄位定義比照 TLS32060 現有 ReportColumn（館別/中小分類/專櫃編號/專櫃名稱/位置編號等）
-  columns: ReportColumn[] = [
+  columns: ReportColumn[] = ([
     { field: 'BuildingName', header: '館別', visible: true, align: 'left' },
     { field: 'TeamId', header: '單位代碼', visible: true, align: 'left' },
     { field: 'TeamName', header: '單位名稱', visible: true, align: 'left' },
@@ -76,15 +76,31 @@ export class Tls32050CRUComponent implements OnChanges {
     { field: 'Diff_MonthSpaceContrib', header: '月坪貢獻差異', visible: false, format: (value) => formatAmountWithDecimals(value, 0), align: 'right' },
 
     { field: 'Space', header: '營業坪數', visible: true, format: (value) => formatAmountWithDecimals(value, 2), exportFormat: 'decimal2', align: 'right' },
-    { field: 'Base_DaySpaceEff', header: '本期日平均坪效', visible: true, format: formatAmount, align: 'right' },
-  ];
+  ] as ReportColumn[]).map((col): ReportColumn => ({
+    ...col,
+    // 月、半年、年報：單櫃本期或上期營業期間不足時整列標紅（彙總列旗標為 false 不會標）
+    cellClass: (row: TLS32060Response) =>
+      this.monthSpaceVisible && (row?.Base_IsPartialPeriod === true || row?.Comp_IsPartialPeriod === true) ? 'text-red-500' : '',
+  }));
+  private monthSpaceVisible = false;
 
   ngOnChanges(changes: SimpleChanges): void {
     if (changes['visible']?.currentValue === true && this.rowData && this.queryConditions) {
       this.data = [];
       this.totalRecords = 0;
+      this.setMonthSpaceColumnsVisible(['3', '4', '5'].includes(this.queryConditions.ReportType ?? ''));
       this.queryDetail();
     }
+  }
+
+  private setMonthSpaceColumnsVisible(visible: boolean): void {
+    this.monthSpaceVisible = visible;
+    const fields = [
+      'Base_MonthSpaceEff', 'Base_MonthSpaceContrib',
+      'Comp_MonthSpaceEff', 'Comp_MonthSpaceContrib',
+      'Diff_MonthSpaceEff', 'Diff_MonthSpaceContrib',
+    ];
+    this.columns = this.columns.map(col => fields.includes(col.field) ? { ...col, visible } : col);
   }
 
   // 沿用主查詢頁的 historyRequestBody，將被點擊列的 OrgId 帶入 OrgList、

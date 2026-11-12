@@ -33,6 +33,7 @@ const FORMAT_RULES: Record<string, { lengths: number[], chars: string[] }> = {
       [minDate]="cellInput.col.minDate"
       [maxDate]="cellInput.col.maxDate"
       [appendTo]="'body'"
+      [panelStyleClass]="cellInput.col.evenMonthOnly && cellInput.col.view === 'month' ? 'even-month-only' : ''"
       [showIcon]="!isDisabled()"
       [disabled]="isDisabled()"
       (onSelect)="handleSelect()"

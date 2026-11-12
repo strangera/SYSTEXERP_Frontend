@@ -7,6 +7,7 @@
 - Standard Build: `npm run build`
 - Run Tests: `npm run test`
 - Bundle Analyze: `npm run analyze`
+- `src/environments/environment.ts` 的 `BaseUrl`／`ApiUrl` 一律維持 `http://${devApiHost}:5142`（後端 dev 埠），不要改成 `https://localhost:7271` 或其他位址後 commit；本機臨時要換就別 commit 這個檔。
 
 ## Tech Stack & Architecture
 

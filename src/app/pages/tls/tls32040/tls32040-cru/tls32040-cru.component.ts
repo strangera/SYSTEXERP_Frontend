@@ -76,15 +76,36 @@ export class Tls32040CRUComponent implements OnChanges {
     { field: 'Diff_MonthSpaceContrib', header: '月坪貢獻差異', visible: false, format: (value) => formatAmountWithDecimals(value, 0), align: 'right' },
 
     { field: 'Space', header: '營業坪數', visible: true, format: (value) => formatAmountWithDecimals(value, 2), exportFormat: 'decimal2', align: 'right' },
-    { field: 'Base_DaySpaceEff', header: '本期日平均坪效', visible: true, format: formatAmount, align: 'right' },
   ];
+
+  private monthSpaceVisible = false;
 
   ngOnChanges(changes: SimpleChanges): void {
     if (changes['visible']?.currentValue === true && this.rowData && this.queryConditions) {
       this.data = [];
       this.totalRecords = 0;
+      this.setMonthSpaceColumnsVisible(['MONTH', 'HALFYEAR', 'YEAR'].includes(this.queryConditions.ReportType));
       this.queryDetail();
     }
+  }
+
+  // 月、半年、年報：櫃位本期或上期營業期間不足時整列標紅；小計／總計列（field 有值）不標
+  private isPartialPeriod(row: TLS32060Response, field?: string): boolean {
+    return this.monthSpaceVisible && !field && (row.Base_IsPartialPeriod === true || row.Comp_IsPartialPeriod === true);
+  }
+
+  private setMonthSpaceColumnsVisible(visible: boolean): void {
+    this.monthSpaceVisible = visible;
+    const fields = [
+      'Base_MonthSpaceEff', 'Base_MonthSpaceContrib',
+      'Comp_MonthSpaceEff', 'Comp_MonthSpaceContrib',
+      'Diff_MonthSpaceEff', 'Diff_MonthSpaceContrib',
+    ];
+    this.columns = this.columns.map((col): ReportColumn => ({
+      ...col,
+      visible: fields.includes(col.field) ? visible : col.visible,
+      cellClass: (row: TLS32060Response, field?: string) => this.isPartialPeriod(row, field) ? 'text-red-500' : '',
+    }));
   }
 
   // 沿用主查詢頁的 historyRequestBody，僅將被點擊列的 OrgId 帶入 OrgList

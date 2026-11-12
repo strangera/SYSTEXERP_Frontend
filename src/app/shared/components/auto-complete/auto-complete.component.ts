@@ -1,5 +1,5 @@
 import { CommonModule } from '@angular/common'; // 使用 CommonModule
-import { ChangeDetectionStrategy, Component, effect, inject, input, Input, OnInit, output, signal, ViewChild } from '@angular/core';
+import { AfterViewInit, ChangeDetectionStrategy, Component, effect, inject, input, Input, OnInit, output, signal, ViewChild } from '@angular/core';
 import { FormControl, FormsModule, ReactiveFormsModule } from '@angular/forms';
 import { EnterToTabDirective } from '@shared/directive/enter-to-tab.directive';
 import { FieldStateDirective } from '@shared/directive/field-state.directive';
@@ -19,7 +19,7 @@ import { AutoComplete, AutoCompleteCompleteEvent, AutoCompleteModule, AutoComple
   changeDetection: ChangeDetectionStrategy.OnPush,
   hostDirectives: [FieldStateDirective],
 })
-export class AutoCompleteComponent implements OnInit {
+export class AutoCompleteComponent implements OnInit, AfterViewInit {
   protected readonly fieldState = inject(FieldStateDirective, { self: true });
 
   @ViewChild(AutoComplete) private autoComplete?: AutoComplete;
@@ -68,6 +68,39 @@ export class AutoCompleteComponent implements OnInit {
     this.control().valueChanges.subscribe(value => {
       this.valueChange.emit(value);
     })
+  }
+  ngAfterViewInit(): void {
+    this.patchImeComposition();
+  }
+  /**
+   * 修正中文輸入法(IME)組字中輸入，自動帶入後會多出最後一碼的問題。
+   * PrimeNG 在每次 input 都會 updateModel(輸入文字)，若剛好等於某選項的 optionValue，
+   * 會立刻把 input 改寫成 label；但此時 IME 尚未 commit，commit 時又把最後一碼補在 label 後面
+   * (例："000011- 小騎士_續約測試" + "1")。
+   * 處理方式：組字中只觸發搜尋、不回寫 model，等 compositionend 再以最終文字更新。
+   */
+  private patchImeComposition(): void {
+    const ac = this.autoComplete;
+    if (!ac?.inputEL) return;
+    const originalOnInput = ac.onInput.bind(ac);
+    ac.onInput = (event: InputEvent): void => {
+      const target = event.target as HTMLInputElement;
+      if (event.isComposing) {
+        // 借用 forceSelection=true 讓 PrimeNG 略過 updateModel，只做搜尋
+        const forceSelection = ac.forceSelection;
+        ac.forceSelection = true;
+        try {
+          originalOnInput(event);
+        } finally {
+          ac.forceSelection = forceSelection;
+        }
+        return;
+      }
+      // Firefox 在 compositionend 之後還會再送一次 input，此時內容已是帶入後的 label，略過避免覆蓋 model
+      if (target.value === ac.inputValue() && ac.hasSelectedOption()) return;
+      originalOnInput(event);
+    };
+    ac.inputEL.nativeElement.addEventListener('compositionend', (event: CompositionEvent) => originalOnInput(event));
   }
   /**
    * 根據使用者輸入的文字過濾選項。

@@ -20,7 +20,7 @@ import { AccordionModule } from 'primeng/accordion';
 import { ButtonModule } from 'primeng/button';
 import { CheckboxModule } from 'primeng/checkbox';
 import { TableModule } from 'primeng/table';
-import { debounceTime, finalize, map, of, switchMap, tap } from 'rxjs';
+import { debounceTime, finalize, map, of, switchMap } from 'rxjs';
 import { ButtonComponent } from '../../../shared/components/button/button.component';
 import { CalendarComponent } from '../../../shared/components/calendar/calendar.component';
 import { MenubarComponent } from '../../../shared/components/menubar/menubar.component';
@@ -154,6 +154,7 @@ export class TLS32060Component extends BasicQueryPageComponent<TLS32060Response>
   ];
 
   totalRecords = 0;
+  monthSpaceVisible = false;
   data: TLS32060Response[] = [];
   historyRequestBody: TLS32060Request | null = null;
 
@@ -212,14 +213,13 @@ export class TLS32060Component extends BasicQueryPageComponent<TLS32060Response>
 
     // ================= 坪效 Group =================
     { field: 'Space', header: '營業坪數', visible: true, format: (value) => formatAmountWithDecimals(value, 2), exportFormat: 'decimal2', align: 'right', groupField: '坪效' },
-    { field: 'Base_DaySpaceEff', header: '本期日平均坪效', visible: true, format: formatAmount, align: 'right', groupField: '坪效' },
   ];
 
   columnGroup: ColumnGroup[] = [
     { field: '本期', header: '本期' },
     { field: '上期', header: '上期' },
     { field: '差異', header: '差異' },
-    { field: '坪效', header: '坪效' },
+    { field: '坪效', header: '營運效益' },
   ];
 
   tlt_kind_Option = [
@@ -273,14 +273,9 @@ export class TLS32060Component extends BasicQueryPageComponent<TLS32060Response>
     this.initializePage('TLS32060', 'TLS/TLS32060cru', this.queryForm, (frm) => this.onSubmit(frm));
     this.columns = this.columns.map((col): ReportColumn => ({
       ...col,
-      cellClass: () => {
-        switch (col.groupField) {
-          case '本期': return 'bg-group-base';
-          case '上期': return 'bg-group-compare';
-          case '差異': return 'bg-group-diff';
-          case '坪效': return 'bg-group-growth';
-          default: return '';
-        }
+      cellClass: (row: TLS32060Response) => {
+        const groupClass = this.groupBgClass(col.groupField);
+        return this.isPartialPeriod(row) ? `${groupClass} text-red-500` : groupClass;
       },
     }));
 
@@ -352,8 +347,7 @@ export class TLS32060Component extends BasicQueryPageComponent<TLS32060Response>
         return this.dropDownListService.queryTLTBUSSCLASS_DropDownList_new({ queryTLTBUSSCLASSInfos }).pipe(
           map(res => ({ selectedMValues, data: res.Data }))
         );
-      }),
-      tap(result => { console.log('所有 API 呼叫結果：', result); })
+      })
     ).subscribe(result => {
       const groupedData = result.selectedMValues.reduce((accumulator, mValue) => {
         const groupKey = `${mValue.bus_type}_${mValue.No}`;
@@ -414,6 +408,7 @@ export class TLS32060Component extends BasicQueryPageComponent<TLS32060Response>
 
   onSubmit(frm: FormGroup) {
     this.handleSubmit(frm, () => {
+      const showMonthSpace = ['3', '4', '5'].includes(this.dateForm.controls.reportType.value);
       const formValue = {
         ...frm.getRawValue(),
         BaseDateFrom: formatDate(frm.getRawValue().BaseDateFrom, 'yyyy-MM-dd', 'en-US'),
@@ -434,7 +429,6 @@ export class TLS32060Component extends BasicQueryPageComponent<TLS32060Response>
         ConsumerNum: frm.getRawValue().ConsumerNum,   // 帶入 ConsumerNum 狀態
       } as TLS32060Request;
 
-      console.log('查詢請求', formValue);
 this.tls32060Service.queryTLS32060(formValue)
   .pipe(
     finalize(() => this.loading = false),
@@ -442,16 +436,14 @@ this.tls32060Service.queryTLS32060(formValue)
   )
   .subscribe(res => {
 
+    this.setMonthSpaceColumnsVisible(showMonthSpace);
+
     this.data = res.Data ?? [];
 
     this.historyRequestBody = formValue;
 
     // 改這裡：使用後端 TotalCount
     this.totalRecords = res.TotalCount ?? this.data.length;
-
-    console.log('主查詢結果', res.Data);
-    console.log('目前資料筆數', this.data.length);
-    console.log('總筆數 TotalCount', res.TotalCount);
 
     this.queryStateService.setQueryState(
       this.ProgNo,
@@ -790,6 +782,31 @@ this.tls32060Service.queryTLS32060(formValue)
     return String(weekNo);
   }
 
+
+  private groupBgClass(groupField?: string): string {
+    switch (groupField) {
+      case '本期': return 'bg-group-base';
+      case '上期': return 'bg-group-compare';
+      case '差異': return 'bg-group-diff';
+      case '坪效': return 'bg-group-growth';
+      default: return '';
+    }
+  }
+
+  // 月、半年、年報：櫃位本期或上期營業期間不足時整列標紅（彙總列旗標為 false 不會標）
+  private isPartialPeriod(row: TLS32060Response): boolean {
+    return this.monthSpaceVisible && (row?.Base_IsPartialPeriod === true || row?.Comp_IsPartialPeriod === true);
+  }
+
+  private setMonthSpaceColumnsVisible(visible: boolean) {
+    this.monthSpaceVisible = visible;
+    const fields = [
+      'Base_MonthSpaceEff', 'Base_MonthSpaceContrib',
+      'Comp_MonthSpaceEff', 'Comp_MonthSpaceContrib',
+      'Diff_MonthSpaceEff', 'Diff_MonthSpaceContrib',
+    ];
+    this.columns = this.columns.map(col => fields.includes(col.field) ? { ...col, visible } : col);
+  }
 
   // 2. 修正動態欄位開關邏輯
   setColumns() {
