@@ -251,7 +251,6 @@ export class TLS32040Component extends BasicQueryPageComponent<TLS32040Response>
 
     // ================= 坪效 Group =================
     { field: 'Space', header: '營業坪數', visible: true, format: (value) => formatAmountWithDecimals(value, 2), exportFormat: 'decimal2', align: 'right', groupField: '坪效' },
-    { field: 'Base_DaySpaceEff', header: '本期日平均坪效', visible: true, format: formatAmount, align: 'right', groupField: '坪效' },
   ];
   // 報表分組標頭：本期/上期/差異/坪效，基本資訊與預售/消費人數欄位維持無群組（比照 TLS31010 既有慣例）
   columnGroup: ColumnGroup[] = [
@@ -522,10 +521,12 @@ export class TLS32040Component extends BasicQueryPageComponent<TLS32040Response>
 
       } as TLS32040Request;
 
-      console.log('主查詢請求', formValue);
+      // 月、半年、年報才顯示月坪效／月坪貢獻（以本次查詢送出的報表類型為準）
+      const showMonthSpace = ['MONTH', 'HALFYEAR', 'YEAR'].includes(formValue.ReportType);
 
       this.tls32040Service.queryTLS32040(formValue).pipe(finalize(() => this.loading = false), untilDestroyed(this)).subscribe(res => {
 
+        this.setMonthSpaceColumnsVisible(showMonthSpace);
         this.data = res.Data ?? [];                           // 查詢資料
         this.historyRequestBody = formValue;                  // 查詢條件
         this.totalRecords = res.Data.length;              // 等候端
@@ -1081,6 +1082,15 @@ export class TLS32040Component extends BasicQueryPageComponent<TLS32040Response>
     const yearStart = new Date(date.getFullYear(), 0, 1);
     const weekNo = Math.ceil((((date.getTime() - yearStart.getTime()) / 86400000) + 1) / 7);
     return String(weekNo);
+  }
+
+  private setMonthSpaceColumnsVisible(visible: boolean) {
+    const fields = [
+      'Base_MonthSpaceEff', 'Base_MonthSpaceContrib',
+      'Comp_MonthSpaceEff', 'Comp_MonthSpaceContrib',
+      'Diff_MonthSpaceEff', 'Diff_MonthSpaceContrib',
+    ];
+    this.columns = this.columns.map(col => fields.includes(col.field) ? { ...col, visible } : col);
   }
 
   setColumns() {
