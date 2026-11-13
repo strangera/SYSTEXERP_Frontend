@@ -9,6 +9,8 @@ import {
   CreateASS13080Result,
   PrintASS13080Request,
   QueryASS13080Request,
+  QueryDetailASS13080Request,
+  QueryDetailASS13080Response,
   QueryFAASSETChooseListASS13060Request,
   QueryFAASSETChooseListASS13060Response,
   QueryFAASSETChooseListASS13060Result,
@@ -42,6 +44,16 @@ export class ASS13080Service {
           return { ...res, Data: list, TotalCount: total } as ApiResponse<ASS13080QueryRow[]>;
         })
       );
+  }
+
+  /** 查詢資產出售明細（銷項發票資訊） */
+  queryDetailASS13080(
+    body: QueryDetailASS13080Request
+  ): Observable<ApiResponse<QueryDetailASS13080Response[]>> {
+    return this.http.post<ApiResponse<QueryDetailASS13080Response[]>>(
+      `${this.apiUrl}/queryDetailASS13080`,
+      body
+    );
   }
 
   /** 新增（確認變賣） */

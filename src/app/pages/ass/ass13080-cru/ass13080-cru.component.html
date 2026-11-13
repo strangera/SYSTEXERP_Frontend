@@ -127,16 +127,38 @@
           [submitted]="submitted"></app-input-text>
       </div>
 
+      <hr />
+      <h5>銷項發票資訊</h5>
+      <div class="grid p-fluid">
+        <div class="col-12 md:col-6 lg:col-4">
+          <label class="block mb-2">是否開立銷項發票</label>
+          <div class="flex flex-wrap gap-3 p-2">
+            <div class="flex align-items-center">
+              <p-radioButton inputId="isCreateInvY" name="isCreateInv" value="Y"
+                [formControl]="df().isCreateInv"></p-radioButton>
+              <label for="isCreateInvY" class="ml-2">是</label>
+            </div>
+            <div class="flex align-items-center">
+              <p-radioButton inputId="isCreateInvN" name="isCreateInv" value="N"
+                [formControl]="df().isCreateInv"></p-radioButton>
+              <label for="isCreateInvN" class="ml-2">否</label>
+            </div>
+          </div>
+        </div>
+        <app-input-text class="col-12 md:col-6 lg:col-4" label="銷項發票號碼" controlName="invoiceNo"
+          [control]="df().invoiceNo" [submitted]="submitted"></app-input-text>
+      </div>
+
       <div *ngIf="crudstatus === CRUDStatus.Create || crudstatus === CRUDStatus.Edit"
         class="grid justify-content-end gap-2 m-0 mt-4 border-top-1 surface-border pt-3">
         <app-button *ngIf="crudstatus === CRUDStatus.Create" label="確認變賣" (click)="onCreateSold()"
           [disabled]="!isFormCreateable"></app-button>
 
         <app-button *ngIf="crudstatus === CRUDStatus.Edit" label="取消變賣" (click)="onCancelSold()"
-          [disabled]="!hasPermission(Actions.Edit)"></app-button>
+          [disabled]="!hasPermission(Actions.Edit) || isAssetSold || isSaleLocked"></app-button>
 
         <app-button *ngIf="crudstatus === CRUDStatus.Edit" label="變賣審核" (click)="onApproveSold()"
-          [disabled]="!hasPermission(Actions.Audit)"></app-button>
+          [disabled]="!hasPermission(Actions.Audit) || !isPendingApprove || isSaleLocked"></app-button>
       </div>
     </form>
   </p-panel>

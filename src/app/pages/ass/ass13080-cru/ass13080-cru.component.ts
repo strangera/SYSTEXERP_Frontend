@@ -1,5 +1,5 @@
 import { NgIf } from '@angular/common';
-import { Component, OnInit, computed } from '@angular/core';
+import { Component, OnInit, computed, inject } from '@angular/core';
 import {
   FormControl,
   FormsModule,
@@ -24,6 +24,8 @@ import { ASS11040Service } from '@service/api/ass/ass11040.service';
 import { ASS13010Service } from '@service/api/ass/ass13010.service';
 import { ASS13080Service } from '@service/api/ass/ass13080.service';
 
+import { DropdownApiService } from '@service/utility/dropdown-api.service';
+
 import {
   DropDownListService,
   ISYS1000Request,
@@ -42,6 +44,7 @@ import { InputTextComponent } from '@shared/components/input-text/input-text.com
 import { CRUDStatus } from '@shared/models/system/CRUDstatus';
 
 import { PanelModule } from 'primeng/panel';
+import { RadioButtonModule } from 'primeng/radiobutton';
 
 import {
   Observable,
@@ -81,6 +84,7 @@ import {
   imports: [
     MenubarComponent,
     PanelModule,
+    RadioButtonModule,
     FormsModule,
     ReactiveFormsModule,
     InputTextComponent,
@@ -202,13 +206,10 @@ export class ASS13080CRUComponent
     /** 變賣廠商 */
     soldVendorNo: new FormControl<string | null>(
       null,
-      [Validators.required, Validators.maxLength(12)]
+      [Validators.required]
     ),
 
-    /** 原始購入傳票編號（資產主檔原始購入傳票，唯讀） */
-    purchaseVoucherNo: new FormControl<string | null>(null),
-
-    /** 變賣傳票編號（變賣單傳票號，唯讀） */
+    /** 原始購入傳票編號 */
     soldVoucherNo: new FormControl<string | null>(null),
 
     /** 變賣金額(含稅) */
@@ -225,6 +226,12 @@ export class ASS13080CRUComponent
 
     /** 資產註記 */
     assetRemark: new FormControl<string | null>(null),
+
+    /** 是否開立銷項發票 Y:是 N:否 */
+    isCreateInv: new FormControl<string | null>(null),
+
+    /** 銷項發票號碼 */
+    invoiceNo: new FormControl<string | null>(null),
   });
 
 
@@ -280,6 +287,37 @@ export class ASS13080CRUComponent
     value: string;
     label: string;
   }[] = [];
+
+  vendorOptions: {
+    value: string;
+    label: string;
+  }[] = [];
+
+
+  private readonly dropdownApi = inject(DropdownApiService);
+
+  /** ASSET_STATUS = 9：才可審核 */
+  get isPendingApprove(): boolean {
+    return String(this.dataForm.controls.assetStatus.value ?? '').trim() === '9';
+  }
+
+  /**
+   * 變賣單狀態 = 2 (已審核) 或 3 (已取消)：不可再異動。
+   *
+   * 查詢 SP 的 ASSET_STATUS 即 FAASSSALEM.ASSETSALE_STATUS
+   * (1:未審核 2:已審核 3:已取消)，取自查詢頁帶入的 rowdata，
+   * 不受 detailASS13010 回填的資產狀態影響。
+   */
+  get isSaleLocked(): boolean {
+    const row = this.rowdata as Partial<ASS13080Detail> | undefined;
+    const status = String(row?.ASSETSALE_STATUS ?? row?.ASSET_STATUS ?? '').trim();
+    return status === '2' || status === '3';
+  }
+
+  /** ASSET_STATUS = 5 (已變賣)：不可再取消變賣 */
+  get isAssetSold(): boolean {
+    return String(this.dataForm.controls.assetStatus.value ?? '').trim() === '5';
+  }
 
 
   constructor(
@@ -438,6 +476,13 @@ export class ASS13080CRUComponent
           '[ASS13080] ASSET_PK_ID missing',
           row
         );
+      }
+
+      /**
+       * 銷項發票資訊不依賴 ASSET_PK_ID，獨立載入。
+       */
+      if (assetId) {
+        this.loadInvoiceInfo(assetId);
       }
     }
 
@@ -755,6 +800,68 @@ export class ASS13080CRUComponent
 
 
   /**
+   * 銷項發票資訊：queryDetailASS13080
+   */
+  private loadInvoiceInfo(assetId: string): void {
+
+    this.ass13080Service
+      .queryDetailASS13080({
+        ASSET_ID: assetId,
+      })
+      .pipe(
+        untilDestroyed(this)
+      )
+      .subscribe(res => {
+
+        if (res.Status !== '0000') {
+          return;
+        }
+
+        const rows =
+          Array.isArray(res.Data)
+            ? res.Data
+            : res.Data
+              ? [res.Data]
+              : [];
+
+        /**
+         * 同一資產可能有多筆變賣紀錄，
+         * 優先取有發票資訊的那一筆。
+         */
+        const row =
+          rows.find(
+            x =>
+              x.InvoiceNo ||
+              x.IsCreateINV
+          ) ??
+          rows[0];
+
+        const invoiceNo =
+          String(row?.InvoiceNo ?? '').trim();
+
+        const isCreateInv =
+          String(row?.IsCreateINV ?? '')
+            .trim()
+            .toUpperCase() ||
+          (invoiceNo ? 'Y' : '');
+
+        this.dataForm.patchValue(
+          {
+            isCreateInv:
+              isCreateInv || null,
+
+            invoiceNo:
+              invoiceNo || null,
+          },
+          {
+            emitEvent: false,
+          }
+        );
+      });
+  }
+
+
+  /**
    * 已取得 ChooseList Row，
    * 再查 detailASS13010。
    */
@@ -943,11 +1050,6 @@ export class ASS13080CRUComponent
         d.HANDLE_VENDOR ??
         null,
 
-      // 原始購入傳票 = 資產主檔原始購入傳票編號
-      purchaseVoucherNo:
-        d.SUBPOENA_ID ??
-        null,
-
       soldVoucherNo:
         d.HANDLE_VID ??
         null,
@@ -1076,9 +1178,6 @@ export class ASS13080CRUComponent
         // 採購
         poNo:
           d.poNo,
-
-        purchaseVoucherNo:
-          d.purchaseVoucherNo,
 
         buyDate:
           d.buyDate,
@@ -1241,11 +1340,6 @@ export class ASS13080CRUComponent
         poNo:
           d.poNo,
 
-        // 優先用查詢列（後端 PURCHASE_VOUCHER_NO），沒有才用資產明細
-        purchaseVoucherNo:
-          current.purchaseVoucherNo ??
-          d.purchaseVoucherNo,
-
         buyDate:
           d.buyDate,
 
@@ -1281,6 +1375,77 @@ export class ASS13080CRUComponent
 
         assetRemark:
           d.assetRemark,
+
+
+        // ======================================================
+        // ★ 折舊資訊（detailASS13010）
+        // ======================================================
+
+        deprAccNo:
+          detail.STYPE_ID ??
+          current.deprAccNo ??
+          null,
+
+        accuDeprAccNo:
+          detail.STYPE_ID2 ??
+          current.accuDeprAccNo ??
+          null,
+
+        deprYears:
+          detail.FIR_EXP_YEAR ??
+          detail.EXP_YEAR ??
+          null,
+
+        chgYears:
+          detail.CHANGE_EXP_YEAR ??
+          null,
+
+        chgAmt:
+          detail.CHANGE_AMT ??
+          null,
+
+        deprDue:
+          this.computeDeprDue(
+            detail.DEPRE_SDATE,
+            detail.EXP_MONTH
+          ),
+
+        amortAmt:
+          detail.TAL_DEPRE_AMT ??
+          null,
+
+        amortMonths:
+          detail.TAL_DEPRE_MON ??
+          null,
+
+        unamortAmt:
+          this.computeUnamortAmt(
+            d.buyAmt,
+            detail.CHANGE_AMT ?? null,
+            detail.TAL_DEPRE_AMT ?? null
+          ),
+
+
+        // 保管 / 使用
+        keepUserNo:
+          detail.HOLD_EMP_ID ??
+          current.keepUserNo ??
+          null,
+
+        keepOrgId:
+          detail.HOLD_ORG_ID ??
+          current.keepOrgId ??
+          null,
+
+        useUserNo:
+          detail.USE_EMP_ID ??
+          current.useUserNo ??
+          null,
+
+        useOrgId:
+          detail.USE_ORG_ID ??
+          current.useOrgId ??
+          null,
 
 
         // ======================================================
@@ -1464,10 +1629,6 @@ export class ASS13080CRUComponent
           null,
 
 
-        purchaseVoucherNo:
-          r.PURCHASE_VOUCHER_NO ??
-          null,
-
         soldVoucherNo:
           r.Voucher_No ??
           r.HANDLE_VID ??
@@ -1526,9 +1687,6 @@ export class ASS13080CRUComponent
           null,
 
         poNo:
-          null,
-
-        purchaseVoucherNo:
           null,
 
         buyDate:
@@ -1606,6 +1764,38 @@ export class ASS13080CRUComponent
       {
         emitEvent: false,
       }
+    );
+  }
+
+
+  /**
+   * 折舊到期 (yyyyMM)：
+   * 攤提起始日期 + 折舊年限(月) - 1 個月。
+   */
+  private computeDeprDue(
+    startDate: string | null | undefined,
+    expMonth: number | null | undefined
+  ): number | null {
+
+    if (!startDate || !expMonth) {
+      return null;
+    }
+
+    const start = new Date(startDate);
+
+    if (Number.isNaN(start.getTime())) {
+      return null;
+    }
+
+    const end = new Date(
+      start.getFullYear(),
+      start.getMonth() + expMonth - 1,
+      1
+    );
+
+    return (
+      end.getFullYear() * 100 +
+      end.getMonth() + 1
     );
   }
 
@@ -1979,6 +2169,79 @@ export class ASS13080CRUComponent
           );
       });
 
+
+    // ==========================================================
+    // 變賣廠商
+    // ==========================================================
+
+    this.dropdownApi
+      .queryPos2013({ VEN_Flag: '' })
+      .pipe(
+        untilDestroyed(this)
+      )
+      .subscribe(options => {
+
+        /**
+         * Text  = VEN_No - Name
+         * Value = VEN_Uniform (統編，POS2013 回傳欄位 No)
+         *
+         * 後端 GetBuyerASS13080 以 VEN_Uniform 查廠商；
+         * 同一統編可能對應多筆 VEN_No，僅保留第一筆。
+         */
+        const seen = new Set<string>();
+
+        this.vendorOptions =
+          (options ?? [])
+            .map(opt => ({
+              value: String(opt['No'] ?? '').trim(),
+              label: opt.label,
+            }))
+            .filter(opt => {
+              if (!opt.value || seen.has(opt.value)) {
+                return false;
+              }
+              seen.add(opt.value);
+              return true;
+            });
+
+
+        /**
+         * 查看舊資料時，
+         * 如果目前值已不存在下拉，
+         * 至少補一筆避免顯示空白。
+         */
+        const currentVendorNo =
+          String(
+            this.df()
+              .soldVendorNo
+              .value ??
+            ''
+          ).trim();
+
+
+        if (
+          currentVendorNo &&
+          !this.vendorOptions.some(
+            x =>
+              x.value ===
+              currentVendorNo
+          )
+        ) {
+
+          this.vendorOptions = [
+
+            {
+              value:
+                currentVendorNo,
+
+              label:
+                currentVendorNo,
+            },
+
+            ...this.vendorOptions,
+          ];
+        }
+      });
   }
 
 
@@ -1991,10 +2254,6 @@ export class ASS13080CRUComponent
     const readonlyControls = [
 
       this.df().soldNo,
-
-      // 原始購入傳票由資產帶出、變賣傳票審核後才有，新增時皆唯讀
-      this.df().purchaseVoucherNo,
-      this.df().soldVoucherNo,
 
       /**
        * assetNo 不 disable
@@ -2039,6 +2298,9 @@ export class ASS13080CRUComponent
       this.df().maintContractNo,
 
       this.df().assetRemark,
+
+      // 銷項發票號碼唯讀；是否開立銷項發票新增時可點選
+      this.df().invoiceNo,
     ];
 
 
@@ -2189,8 +2451,13 @@ export class ASS13080CRUComponent
               }
 
 
+              const invoiceNo =
+                res.Data?.InvoiceNo;
+
               this.messageService.successBubble(
-                '新增成功'
+                invoiceNo
+                  ? `新增成功，已自動開立銷項發票：${invoiceNo}`
+                  : '新增成功'
               );
 
 
@@ -2318,6 +2585,14 @@ export class ASS13080CRUComponent
 
               this.onCancel();
             },
+
+
+            error: () => {
+
+              this.messageService.errorBubble(
+                '操作失敗：請稍後再試'
+              );
+            },
           });
       },
     });
@@ -2425,6 +2700,14 @@ export class ASS13080CRUComponent
 
 
               this.onCancel();
+            },
+
+
+            error: () => {
+
+              this.messageService.errorBubble(
+                '操作失敗：請稍後再試'
+              );
             },
           });
       },

@@ -17,7 +17,8 @@ import { InputNumberRangeComponent } from '@shared/components/input-number-range
 import { InputNumberComponent } from '@shared/components/input-number/input-number.component';
 import { InputTextComponent } from '@shared/components/input-text/input-text.component';
 import { TableReportComponent } from '@shared/components/table-report/table-report.component';
-import { ReportColumn } from '@shared/components/table-report/table-report.model';
+import { AddButton, ReportColumn } from '@shared/components/table-report/table-report.model';
+import { Actions } from '@shared/service/permission-guard.service';
 import { removeEmptyValues } from '@shared/utils/object-utils';
 import { ApiResponse } from '@shared/utils/rxjs-operators/validate-api-response';
 import { AccordionModule } from 'primeng/accordion';
@@ -269,6 +270,56 @@ export class ASS13080Component extends BasicQueryPageComponent<ASS13080QueryRow>
             this.totalRecords.set(res.TotalCount ?? 0);
           },
         });
+    });
+  }
+
+  /** 變賣單狀態 2(已審核)/3(已取消)：編輯 disabled，僅能檢視 */
+  public readonly editDisabled = (row: ASS13080QueryRow): boolean => {
+    const status = String(row.ASSET_STATUS ?? '').trim();
+    return status === '2' || status === '3';
+  };
+
+  /** 列內操作：變賣審核（僅 ASSET_STATUS = 1 可點，其餘或無審核權限皆 disable） */
+  public readonly addButton: AddButton[] = [
+    {
+      label: '變賣審核',
+      icon: 'pi pi-check-circle',
+      action: (row: ASS13080QueryRow) => this.onApprove(row),
+      disabled: (row: ASS13080QueryRow) =>
+        !this.hasPermission(Actions.Audit) ||
+        String(row.ASSET_STATUS ?? '').trim() !== '1',
+    },
+  ];
+
+  /** 變賣審核（FAASSSALEM.ID） */
+  onApprove(row: ASS13080QueryRow): void {
+    if (!row.ID) {
+      this.messageService.warnBubble('缺少變賣單 ID，無法審核');
+      return;
+    }
+
+    this.messageService.confirm({
+      header: '變賣審核',
+      message: `是否確認審核變賣單 ${row.ASSET_SALENO ?? ''}？`,
+      accept: () => {
+        this.messageService.blockUi();
+        this.ass13080Service
+          .approveASS13080({ ID: row.ID as number })
+          .pipe(
+            untilDestroyed(this),
+            finalize(() => this.messageService.unblockUi())
+          )
+          .subscribe({
+            next: res => {
+              if (res.Status !== '0000') {
+                this.messageService.errorBubble('操作失敗：' + (res.Message ?? ''));
+                return;
+              }
+              this.messageService.successBubble('審核成功');
+              this.onSubmit(this.queryForm);
+            },
+          });
+      },
     });
   }
 

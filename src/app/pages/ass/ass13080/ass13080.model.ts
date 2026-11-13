@@ -490,6 +490,39 @@ export interface ASS13080Detail {
 
 
 // ============================================================
+// Query Detail (queryDetailASS13080)
+// ============================================================
+
+export interface QueryDetailASS13080Request extends ApiRequest {
+
+  /** 商場代碼(0=不限制) */
+  MID?: number | null;
+
+  /** 分店編號 */
+  STO_NO?: string | null;
+
+  /** 資產代號 */
+  ASSET_ID?: string | null;
+}
+
+
+export interface QueryDetailASS13080Response {
+
+  /** 資產編號 */
+  ASSET_ID?: string | null;
+
+  /** GLS6001 傳票編號 */
+  Voucher_No?: string | null;
+
+  /** 是否開立銷項發票 Y:是 N:否 */
+  IsCreateINV?: string | null;
+
+  /** 銷項發票號碼 */
+  InvoiceNo?: string | null;
+}
+
+
+// ============================================================
 // Create
 // ============================================================
 
@@ -519,6 +552,9 @@ export interface CreateASS13080Result {
 
   /** 變賣單號 */
   ASSET_SALENO?: string;
+
+  /** 自動開立的銷項發票號碼 */
+  InvoiceNo?: string | null;
 
   ErrCode?: number;
 
