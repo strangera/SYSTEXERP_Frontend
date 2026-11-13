@@ -209,7 +209,10 @@ export class ASS13080CRUComponent
       [Validators.required]
     ),
 
-    /** 原始購入傳票編號 */
+    /** 原始購入傳票編號（資產主檔原始購入傳票，唯讀） */
+    purchaseVoucherNo: new FormControl<string | null>(null),
+
+    /** 變賣傳票編號（變賣單傳票號，唯讀） */
     soldVoucherNo: new FormControl<string | null>(null),
 
     /** 變賣金額(含稅) */
@@ -1629,6 +1632,10 @@ export class ASS13080CRUComponent
           null,
 
 
+        purchaseVoucherNo:
+          r.PURCHASE_VOUCHER_NO ??
+          null,
+
         soldVoucherNo:
           r.Voucher_No ??
           r.HANDLE_VID ??
@@ -1687,6 +1694,9 @@ export class ASS13080CRUComponent
           null,
 
         poNo:
+          null,
+
+        purchaseVoucherNo:
           null,
 
         buyDate:
@@ -2254,6 +2264,10 @@ export class ASS13080CRUComponent
     const readonlyControls = [
 
       this.df().soldNo,
+
+      // 原始購入傳票由資產帶出、變賣傳票審核後才有，新增時皆唯讀
+      this.df().purchaseVoucherNo,
+      this.df().soldVoucherNo,
 
       /**
        * assetNo 不 disable
