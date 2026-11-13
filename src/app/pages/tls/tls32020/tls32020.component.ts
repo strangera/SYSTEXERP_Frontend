@@ -17,15 +17,13 @@ import { MenubarComponent } from '@shared/components/menubar/menubar.component';
 import { MultiSelectComponent } from '@shared/components/multi-select/multi-select.component';
 import { RadiobuttonComponent } from '@shared/components/radiobutton/radiobutton.component';
 import { TableReportComponent } from '@shared/components/table-report/table-report.component';
-import { formatAmountWithDecimals, ReportColumn } from '@shared/components/table-report/table-report.model';
-import { formatReportInt, formatReportRatio, formatReportSpace } from '@pages/tls/TLS30000/common/report-number-format.util';
+import { formatAmount, formatAmountWithDecimals, ReportColumn } from '@shared/components/table-report/table-report.model';
 import { FileExportService } from '@shared/service/file-export.service';
 import { AccordionModule } from 'primeng/accordion';
 import { ButtonModule } from 'primeng/button';
 import { CheckboxModule } from 'primeng/checkbox';
 import { auditTime, merge, shareReplay, take } from 'rxjs';
 import { CategorySelectComponent } from 'src/app/shared/biz-components/category-select/category-select.component';
-import { TableTLS32020Component } from './table-tls32020/table-tls32020.component';
 
 // 交易筆數/客單價/月坪效/月坪貢獻類欄位：千分位、四捨五入到整數位。
 // Intl.NumberFormat 僅建立一次，避免表格每個儲存格都重新建立 locale formatter。
@@ -77,7 +75,6 @@ const WEEK_OPTIONS = Array.from({ length: 53 }, (_, i) => ({
     ButtonModule, TableReportComponent, AsyncPipe, MenubarComponent,
     ButtonComponent, AccordionModule, ReactiveFormsModule, TranslateModule, RadiobuttonComponent,
     MultiSelectComponent, CalendarRangeComponent, CategorySelectComponent, CheckboxModule,
-    TableTLS32020Component,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
@@ -195,7 +192,26 @@ export class TLS32020Component extends BasicQueryPageComponent<TLS32020Data> imp
   private readonly blankWhenWeekly = (fmt: (value: number) => string) =>
     (value: number, rowIndex?: number, row?: unknown): string =>
       this.historyRequestBody?.DayType === '2' ? '' : this.blankInGrandTotal(fmt)(value, rowIndex, row);
+  private updatePyeffHeaders(dayType: string | null): void {
+    const prefix = dayType === '1' ? '日' : '月';
 
+    const headerMap: Record<string, string> = {
+      ComparePyeff: `${prefix}坪效`,
+      ComparePyContrib: `${prefix}坪貢獻`,
+      BasePyeff: `${prefix}坪效`,
+      BasePyContrib: `${prefix}坪貢獻`,
+      DiffPyeff: `${prefix}坪效差異`,
+      DiffPyContrib: `${prefix}坪貢獻差異`
+    };
+
+    this.columns = this.columns.map(col =>
+      headerMap[col.field]
+        ? { ...col, header: headerMap[col.field] }
+        : col
+    );
+
+    this.cdr.markForCheck();
+  }
   // 報表欄位結構 (已補齊 BasePyeff/PyContrib, ComparePyeff/PyContrib)
   // 表頭三層群組：topGroupField (基準期/比較期/差異) > groupField (營業額/客單價/坪效/預售消費) > 個別欄位
   columns: ReportColumn[] = [
@@ -203,44 +219,60 @@ export class TLS32020Component extends BasicQueryPageComponent<TLS32020Data> imp
     { field: 'BuildingName', header: '館別', align: 'left', visible: this.isShowBuilding },
 
     // ======================= 比較期 (Compare) 欄位 =======================
-    { field: 'CompareTarget', header: '營業目標', align: 'right', format: formatReportInt, isSubTotal: true, groupField: 'compareRevenue', topGroupField: 'compare' },
-    { field: 'CompareSale', header: '營業實績', align: 'right', format: formatReportInt, isSubTotal: true, groupField: 'compareRevenue', topGroupField: 'compare' },
-    { field: 'CompareAchieveRate', header: '達成率', align: 'right', format: formatReportRatio, isSubTotal: true, groupField: 'compareRevenue', topGroupField: 'compare' },
+    { field: 'CompareTarget', header: '營業目標', align: 'right', format: formatAmount, isSubTotal: true, groupField: 'compareRevenue', topGroupField: 'compare' },
+    { field: 'CompareSale', header: '營業實績', align: 'right', format: formatAmount, isSubTotal: true, groupField: 'compareRevenue', topGroupField: 'compare' },
+    { field: 'CompareAchieveRate', header: '達成率', align: 'right', format: (value: number) => `${((value ?? 0) * 100).toFixed(1)}%`, isSubTotal: true, groupField: 'compareRevenue', topGroupField: 'compare' },
     { field: 'CompareTxnCnt', header: '交易筆數', align: 'right', format: formatInt, isSubTotal: true, groupField: 'compareATV', topGroupField: 'compare' },
-    { field: 'CompareTicket', header: '客單價', align: 'right', format: formatReportInt, isSubTotal: true, groupField: 'compareATV', topGroupField: 'compare' },
+    { field: 'CompareTicket', header: '客單價', align: 'right', format: formatInt, isSubTotal: true, groupField: 'compareATV', topGroupField: 'compare' },
     { field: 'CompareTltSpace', header: '坪數', align: 'right', format: this.blankInGrandTotal((value: number) => formatAmountWithDecimals(value, 2)), isSubTotal: true, groupField: 'compareSalesPerArea', topGroupField: 'compare' },
-    { field: 'ComparePyeff', header: this.queryForm.controls.DayType.value === '1' ? '日坪效' : '月坪效', align: 'right', format: this.blankWhenWeekly(formatInt), isSubTotal: true, groupField: 'compareSalesPerArea', topGroupField: 'compare' },
-    { field: 'ComparePyContrib', header: this.queryForm.controls.DayType.value === '1' ? '日坪貢獻' : '月坪貢獻', align: 'right', format: this.blankWhenWeekly(formatInt), isSubTotal: true, groupField: 'compareSalesPerArea', topGroupField: 'compare' },
-    { field: 'Comp_PrePerformance', header: '預售實績', visible: this.isPreSale, align: 'right', format: formatReportInt, isSubTotal: true, groupField: 'comparePreSaleConsumer', topGroupField: 'compare' },
+    {
+      field: 'ComparePyeff',
+      header: '月坪效',
+      align: 'right',
+      format: this.blankWhenWeekly(formatInt),
+      isSubTotal: true,
+      groupField: 'compareSalesPerArea',
+      topGroupField: 'compare'
+    },
+    {
+      field: 'ComparePyContrib',
+      header: '月坪貢獻',
+      align: 'right',
+      format: this.blankWhenWeekly(formatInt),
+      isSubTotal: true,
+      groupField: 'compareSalesPerArea',
+      topGroupField: 'compare'
+    },
+    { field: 'Comp_PrePerformance', header: '預售實績', visible: this.isPreSale, align: 'right', format: formatAmount, isSubTotal: true, groupField: 'comparePreSaleConsumer', topGroupField: 'compare' },
     { field: 'Comp_ConsumerNum', header: '消費人數', visible: this.isConsumerNum, align: 'right', format: formatInt, isSubTotal: true, groupField: 'comparePreSaleConsumer', topGroupField: 'compare' },
-    { field: 'Comp_ConsumerOrder', header: '消費客單', visible: this.isConsumerNum, align: 'right', format: formatReportInt, isSubTotal: true, groupField: 'comparePreSaleConsumer', topGroupField: 'compare' },
-    { field: 'CompareMonthTarget', header: '月營業目標', align: 'right', format: formatReportInt, isSubTotal: true, groupField: 'compareMonth', topGroupField: 'compare' },
-    { field: 'CompareMonthSale', header: '營業實績', align: 'right', format: formatReportInt, isSubTotal: true, groupField: 'compareMonth', topGroupField: 'compare' },
-    { field: 'CompareMonthAchieveRate', header: '完成率', align: 'right', format: formatReportRatio, isSubTotal: true, groupField: 'compareMonth', topGroupField: 'compare' },
+    { field: 'Comp_ConsumerOrder', header: '消費客單', visible: this.isConsumerNum, align: 'right', format: formatInt, isSubTotal: true, groupField: 'comparePreSaleConsumer', topGroupField: 'compare' },
+    { field: 'CompareMonthTarget', header: '月營業目標', align: 'right', format: formatAmount, isSubTotal: true, groupField: 'compareMonth', topGroupField: 'compare' },
+    { field: 'CompareMonthSale', header: '營業實績', align: 'right', format: formatAmount, isSubTotal: true, groupField: 'compareMonth', topGroupField: 'compare' },
+    { field: 'CompareMonthAchieveRate', header: '完成率', align: 'right', format: (value: number) => `${((value ?? 0) * 100).toFixed(1)}%`, isSubTotal: true, groupField: 'compareMonth', topGroupField: 'compare' },
     // ======================= 基準期 (Base) 欄位 =======================
-    { field: 'BaseTarget', header: '營業目標', align: 'right', format: formatReportInt, isSubTotal: true, groupField: 'revenue', topGroupField: 'base' },
-    { field: 'BaseSale', header: '營業實績', align: 'right', format: formatReportInt, isSubTotal: true, groupField: 'revenue', topGroupField: 'base' },
-    { field: 'BaseAchieveRate', header: '達成率', align: 'right', format: formatReportRatio, isSubTotal: true, groupField: 'revenue', topGroupField: 'base' },
+    { field: 'BaseTarget', header: '營業目標', align: 'right', format: formatAmount, isSubTotal: true, groupField: 'revenue', topGroupField: 'base' },
+    { field: 'BaseSale', header: '營業實績', align: 'right', format: formatAmount, isSubTotal: true, groupField: 'revenue', topGroupField: 'base' },
+    { field: 'BaseAchieveRate', header: '達成率', align: 'right', format: (value: number) => `${((value ?? 0) * 100).toFixed(1)}%`, isSubTotal: true, groupField: 'revenue', topGroupField: 'base' },
     { field: 'BaseTxnCnt', header: '交易筆數', align: 'right', format: formatInt, isSubTotal: true, groupField: 'atv', topGroupField: 'base' },
-    { field: 'BaseTicket', header: '客單價', align: 'right', format: formatReportInt, isSubTotal: true, groupField: 'atv', topGroupField: 'base' },
+    { field: 'BaseTicket', header: '客單價', align: 'right', format: formatInt, isSubTotal: true, groupField: 'atv', topGroupField: 'base' },
     { field: 'BaseTltSpace', header: '坪數', align: 'right', format: this.blankInGrandTotal((value: number) => formatAmountWithDecimals(value, 2)), isSubTotal: true, groupField: 'salesPerArea', topGroupField: 'base' },
-    { field: 'BasePyeff', header: this.queryForm.controls.DayType.value === '1' ? '日坪效' : '月坪效', align: 'right', format: this.blankWhenWeekly(formatInt), isSubTotal: true, groupField: 'salesPerArea', topGroupField: 'base' },
-    { field: 'BasePyContrib', header: this.queryForm.controls.DayType.value === '1' ? '日坪貢獻' : '月坪貢獻', align: 'right', format: this.blankWhenWeekly(formatInt), isSubTotal: true, groupField: 'salesPerArea', topGroupField: 'base' },
-    { field: 'Base_PrePerformance', header: '預售實績', visible: this.isPreSale, align: 'right', format: formatReportInt, isSubTotal: true, groupField: 'preSaleConsumer', topGroupField: 'base' },
+    { field: 'BasePyeff', header: '月坪效', align: 'right', format: this.blankWhenWeekly(formatInt), isSubTotal: true, groupField: 'salesPerArea', topGroupField: 'base' },
+    { field: 'BasePyContrib', header: '月坪貢獻', align: 'right', format: this.blankWhenWeekly(formatInt), isSubTotal: true, groupField: 'salesPerArea', topGroupField: 'base' },
+    { field: 'Base_PrePerformance', header: '預售實績', visible: this.isPreSale, align: 'right', format: formatAmount, isSubTotal: true, groupField: 'preSaleConsumer', topGroupField: 'base' },
     { field: 'Base_ConsumerNum', header: '消費人數', visible: this.isConsumerNum, align: 'right', format: formatInt, isSubTotal: true, groupField: 'preSaleConsumer', topGroupField: 'base' },
-    { field: 'Base_ConsumerOrder', header: '消費客單', visible: this.isConsumerNum, align: 'right', format: formatReportInt, isSubTotal: true, groupField: 'preSaleConsumer', topGroupField: 'base' },
+    { field: 'Base_ConsumerOrder', header: '消費客單', visible: this.isConsumerNum, align: 'right', format: formatInt, isSubTotal: true, groupField: 'preSaleConsumer', topGroupField: 'base' },
 
     // ======================= 差異 (Difference) 欄位 =======================
-    { field: 'DiffAmt', header: '業績差異', align: 'right', format: formatReportInt, isSubTotal: true, groupField: 'diffRevenue', topGroupField: 'diff' },
-    { field: 'GrowthRate', header: '成長率', align: 'right', format: formatReportRatio, isSubTotal: true, groupField: 'diffRevenue', topGroupField: 'diff' },
+    { field: 'DiffAmt', header: '業績差異', align: 'right', format: formatAmount, isSubTotal: true, groupField: 'diffRevenue', topGroupField: 'diff' },
+    { field: 'GrowthRate', header: '成長率', align: 'right', format: (value: number) => `${((value ?? 0) * 100).toFixed(1)}%`, isSubTotal: true, groupField: 'diffRevenue', topGroupField: 'diff' },
     { field: 'DiffTxn', header: '交易筆數差異', align: 'right', format: formatInt, isSubTotal: true, groupField: 'diffATV', topGroupField: 'diff' },
-    { field: 'DiffTicket', header: '客單價差異', align: 'right', format: formatReportInt, isSubTotal: true, groupField: 'diffATV', topGroupField: 'diff' },
+    { field: 'DiffTicket', header: '客單價差異', align: 'right', format: formatInt, isSubTotal: true, groupField: 'diffATV', topGroupField: 'diff' },
     { field: 'DiffSquare', header: '坪數差異', align: 'right', format: this.blankInGrandTotal((value: number) => formatAmountWithDecimals(value, 2)), isSubTotal: true, groupField: 'diffSalesPerArea', topGroupField: 'diff' },
-    { field: 'DiffPyeff', header: this.queryForm.controls.DayType.value === '1' ? '日坪效差異' : '月坪效差異', align: 'right', format: this.blankWhenWeekly(formatInt), isSubTotal: true, groupField: 'diffSalesPerArea', topGroupField: 'diff' },
-    { field: 'DiffPyContrib', header: this.queryForm.controls.DayType.value === '1' ? '日坪貢獻差異' : '月坪貢獻差異', align: 'right', format: this.blankWhenWeekly(formatInt), isSubTotal: true, groupField: 'diffSalesPerArea', topGroupField: 'diff' },
-    { field: 'Diff_PrePerformance', header: '預售實績差異', visible: this.isPreSale, align: 'right', format: formatReportInt, isSubTotal: true, groupField: 'diffPreSaleConsumer', topGroupField: 'diff' },
+    { field: 'DiffPyeff', header: '月坪效差異', align: 'right', format: this.blankWhenWeekly(formatInt), isSubTotal: true, groupField: 'diffSalesPerArea', topGroupField: 'diff' },
+    { field: 'DiffPyContrib', header: '月坪貢獻差異', align: 'right', format: this.blankWhenWeekly(formatInt), isSubTotal: true, groupField: 'diffSalesPerArea', topGroupField: 'diff' },
+    { field: 'Diff_PrePerformance', header: '預售實績差異', visible: this.isPreSale, align: 'right', format: formatAmount, isSubTotal: true, groupField: 'diffPreSaleConsumer', topGroupField: 'diff' },
     { field: 'Diff_ConsumerNum', header: '消費人數差異', visible: this.isConsumerNum, align: 'right', format: formatInt, isSubTotal: true, groupField: 'diffPreSaleConsumer', topGroupField: 'diff' },
-    { field: 'Diff_ConsumerOrder', header: '消費客單差異', visible: this.isConsumerNum, align: 'right', format: formatReportInt, isSubTotal: true, groupField: 'diffPreSaleConsumer', topGroupField: 'diff' },
+    { field: 'Diff_ConsumerOrder', header: '消費客單差異', visible: this.isConsumerNum, align: 'right', format: formatInt, isSubTotal: true, groupField: 'diffPreSaleConsumer', topGroupField: 'diff' },
 
     //先拿掉 { field: 'BasePreOrderAmt', header: '預售業績', visible: this.isPreSale, format: formatAmount, align: 'right', isSubTotal: true },
   ];
@@ -268,6 +300,7 @@ export class TLS32020Component extends BasicQueryPageComponent<TLS32020Data> imp
   ];
 
   ngOnInit(): void {
+    this.updatePyeffHeaders(this.queryForm.controls.DayType.value);
     this.initializePage('TLS32020');
 
     // 底色依「頂層分組」(基準期/比較期/差異) 套用。
@@ -288,7 +321,6 @@ export class TLS32020Component extends BasicQueryPageComponent<TLS32020Data> imp
     this.applyRequiredByDayType('3');
     this.calculateDateRanges('3');
     this.updateYMColumnHeader(this.queryForm.controls.DayType.value);
-    this.updatePyeffContribColumnHeader(this.queryForm.controls.DayType.value);
     this.updateMonthCumulativeColumnVisibility(this.queryForm.controls.DayType.value);
 
     this.bindDayTypeChanges();
@@ -334,7 +366,6 @@ export class TLS32020Component extends BasicQueryPageComponent<TLS32020Data> imp
     this.applyRequiredByDayType(type);
     this.calculateDateRanges(type);
     this.updateYMColumnHeader(type);
-    this.updatePyeffContribColumnHeader(type);
     this.updateMonthCumulativeColumnVisibility(type);
   }
 
@@ -784,49 +815,6 @@ export class TLS32020Component extends BasicQueryPageComponent<TLS32020Data> imp
   }
 
 
-  /**
-   * 依 DayType 動態更新「坪效 / 坪貢獻」欄位 Header。
-   * DayType = 1：顯示日坪效 / 日坪貢獻。
-   * 其他 DayType：顯示月坪效 / 月坪貢獻。
-   */
-  private updatePyeffContribColumnHeader(dayType: string | null): void {
-    if (!dayType) return;
-
-    const isDaily = dayType === '1';
-
-    this.columns = this.columns.map(col => {
-      switch (col.field) {
-        // 比較期
-        case 'ComparePyeff':
-          return { ...col, header: isDaily ? '日坪效' : '月坪效' };
-
-        case 'ComparePyContrib':
-          return { ...col, header: isDaily ? '日坪貢獻' : '月坪貢獻' };
-
-        // 基準期
-        case 'BasePyeff':
-          return { ...col, header: isDaily ? '日坪效' : '月坪效' };
-
-        case 'BasePyContrib':
-          return { ...col, header: isDaily ? '日坪貢獻' : '月坪貢獻' };
-
-        // 差異
-        case 'DiffPyeff':
-          return { ...col, header: isDaily ? '日坪效差異' : '月坪效差異' };
-
-        case 'DiffPyContrib':
-          return { ...col, header: isDaily ? '日坪貢獻差異' : '月坪貢獻差異' };
-
-        default:
-          return col;
-      }
-    });
-
-    // OnPush 模式下通知畫面更新
-    this.cdr.markForCheck();
-  }
-
-
   /** 月累積三欄（月營業目標/營業實績/完成率）僅日營業報表(DayType=1)顯示，隨報表類型選項即時切換。 */
   private updateMonthCumulativeColumnVisibility(dayType: string | null): void {
     if (!dayType) return;
@@ -887,6 +875,8 @@ export class TLS32020Component extends BasicQueryPageComponent<TLS32020Data> imp
           takeUntilDestroyed(this.destroyRef),
         ).subscribe(response => {
           this.historyRequestBody = body;
+          this.updatePyeffHeaders(body.DayType);
+
           const allData = response.Data;
 
           // --- 數據分離與處理 ---
