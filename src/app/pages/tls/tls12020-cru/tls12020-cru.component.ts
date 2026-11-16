@@ -210,72 +210,24 @@ export class TLS12020CRUComponent extends BasicCruPageComponent<any> implements 
 
           this.dataForm.patchValue(patch, { emitEvent: false });
         } else {
-          // 用選到的 value 去撈明細
-          const vendorBody = { VEN_Flag: '', VEN_Uniform: selected.value };
-          this.tls12020Service.queryTLS12010_POS2013(vendorBody).pipe(untilDestroyed(this)).subscribe(res => {
+          // 從潛在客戶主檔抓最新一筆帶入
+          this.tls12020Service.queryTLS12020ven_uniform({ ven_uniform: selected.value }).pipe(untilDestroyed(this)).subscribe(res => {
             if (res?.Status === '0000' && Array.isArray(res.Data) && res.Data.length) {
               const item = res.Data[0];
-              // 將 raw 放回對應下拉選項，並存完整明細
               (selected as any).raw = item;
               this.selectedVendorDetails = item;
               const patch: any = {
-                vendorUID: item.VEN_Uniform || item.VEN_No || selected.value || '',
-                vendorCName: item.VEN_Name || item.VEN_ShortName || selected.Name || '',
-                vendorEName: item.VEN_EngName ?? item.VEN_ShortName ?? '',
-                VEN_Addr: item.VEN_Address || item.VEN_Addr || item.VEN_GUIAddr || selected.VEN_Address || '',
-                VEN_Boss: item.VEN_ContactPerson || item.CHARGE_STAFF || item.VEN_Contact || '',
-                VEN_BossTel: item.VEN_Tel || item.CHARGE_TEL || item.ORDER_TEL || '',
-                VEN_BossTitle: item.VEN_CheckTitle || item.CHARGE_TITLE || '',
-                VEN_BossMobile: item.VEN_BossMobile || item.CHARGE_TEL || '',
-                VEN_BossEmail: item.VEN_Email || item.VEN_GUIEmail || '',
-                VEN_BossFax: item.VEN_Fax || item.VEN_GUIFax || '',
-                // 額外明細欄位同步入 form (若存在)
-                VEN_No: item.VEN_No,
-                VEN_Uniform: item.VEN_Uniform,
-                VEN_RemitFeeMode: item.VEN_RemitFeeMode,
-                VEN_Post: item.VEN_Post,
-                VEN_PayType: item.VEN_PayType,
-                VEN_BNK_No: item.VEN_BNK_No,
-                VEN_BNK_BranchNo: item.VEN_BNK_BranchNo,
-                VEN_BankAccountNo: item.VEN_BankAccountNo,
-                VEN_AccountName: item.VEN_AccountName,
-                VEN_PayConditionDay: item.VEN_PayConditionDay,
-                VEN_CheckTitle: item.VEN_CheckTitle,
-                VEN_Status: item.VEN_Status,
-                GUI_ID_WIRE: item.GUI_ID_WIRE,
-                VEN_Remark: item.VEN_Remark,
-                CRT_Date: item.CRT_Date,
-                CRT_USR_No: item.CRT_USR_No,
-                CRT_USR_Name: item.CRT_USR_Name,
-                UPD_Date: item.UPD_Date,
-                UPD_USR_No: item.UPD_USR_No,
-                UPD_USR_Name: item.UPD_USR_Name,
-                CHARGE_STAFF: item.CHARGE_STAFF,
-                CHARGE_TITLE: item.CHARGE_TITLE,
-                CHARGE_PID: item.CHARGE_PID,
-                CHARGE_TEL: item.CHARGE_TEL,
-                CHARGE_ADDR: item.CHARGE_ADDR,
-                CHARGE_EMAIL: item.CHARGE_EMAIL,
-                ORDER_ADDR: item.ORDER_ADDR,
-                ORDER_TEL: item.ORDER_TEL,
-                ORDER_FAX: item.ORDER_FAX,
-                FACTO_ADDR: item.FACTO_ADDR,
-                FACTO_TEL: item.FACTO_TEL,
-                FACTO_FAX: item.FACTO_FAX,
-                DELIVERY: item.DELIVERY,
-                RETURN_ORDER: item.RETURN_ORDER,
-                DELIVERY_LIMIT: item.DELIVERY_LIMIT,
-                VEN_ORDER_ADDR: item.VEN_ORDER_ADDR,
-                VEN_ORDER_TEL: item.VEN_ORDER_TEL,
-                VEN_ORDER_FAX: item.VEN_ORDER_FAX,
-                VEN_FACTO_ADDR: item.VEN_FACTO_ADDR,
-                VEN_FACTO_TEL: item.VEN_FACTO_TEL,
-                VEN_FACTO_FAX: item.VEN_FACTO_FAX,
-                VEN_DELIVERY: item.VEN_DELIVERY,
-                VEN_RETURN_ORDER: item.VEN_RETURN_ORDER,
-                VEN_DELIVERY_LIMIT: item.VEN_DELIVERY_LIMIT,
+                vendorCName: item.VEN_Name || selected.Name || '',
+                vendorEName: item.VEN_EngName ?? '',
+                brand: item.tlt_name ?? '',
+                bus_type: item.bus_type ?? '',
+                VEN_Boss: item.VEN_ContactPerson ?? '',
+                VEN_BossTel: item.VEN_BossTel ?? '',
+                VEN_BossTitle: item.VEN_BossTitle ?? '',
+                VEN_BossMobile: item.VEN_BossMobile ?? '',
+                VEN_BossEmail: item.VEN_BossEmail ?? '',
+                VEN_Addr: item.VEN_Addr ?? '',
               };
-
               this.dataForm.patchValue(patch, { emitEvent: false });
             } else {
               this.dataForm.patchValue({ vendorCName: '', vendorEName: '', VEN_Addr: '', VEN_Boss: '', VEN_BossTel: '', VEN_BossTitle: '', VEN_BossMobile: '', VEN_BossEmail: '', VEN_BossFax: '' }, { emitEvent: false });

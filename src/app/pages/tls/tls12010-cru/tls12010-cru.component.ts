@@ -239,11 +239,6 @@ export class TLS12010CRUComponent extends BasicCruPageComponent<Potential_Custom
         return;
       }
 
-      // 統編：查詢廠商資料
-      if (cusType !== '1') return;
-      if (value && value.length >= 8) {
-        this.fetchVendorData(value);
-      }
     });
 
     // 最後設為 false，代表資料已匯入完成，之後就會開始觸發 valueChanges
@@ -441,52 +436,6 @@ export class TLS12010CRUComponent extends BasicCruPageComponent<Potential_Custom
       // 若找不到，清空欄位或保留原值，看你的需求
       this.dataForm.get('contact_USR_Name')?.setValue('');
     }
-  }
-
-  // 統編變化
-  fetchVendorData(uniformId: string) {
-    const body = {
-      VEN_Flag: "1",
-      VEN_Uniform: uniformId
-    };
-
-    this.tls12010Service.queryTLS12010_POS2013(body).pipe(
-      untilDestroyed(this)
-    ).subscribe({
-      next: (response) => {
-        // Assuming the API returns a list and we take the first match
-        if (response && response.Data && response.Data.length > 0) {
-          const vendor = response.Data[0];
-
-          console.log('統編變化查詢結果', response.Data);
-
-          // 將 API 結果寫入表單對應欄位
-          this.dataForm.patchValue({
-            VEN_Name: vendor.VEN_Name || null, // 廠商名稱(中文) 
-            VEN_EngName: vendor.VEN_EngName || null, // 廠商名稱(英文)
-
-            VEN_BossTel: vendor.VEN_Tel || null,         // 廠商聯絡人電話 (對應 API 的公司電話)
-            VEN_BossTitle: vendor.CHARGE_TITLE || null,         // 廠商聯絡人頭銜
-            VEN_BossFax: vendor.VEN_Fax || null,         // 廠商聯絡人傳真
-            VEN_BossEmail: vendor.VEN_Email || null,     // 廠商聯絡人電子郵件
-
-            VEN_Addr: vendor.VEN_GUIAddr || null,    // 郵寄地址
-            VEN_Address: vendor.VEN_Address || null, // 公司營登地址
-
-          }, { emitEvent: false }); // 使用 emitEvent: false 避免觸發其他連動
-
-          // 更新快取，確保在切換類型時能還原資料
-          this.cachedVendorData = {
-            cus_uniform_id: uniformId,
-            VEN_Name: vendor.VEN_Name || '',
-            VEN_EngName: vendor.VEN_EngName || ''
-          };
-        }
-      },
-      error: (err) => {
-        console.error('Failed to fetch vendor data', err);
-      }
-    });
   }
 
   // 只設 validator，不 reset 值；供 init 和 onCusTypeChange 共用
