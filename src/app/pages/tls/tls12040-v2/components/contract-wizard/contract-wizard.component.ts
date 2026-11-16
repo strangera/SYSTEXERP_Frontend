@@ -584,11 +584,18 @@ export class ContractWizardComponent extends BasicCruPageComponent<any> implemen
       'feedback_date', 'due_date', 'contact_Date'
     ];
 
+    // DB 回傳的 CHAR 欄位可能帶 trailing space，全部 trim 避免下拉比對失敗
+    const trimmedData: any = {};
+    for (const key of Object.keys(data)) {
+      const val = data[key];
+      trimmedData[key] = typeof val === 'string' ? val.trim() : val;
+    }
+
     const processedData = {
-      ...data,
-      vendor_ven_no: data.ven_uniform || data.vendor_ven_no || '',
-      check_typeList: data.check_type
-        ? data.check_type.split(',').map((s: string) => s.trim())
+      ...trimmedData,
+      vendor_ven_no: trimmedData.ven_uniform || trimmedData.vendor_ven_no || '',
+      check_typeList: trimmedData.check_type
+        ? trimmedData.check_type.split(',').map((s: string) => s.trim())
         : []
     };
 
@@ -1235,7 +1242,7 @@ export class ContractWizardComponent extends BasicCruPageComponent<any> implemen
           `招商編號：${formData.apply_no || response.applyNo || ''}`,
           `版本編號：${formData.contract_subno || ''}`,
           `專櫃編號：${formData.tlt_no || response.tltNo || ''}`,
-          `廠商編號：${formData.ven_uniform || ''}`,
+          `廠商編號：${formData.ven_no || ''}`,
           `品牌（專櫃名稱）：${formData.tlt_name || ''}`
         ].join('\n');
 

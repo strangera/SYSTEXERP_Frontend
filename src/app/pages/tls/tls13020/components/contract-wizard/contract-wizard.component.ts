@@ -639,11 +639,19 @@ export class ContractWizardComponent extends BasicCruPageComponent<any> implemen
       'feedback_date', 'due_date', 'contact_Date'
     ];
 
+    // DB 回傳的 CHAR 欄位可能帶 trailing space，全部 trim 避免下拉比對失敗
+    const trimmedData: any = {};
+    for (const key of Object.keys(data)) {
+      const val = data[key];
+      trimmedData[key] = typeof val === 'string' ? val.trim() : val;
+    }
+
     const processedData = {
-      ...data,
-      vendor_ven_no: data.ven_no || data.vendor_ven_no || '',
-      check_typeList: data.check_type
-        ? data.check_type.split(',').map((s: string) => s.trim())
+      ...trimmedData,
+      vendor_ven_no: trimmedData.ven_no || trimmedData.vendor_ven_no || '',
+      check_day: trimmedData.check_day || null,
+      check_typeList: trimmedData.check_type
+        ? trimmedData.check_type.split(',').map((s: string) => s.trim())
         : []
     };
 
@@ -1136,6 +1144,25 @@ export class ContractWizardComponent extends BasicCruPageComponent<any> implemen
 
     this.wizardState.contractInfo = this.dataForm.getRawValue() as ContractInfo;
 
+    // 抽成別相關必填（與 TLS13010 一致，直接在 wizard inline 卡控）
+    const tltTermType = (this.dataForm.get('tlt_term_type')?.value || '').trim();
+    const mtotalVal = this.dataForm.get('tlt_ctype_mtotal')?.value;
+    const isMtotalEmpty = !mtotalVal || (typeof mtotalVal === 'string' && !mtotalVal.trim());
+    if (['4', '6'].includes(tltTermType) && isMtotalEmpty) {
+      this.submitted = true;
+      if (this.step1Component) this.step1Component.submitted = true;
+      this.messageService.warnBubble('當前抽成別需要選擇包底類別');
+      return false;
+    }
+    const overallVal = this.dataForm.get('overall_status')?.value;
+    const isOverallEmpty = !overallVal || (typeof overallVal === 'string' && !overallVal.trim());
+    if (['4', '5', '6'].includes(tltTermType) && isOverallEmpty) {
+      this.submitted = true;
+      if (this.step1Component) this.step1Component.submitted = true;
+      this.messageService.warnBubble('當前抽成別需要選擇超出部份處理方式');
+      return false;
+    }
+
     const result = this.validatorService.validateStep1(this.dataForm, this.wizardState.locationData);
     if (!result.isValid) {
       this.submitted = true;
@@ -1278,6 +1305,12 @@ export class ContractWizardComponent extends BasicCruPageComponent<any> implemen
 
   // ========== 儲存 ==========
   async onSave(): Promise<void> {
+    // 最後一步存檔前，補驗 Step 1（使用者可能回到 Step 1 修改後直接存）
+    if (this.currentStep !== 0 && !this.validateStep1()) {
+      this.currentStep = 0;
+      return;
+    }
+
     if (!this.validateCurrentStep()) {
       return;
     }
@@ -1302,7 +1335,7 @@ export class ContractWizardComponent extends BasicCruPageComponent<any> implemen
           `招商編號：${formData.apply_no || response.applyNo || ''}`,
           `版本編號：${formData.contract_subno || ''}`,
           `專櫃編號：${formData.tlt_no || response.tltNo || ''}`,
-          `廠商編號：${formData.ven_uniform || ''}`,
+          `廠商編號：${formData.ven_no || ''}`,
           `品牌（專櫃名稱）：${formData.tlt_name || ''}`
         ].join('\n');
 

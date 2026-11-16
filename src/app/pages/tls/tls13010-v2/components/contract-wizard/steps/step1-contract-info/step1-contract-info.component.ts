@@ -473,12 +473,8 @@ export class Step1ContractInfoComponent implements OnInit, OnChanges, OnDestroy 
       return;
     }
 
-    // 先檢查廠編是否已被其他櫃號使用；已被使用就不帶任何資料，
-    // 避免多打廠商聯絡/潛在客戶兩隻 API，也不會跳出與失敗訊息矛盾的成功提示
-    this.checkVendorOccupied(venNo, () => {
-      this.loadVendorContactInfo(vendorVenNo);
-      if (vendorNo) this.loadPotentialCustomerData(vendorNo);
-    });
+    this.loadVendorContactInfo(vendorVenNo);
+    if (vendorNo) this.loadPotentialCustomerData(vendorNo);
   }
 
   /** 根據廠商編號查詢POS2013廠商聯絡資訊並自動帶入 */
@@ -509,26 +505,7 @@ export class Step1ContractInfoComponent implements OnInit, OnChanges, OnDestroy 
     });
   }
 
-  /**
-   * 選定廠商後即時檢查該廠編是否已被其他櫃號的未作廢合約使用。
-   * 未被使用時才呼叫 onAvailable（帶入聯絡/潛在客戶資料）；已被使用則清空選取。
-   */
-  private checkVendorOccupied(venNo: string, onAvailable: () => void): void {
-    if (!venNo) return;
-    const tltNo = this.form.get('tlt_no')?.value ?? '';
-    this.tls13010Service.checkVendorOccupied(venNo, tltNo).subscribe({
-      next: (occupiedTltNo) => {
-        if (occupiedTltNo) {
-          this.messageService.errorBubble(`此廠編已被櫃號${occupiedTltNo}使用！不可選取！`);
-          this.onVendorChange('');
-        } else {
-          onAvailable();
-        }
-      }
-    });
-  }
-
-  private loadPotentialCustomerData(vendorNo: string): void {
+private loadPotentialCustomerData(vendorNo: string): void {
     const request = {
       PageSize: 100, PageIndex: 1, OrderBy: '', Offset: 0, SortBy: [],
       CreatedDateStart: null, CreatedDateEnd: null, contact_USR_Name: '',
