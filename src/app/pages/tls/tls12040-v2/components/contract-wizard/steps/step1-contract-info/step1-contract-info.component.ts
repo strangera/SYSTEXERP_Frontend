@@ -37,12 +37,49 @@ import { BusinessClassificationService } from '@pages/tls/shared/services/busine
 import { DateValidationService } from '@pages/tls/shared/services/date-validation.service';
 import { TLS12040ValidationService } from '@pages/tls/shared/services/tls12040-validation.service';
 import { TableModule } from 'primeng/table';
-import { debounceTime, distinctUntilChanged, forkJoin, Subscription } from 'rxjs';
+import { catchError, debounceTime, distinctUntilChanged, forkJoin, of, Subscription } from 'rxjs';
 import { LocationItem } from '../../../../core/models/contract/location-item.interface';
 
 interface DropdownOption {
   label: string;
   value: string | number;
+}
+
+interface VendorInfoData {
+  ven_no: string;
+  ven_uniform: string;
+  VEN_Name: string;
+  VEN_Address: string;
+  email: string;
+  invoice_email: string;
+  CHECK_TITLE: string;
+  contact_tel: string;
+  contact_fax: string;
+  contact_addr: string;
+  bank_id: string;
+  vendor_acct_name: string;
+  vendor_acct_no: string;
+  paytype: string;
+  check_day: string;
+}
+
+interface PotentialCustomerData {
+  id: number;
+  cus_uniform_id: string;
+  VEN_Name: string;
+  VEN_EngName: string | null;
+  bus_type: string | null;
+  tlt_name: string | null;
+  tlt_EngName: string | null;
+  VEN_Boss: string;
+  VEN_BossTel: string;
+  VEN_BossTitle: string | null;
+  VEN_BossFax: string | null;
+  VEN_BossMobile: string | null;
+  VEN_BossEmail: string | null;
+  VEN_Addr: string | null;
+  VEN_Address: string | null;
+  VEN_PersonInCharge: string | null;
 }
 
 @Component({
@@ -107,6 +144,8 @@ export class Step1ContractInfoComponent implements OnInit, OnChanges, OnDestroy 
   private isLoadingExistingData = false;
   private isLoadingRenewalData = false;
   private lastRenewalVenNo: string | null = null;
+  /** 暫存 POS2013 資料，供多筆潛在客戶 Dialog 選完後合併使用 */
+  private pendingPos2013Data: VendorInfoData | null = null;
 
   // 位置表格欄位定義
   locationEditColumns: EditColumn[] = [
@@ -699,31 +738,19 @@ export class Step1ContractInfoComponent implements OnInit, OnChanges, OnDestroy 
 
   // ========== 廠商變更處理 ==========
 
-  /**
-   * 廠商變更處理（增強版）
-   */
   onVendorChange(vendorVenNo: string): void {
     if (!vendorVenNo?.trim()) {
-      // 清空所有相關欄位
       this.form.patchValue({
-        vendor_no: '',
-        ven_no: '',
-        ven_uniform: '',
-        VEN_Name: '',
-        VEN_Address: '',
-        vendor_acct_name: '',
-        tlt_name: '',
-        bus_type: '',
-        contact_tel: '',
-        contact_fax: ''
+        vendor_no: '', ven_no: '', ven_uniform: '', VEN_Name: '', VEN_Address: '',
+        vendor_acct_name: '', tlt_name: '', bus_type: '', contact_tel: '', contact_fax: ''
       }, { emitEvent: false });
       return;
     }
 
-    const selectedOption = this.pos2013Options.find((opt: any) => opt.value === vendorVenNo);
+    const selectedOption = this.pos2013Options.find((opt: { value: string }) => opt.value === vendorVenNo);
     if (!selectedOption) return;
 
-    // A. 帶入廠商基本資料
+    // A. 帶入廠商基本資料（來自下拉快取）
     this.form.patchValue({
       vendor_no: selectedOption.No || '',
       ven_no: selectedOption.VEN_No || selectedOption.value,
@@ -732,112 +759,137 @@ export class Step1ContractInfoComponent implements OnInit, OnChanges, OnDestroy 
       VEN_Address: selectedOption.VEN_Address || '',
       vendor_acct_name: selectedOption.Name || selectedOption.label || ''
     }, { emitEvent: false });
-
-    // 標記為已觸碰
-    this.form.get('ven_no')?.markAsTouched();
-    this.form.get('ven_uniform')?.markAsTouched();
-    this.form.get('VEN_Name')?.markAsTouched();
-    this.form.get('VEN_Address')?.markAsTouched();
-    this.form.get('vendor_acct_name')?.markAsTouched();
-
+    ['ven_no', 'ven_uniform', 'VEN_Name', 'VEN_Address', 'vendor_acct_name'].forEach(f => this.form.get(f)?.markAsTouched());
     this.messageService.successBubble('已自動填入廠商編號、廠商名稱、公司登記地址和帳戶名稱');
 
-    // B. 載入潛在客戶資料或續約資料
+    // B. 載入廠商詳細資料
     const applyType = this.form.get('apply_type')?.value;
     if (applyType === '2' && this.isCreateMode) {
-      // 續約模式：載入原合約資料
+      // 續約：從既有合約載入，POS2013 補充銀行/付款欄位
       this.loadRenewalData(vendorVenNo);
+      if (!this.isViewMode) {
+        this.loadVendorContactInfoForRenewal(vendorVenNo);
+      }
     } else {
-      // 無條件查詢潛在客戶資料（帶入大分類等欄位）
-      this.loadPotentialCustomerData(selectedOption.No || '');
-    }
-
-    // C. 載入 POS2013 廠商聯絡資訊（不限 apply_type，僅排除檢視模式）
-    if (!this.isViewMode) {
-      this.loadVendorContactInfo(vendorVenNo);
+      // 新約/其他：TLS12010 優先，POS2013 補缺
+      this.loadVendorInfoCombined(selectedOption.No || '', vendorVenNo);
     }
 
     this.emitDataChange();
   }
 
-  // ========== 潛在客戶資料 ==========
+  // ========== 潛在客戶 + POS2013 合併載入 ==========
 
   /**
-   * 載入潛在客戶資料
+   * 並行查詢 TLS12010（潛在客戶）與 POS2013（廠商聯絡），
+   * TLS12010 欄位優先，空值才用 POS2013 補。
    */
-  private loadPotentialCustomerData(venUniform: string): void {
+  private loadVendorInfoCombined(venUniform: string, venNo: string): void {
     const request = {
-      PageSize: 100,
-      PageIndex: 1,
-      OrderBy: '',
-      Offset: 0,
-      SortBy: [],
-      CreatedDateStart: null,
-      CreatedDateEnd: null,
-      contact_USR_Name: '',
-      cus_uniform_id: [venUniform],
-      VEN_Name: '',
-      VEN_EngName: '',
-      tlt_name: '',
-      tlt_EngName: '',
-      bus_type: []
+      PageSize: 100, PageIndex: 1, OrderBy: '', Offset: 0, SortBy: [],
+      CreatedDateStart: null, CreatedDateEnd: null, contact_USR_Name: '',
+      cus_uniform_id: [venUniform], VEN_Name: '', VEN_EngName: '',
+      tlt_name: '', tlt_EngName: '', bus_type: []
     };
 
-    this.tls12010Service.queryTLS12010(request).subscribe({
-      next: (result: any) => {
-        if (result.Data && result.Data.length > 1) {
-          this.potentialCustomerList = result.Data;
+    forkJoin({
+      tls: this.tls12010Service.queryTLS12010(request),
+      pos: this.tls13010Service.queryVendorInfo(venNo).pipe(catchError(() => of(null)))
+    }).subscribe({
+      next: ({ tls, pos }: { tls: { Data: PotentialCustomerData[] }; pos: { Status: string; Data: VendorInfoData } | null }) => {
+        const posData: VendorInfoData | null = pos?.Status === '0000' ? pos.Data : null;
+        this.pendingPos2013Data = posData;
+        const records: PotentialCustomerData[] = tls?.Data || [];
+
+        if (records.length > 1) {
+          this.potentialCustomerList = records;
           this.potentialCustomerDialogVisible = true;
-        } else if (result.Data && result.Data.length === 1) {
-          this.applyPotentialCustomerData(result.Data[0]);
+          // POS2013-only 欄位先帶入，不等 dialog 選擇
+          if (posData) this.patchPos2013UniqueFields(posData);
+        } else if (records.length === 1) {
+          this.applyMergedVendorData(records[0], posData);
+          this.messageService.successBubble('已自動帶入廠商資料');
         } else {
           this.form.patchValue({ tlt_name: '', bus_type: '' }, { emitEvent: true });
+          if (posData) this.patchPos2013AllFields(posData);
           this.messageService.infoBubble('查無潛在客戶資料，僅帶入廠商基本資料');
         }
       },
       error: () => {
-        this.messageService.warnBubble('查詢潛在客戶資料失敗');
+        this.messageService.warnBubble('查詢廠商資料失敗');
       }
     });
   }
 
-  applyPotentialCustomerData(data: any): void {
+  /** TLS12010 優先，空值以 POS2013 補；寫入 form */
+  private applyMergedVendorData(tls: PotentialCustomerData, pos: VendorInfoData | null): void {
     this.form.patchValue({
-      tlt_name: data.tlt_name || '',
-      bus_type: data.bus_type || ''
+      tlt_name: tls.tlt_name || '',
+      bus_type: tls.bus_type || '',
+      email: tls.VEN_BossEmail || pos?.email || '',
+      contact_tel: tls.VEN_BossTel || pos?.contact_tel || '',
+      contact_fax: tls.VEN_BossFax || pos?.contact_fax || '',
+      contact_addr: tls.VEN_Addr || pos?.contact_addr || '',
+      VEN_Address: tls.VEN_Address || pos?.VEN_Address || '',
+      // POS2013-only 欄位
+      invoice_email: pos?.invoice_email || '',
+      CHECK_TITLE: pos?.CHECK_TITLE || '',
+      bank_id: pos?.bank_id || '',
+      vendor_acct_name: pos?.vendor_acct_name || '',
+      vendor_acct_no: pos?.vendor_acct_no || '',
+      paytype: pos?.paytype || '',
+      check_day: pos?.check_day || ''
     }, { emitEvent: true });
-    this.form.get('tlt_name')?.markAsTouched();
-    this.form.get('bus_type')?.markAsTouched();
+    ['tlt_name', 'bus_type', 'email', 'contact_tel', 'contact_fax', 'contact_addr', 'VEN_Address'].forEach(f => this.form.get(f)?.markAsTouched());
     this.potentialCustomerDialogVisible = false;
-    this.messageService.successBubble('已自動帶入潛在客戶資料');
   }
 
-  // ========== POS2013 廠商聯絡資訊 ==========
+  /** 多筆潛在客戶 Dialog 確認後呼叫 */
+  applyPotentialCustomerData(data: PotentialCustomerData): void {
+    this.applyMergedVendorData(data, this.pendingPos2013Data);
+    this.messageService.successBubble('已自動帶入廠商資料');
+  }
 
-  /** 根據廠商編號查詢POS2013廠商聯絡資訊並自動帶入 */
-  private loadVendorContactInfo(venNo: string): void {
+  /** POS2013 專屬欄位（無 TLS12010 對應者）*/
+  private patchPos2013UniqueFields(pos: VendorInfoData): void {
+    this.form.patchValue({
+      invoice_email: pos.invoice_email || '',
+      CHECK_TITLE: pos.CHECK_TITLE || '',
+      bank_id: pos.bank_id || '',
+      vendor_acct_name: pos.vendor_acct_name || '',
+      vendor_acct_no: pos.vendor_acct_no || '',
+      paytype: pos.paytype || '',
+      check_day: pos.check_day || ''
+    }, { emitEvent: false });
+  }
+
+  /** 無潛在客戶資料時，POS2013 全欄帶入 */
+  private patchPos2013AllFields(pos: VendorInfoData): void {
+    this.form.patchValue({
+      email: pos.email || '',
+      contact_tel: pos.contact_tel || '',
+      contact_fax: pos.contact_fax || '',
+      contact_addr: pos.contact_addr || '',
+      VEN_Address: pos.VEN_Address || '',
+      invoice_email: pos.invoice_email || '',
+      CHECK_TITLE: pos.CHECK_TITLE || '',
+      bank_id: pos.bank_id || '',
+      vendor_acct_name: pos.vendor_acct_name || '',
+      vendor_acct_no: pos.vendor_acct_no || '',
+      paytype: pos.paytype || '',
+      check_day: pos.check_day || ''
+    }, { emitEvent: false });
+  }
+
+  // ========== POS2013 廠商聯絡資訊（僅續約使用）==========
+
+  /** 續約時補充 POS2013 銀行/付款欄位（合約本身已有聯絡資訊） */
+  private loadVendorContactInfoForRenewal(venNo: string): void {
     this.tls13010Service.queryVendorInfo(venNo).subscribe({
-      next: (res: any) => {
+      next: (res: { Status: string; Data: VendorInfoData }) => {
         if (res?.Status === '0000' && res?.Data) {
-          const d = res.Data;
-          this.form.patchValue({
-            email: d.email || '',
-            invoice_email: d.invoice_email || '',
-            CHECK_TITLE: d.CHECK_TITLE || '',
-            contact_tel: d.contact_tel || '',
-            contact_fax: d.contact_fax || '',
-            contact_addr: d.contact_addr || '',
-            bank_id: d.bank_id || '',
-            vendor_acct_name: d.vendor_acct_name || '',
-            vendor_acct_no: d.vendor_acct_no || '',
-            paytype: d.paytype || '',
-            check_day: d.check_day || ''
-          }, { emitEvent: false });
-          this.messageService.successBubble('已自動帶入廠商聯絡資訊');
+          this.patchPos2013UniqueFields(res.Data);
         }
-      },
-      error: (err) => {
-        console.error('查詢廠商聯絡資訊失敗:', err);
       }
     });
   }
@@ -1094,8 +1146,9 @@ export class Step1ContractInfoComponent implements OnInit, OnChanges, OnDestroy 
       this.form.patchValue({ due_date: null }, { emitEvent: false });
 
       const venUniform = this.form.get('ven_uniform')?.value;
-      if (venUniform) {
-        this.loadPotentialCustomerData(venUniform);
+      const venNo = this.form.get('ven_no')?.value;
+      if (venUniform && venNo) {
+        this.loadVendorInfoCombined(venUniform, venNo);
       }
     }
     this.emitDataChange();
