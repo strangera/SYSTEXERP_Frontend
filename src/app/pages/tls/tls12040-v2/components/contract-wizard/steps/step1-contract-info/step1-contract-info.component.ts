@@ -25,7 +25,6 @@ import { LocationOptionsService } from '@others/services/dropdownservice/locatio
 import { VendorCategoryOptionsService } from '@others/services/dropdownservice/vendor-category-options.service';
 import { SharedDropdownService } from '@others/services/shared-dropdown.service';
 import { Tls12010Service } from '@service/api/tls/tls12010.service';
-import { RenewalBasicInfo, RenewalLocationInfo, RenewalQueryResponse, TLS12040Service } from '@service/api/tls/tls12040.service';
 import { TLS13010Service } from '@service/api/tls/tls13010.service';
 import { NotificationService } from '@shared/components/notification-message/notification.service';
 
@@ -125,13 +124,10 @@ export class Step1ContractInfoComponent implements OnInit, OnChanges, OnDestroy 
     formValue: any;
     locationData: LocationItem[];
   }>();
-  @Output() renewalDataLoaded = new EventEmitter<RenewalQueryResponse>();
-
   private subscriptions: Subscription[] = [];
 
   // 注入服務
   private readonly messageService = inject(NotificationService);
-  private readonly tls12040Service = inject(TLS12040Service);
   private readonly tls12010Service = inject(Tls12010Service);
   private readonly tls13010Service = inject(TLS13010Service);
   private readonly businessClassificationService = inject(BusinessClassificationService);
@@ -142,8 +138,6 @@ export class Step1ContractInfoComponent implements OnInit, OnChanges, OnDestroy 
 
   // 載入狀態旗標
   private isLoadingExistingData = false;
-  private isLoadingRenewalData = false;
-  private lastRenewalVenNo: string | null = null;
   /** 暫存 POS2013 資料，供多筆潛在客戶 Dialog 選完後合併使用 */
   private pendingPos2013Data: VendorInfoData | null = null;
 
@@ -196,9 +190,6 @@ export class Step1ContractInfoComponent implements OnInit, OnChanges, OnDestroy 
   totalAmtVendorOptions: DropdownOption[];
   depositPaymentOptions: DropdownOption[];
   overallStatusOptions: DropdownOption[];
-  applyTypeOptions: DropdownOption[];
-  contractTypeOptions: DropdownOption[];
-  applyStatusOptions: DropdownOption[];
 
   // API 選項
   bustypeOptions: DropdownOption[] = [];
@@ -284,9 +275,7 @@ export class Step1ContractInfoComponent implements OnInit, OnChanges, OnDestroy 
     this.totalAmtVendorOptions = this.sharedDropdownService.totalAmtVendorOptions;
     this.depositPaymentOptions = this.sharedDropdownService.depositPaymentOptions;
     this.overallStatusOptions = this.sharedDropdownService.overallStatusOptions;
-    this.applyTypeOptions = this.sharedDropdownService.applyTypeOptions;
-    this.contractTypeOptions = this.sharedDropdownService.contractTypeOptions;
-    this.applyStatusOptions = this.sharedDropdownService.applyStatusOptions;
+
   }
 
   ngOnChanges(changes: SimpleChanges): void {
@@ -753,7 +742,7 @@ export class Step1ContractInfoComponent implements OnInit, OnChanges, OnDestroy 
     // A. 帶入廠商基本資料（來自下拉快取）
     this.form.patchValue({
       vendor_no: selectedOption.No || '',
-      ven_no: selectedOption.VEN_No || selectedOption.value,
+      ven_no: selectedOption.VEN_No || '',
       ven_uniform: selectedOption.No || '',
       VEN_Name: selectedOption.Name || selectedOption.label || '',
       VEN_Address: selectedOption.VEN_Address || '',
@@ -762,18 +751,8 @@ export class Step1ContractInfoComponent implements OnInit, OnChanges, OnDestroy 
     ['ven_no', 'ven_uniform', 'VEN_Name', 'VEN_Address', 'vendor_acct_name'].forEach(f => this.form.get(f)?.markAsTouched());
     this.messageService.successBubble('已自動填入廠商編號、廠商名稱、公司登記地址和帳戶名稱');
 
-    // B. 載入廠商詳細資料
-    const applyType = this.form.get('apply_type')?.value;
-    if (applyType === '2' && this.isCreateMode) {
-      // 續約：從既有合約載入，POS2013 補充銀行/付款欄位
-      this.loadRenewalData(vendorVenNo);
-      if (!this.isViewMode) {
-        this.loadVendorContactInfoForRenewal(vendorVenNo);
-      }
-    } else {
-      // 新約/其他：TLS12010 優先，POS2013 補缺
-      this.loadVendorInfoCombined(selectedOption.No || '', vendorVenNo);
-    }
+    // B. 載入廠商詳細資料：TLS12010 優先，POS2013 補缺
+    this.loadVendorInfoCombined(selectedOption.No || '', vendorVenNo);
 
     this.emitDataChange();
   }
@@ -832,6 +811,7 @@ export class Step1ContractInfoComponent implements OnInit, OnChanges, OnDestroy 
       contact_addr: tls.VEN_Addr || pos?.contact_addr || '',
       VEN_Address: tls.VEN_Address || pos?.VEN_Address || '',
       // POS2013-only 欄位
+      ven_no: pos?.ven_no || '',
       invoice_email: pos?.invoice_email || '',
       CHECK_TITLE: pos?.CHECK_TITLE || '',
       bank_id: pos?.bank_id || '',
@@ -853,6 +833,7 @@ export class Step1ContractInfoComponent implements OnInit, OnChanges, OnDestroy 
   /** POS2013 專屬欄位（無 TLS12010 對應者）*/
   private patchPos2013UniqueFields(pos: VendorInfoData): void {
     this.form.patchValue({
+      ven_no: pos.ven_no || '',
       invoice_email: pos.invoice_email || '',
       CHECK_TITLE: pos.CHECK_TITLE || '',
       bank_id: pos.bank_id || '',
@@ -866,6 +847,7 @@ export class Step1ContractInfoComponent implements OnInit, OnChanges, OnDestroy 
   /** 無潛在客戶資料時，POS2013 全欄帶入 */
   private patchPos2013AllFields(pos: VendorInfoData): void {
     this.form.patchValue({
+      ven_no: pos.ven_no || '',
       email: pos.email || '',
       contact_tel: pos.contact_tel || '',
       contact_fax: pos.contact_fax || '',
@@ -879,206 +861,6 @@ export class Step1ContractInfoComponent implements OnInit, OnChanges, OnDestroy 
       paytype: pos.paytype || '',
       check_day: pos.check_day || ''
     }, { emitEvent: false });
-  }
-
-  // ========== POS2013 廠商聯絡資訊（僅續約使用）==========
-
-  /** 續約時補充 POS2013 銀行/付款欄位（合約本身已有聯絡資訊） */
-  private loadVendorContactInfoForRenewal(venNo: string): void {
-    this.tls13010Service.queryVendorInfo(venNo).subscribe({
-      next: (res: { Status: string; Data: VendorInfoData }) => {
-        if (res?.Status === '0000' && res?.Data) {
-          this.patchPos2013UniqueFields(res.Data);
-        }
-      }
-    });
-  }
-
-  // ========== 續約功能 ==========
-
-  /**
-   * 載入續約資料
-   */
-  private loadRenewalData(venNo: string): void {
-    // 防止重複呼叫
-    if (this.isLoadingRenewalData) {
-      return;
-    }
-    // 如果是相同廠商，跳過重複請求
-    if (this.lastRenewalVenNo === venNo) {
-      return;
-    }
-
-    this.isLoadingRenewalData = true;
-    this.lastRenewalVenNo = venNo;
-    this.loading = true;
-
-    this.tls12040Service.queryContractForRenewal(venNo).subscribe({
-      next: (renewalData) => {
-        // 回填基本資料到表單
-        this.patchFormForRenewal(renewalData.BasicInfo, renewalData.next_contract_subno);
-
-        // 回填位置資料
-        if (renewalData.Locations && renewalData.Locations.length > 0) {
-          this.patchLocationForRenewal(renewalData.Locations);
-        }
-
-        // 通知 wizard 續約資料已載入
-        this.renewalDataLoaded.emit(renewalData);
-
-        this.messageService.successBubble(
-          `已載入原合約資料（第 ${renewalData.source_contract_subno} 版），將建立第 ${renewalData.next_contract_subno} 版續約`
-        );
-
-        this.isLoadingRenewalData = false;
-        this.loading = false;
-        this.cdr.detectChanges();
-      },
-      error: (error) => {
-        const errorMessage = error?.message || '查無原合約資料或載入失敗';
-        this.messageService.warnBubble(errorMessage);
-        this.lastRenewalVenNo = null;
-        this.isLoadingRenewalData = false;
-        this.loading = false;
-      }
-    });
-  }
-
-  /**
-   * 將續約基本資料回填到表單
-   */
-  private patchFormForRenewal(basicInfo: RenewalBasicInfo, nextContractSubno: number): void {
-    const renewalFields: Record<string, any> = {
-      // 續約必須強制設為 '2'（防止被其他流程重置）
-      apply_type: '2',
-
-      // 專櫃基本資訊
-      tlt_no: basicInfo.tlt_no,
-      tlt_shortname: basicInfo.tlt_shortname,
-      tlt_name: basicInfo.tlt_name,
-      paper_type: basicInfo.paper_type,
-      org_id: basicInfo.org_id,
-
-      // 業種分類
-      bus_type: basicInfo.bus_type,
-      bus_class: basicInfo.bus_class,
-      bus_sclass: basicInfo.bus_sclass,
-
-      // 商務條件
-      tlt_term_type: basicInfo.tlt_term_type,
-      comm_comp_type: basicInfo.comm_comp_type,
-      tlt_kind: basicInfo.tlt_kind,
-      deco_type: basicInfo.deco_type,
-      edc_yn: basicInfo.edc_yn,
-      tlt_ctype_mtotal: basicInfo.tlt_ctype_mtotal,
-      overall_status: basicInfo.overall_status,
-      rent_ahead: basicInfo.rent_ahead,
-      rent_period: basicInfo.rent_period,
-      base_rent: basicInfo.base_rent,
-      deposit: basicInfo.deposit,
-
-      // 業務設定
-      rece_yn: basicInfo.rece_yn,
-      pos_yn: basicInfo.pos_yn,
-      cash_yn: basicInfo.cash_yn,
-      comm_yn: basicInfo.comm_yn,
-      money_type: basicInfo.money_type,
-      store_way: basicInfo.store_way,
-      check_type: basicInfo.check_type,
-      paytype: basicInfo.paytype,
-      vip_yn: basicInfo.vip_yn,
-      credit_card: basicInfo.credit_card,
-      total_amt: basicInfo.total_amt,
-      total_amt_vendor: basicInfo.total_amt_vendor,
-      total_amt_unit: basicInfo.total_amt_unit,
-      total_amt_vendor_unit: basicInfo.total_amt_vendor_unit,
-
-      // 保證金
-      open_deposit: basicInfo.open_deposit,
-      open_fees: basicInfo.open_fees,
-      construct_deposit: basicInfo.construct_deposit,
-      construct_fees: basicInfo.construct_fees,
-      expiration_deposit: basicInfo.expiration_deposit,
-      expiration_fees: basicInfo.expiration_fees,
-
-      // 其他設定
-      ticket_remarks: basicInfo.ticket_remarks,
-      check_day: basicInfo.check_day,
-      invoice_type: basicInfo.invoice_type,
-
-      // 聯絡資訊
-      email: basicInfo.email,
-      invoice_email: basicInfo.invoice_email,
-      CHECK_TITLE: basicInfo.CHECK_TITLE,
-      store_tel: basicInfo.store_tel,
-      bank_id: basicInfo.bank_id,
-      vendor_acct_name: basicInfo.vendor_acct_name,
-      vendor_acct_no: basicInfo.vendor_acct_no,
-      contact_tel: basicInfo.contact_tel,
-      contact_fax: basicInfo.contact_fax,
-      contact_addr: basicInfo.contact_addr,
-
-      // 公用事業
-      water_flag: basicInfo.water_flag,
-      electric_flag: basicInfo.electric_flag,
-      gas_flag: basicInfo.gas_flag,
-
-      // 銷售類型
-      cap_saletype1: basicInfo.cap_saletype1,
-      cap_saletype2: basicInfo.cap_saletype2,
-      cap_saletype3: basicInfo.cap_saletype3,
-      cap_saletype4: basicInfo.cap_saletype4,
-      cap_saletype5: basicInfo.cap_saletype5,
-
-      // 備註
-      tlt_remark: basicInfo.tlt_remark,
-
-      // 更新版次
-      contract_subno: nextContractSubno.toString(),
-
-      // 處理 check_typeList（對帳方式多選）
-      check_typeList: basicInfo.check_type ? basicInfo.check_type.split(',').map((s: string) => s.trim()) : []
-    };
-
-    // 設定旗標避免觸發不必要的監聽
-    this.isLoadingExistingData = true;
-
-    // 回填表單
-    this.form.patchValue(renewalFields, { emitEvent: false });
-
-    // 載入分類選項
-    if (basicInfo.bus_type) {
-      this.loadDependentDropdowns();
-    }
-
-    // 延遲重置旗標
-    setTimeout(() => {
-      this.isLoadingExistingData = false;
-    }, 500);
-  }
-
-  /**
-   * 將續約位置資料回填到 locationData
-   */
-  private patchLocationForRenewal(locations: RenewalLocationInfo[]): void {
-    // 將原合約位置轉換為新的位置資料（移除 ID，標記為新增）
-    this.locationData = locations.map((loc) => ({
-      id: this.generateTempId(),
-      apply_no: '', // 新合約，尚無 apply_no
-      location_no: loc.location_no,
-      tlt_building: loc.tlt_building,
-      tlt_floor: loc.tlt_floor,
-      area_no: loc.area_no,
-      tlt_space: loc.tlt_space,
-      building_desc: loc.building_desc,
-      floor_desc: loc.floor_desc,
-      area_desc: loc.area_desc,
-      _status: 'new' as const
-    }));
-
-    this.updateDisplayLocationData();
-    // 通知 wizard 更新 wizardState.locationData（續約位置資料）
-    this.emitDataChange();
   }
 
   // ========== 分類變更處理 ==========
@@ -1113,44 +895,6 @@ export class Step1ContractInfoComponent implements OnInit, OnChanges, OnDestroy 
    * 小分類變更處理
    */
   onBusSClassChange(event: any): void {
-    this.emitDataChange();
-  }
-
-  // ========== 申請類型處理 ==========
-
-  /**
-   * 申請類型變更處理（增強版）
-   */
-  onApplyTypeChange(applyType: string): void {
-    // 續約只在新增模式下觸發
-    if (applyType === '2' && this.isCreateMode) {
-      this.messageService.infoBubble('請選擇廠商統一編號以載入原合約資料');
-      const venNo = this.form.get('ven_no')?.value;
-      if (venNo) {
-        this.loadRenewalData(venNo);
-      }
-    } else {
-      this.lastRenewalVenNo = null;
-    }
-
-    this.emitDataChange();
-  }
-
-  /**
-   * 申請案件型態(contract_type)變更處理
-   * 切到「潛在客戶」(1) 且已選廠商 → 載入潛在客戶資料
-   */
-  onContractTypeChange(contractType: string): void {
-    if (contractType === '1') {
-      // 潛在客戶：清空回函截止日
-      this.form.patchValue({ due_date: null }, { emitEvent: false });
-
-      const venUniform = this.form.get('ven_uniform')?.value;
-      const venNo = this.form.get('ven_no')?.value;
-      if (venUniform && venNo) {
-        this.loadVendorInfoCombined(venUniform, venNo);
-      }
-    }
     this.emitDataChange();
   }
 
@@ -1563,13 +1307,6 @@ export class Step1ContractInfoComponent implements OnInit, OnChanges, OnDestroy 
     }
 
     return null;
-  }
-
-  /**
-   * 生成臨時 ID
-   */
-  private generateTempId(): string {
-    return 'temp_' + Date.now() + '_' + Math.random().toString(36).substring(2, 9);
   }
 
   /**

@@ -94,54 +94,6 @@
             [readonly]="true"
           ></app-dropdown>
         </div>
-        <div class="col-12 md:col-6 lg:col-4">
-          <app-dropdown
-            label="申請案件內容"
-            controlName="apply_type"
-            [options]="applyTypeOptions"
-            optionLabel="label"
-            optionValue="value"
-            [control]="$any(form.controls['apply_type'])"
-            [submitted]="submitted"
-            [readonly]="isViewMode || !isCreateMode"
-            (valueChange)="onApplyTypeChange($event)"
-          ></app-dropdown>
-        </div>
-        <div class="col-12 md:col-6 lg:col-4">
-          <app-dropdown
-            label="申請案件狀態"
-            controlName="apply_status"
-            [options]="applyStatusOptions"
-            optionLabel="label"
-            optionValue="value"
-            [control]="$any(form.controls['apply_status'])"
-            [submitted]="submitted"
-            [readonly]="isViewMode"
-          ></app-dropdown>
-        </div>
-        <div class="col-12 md:col-6 lg:col-4">
-          <app-calendar
-            calendarType="dateOne"
-            label="申請日期"
-            controlName="apply_date"
-            [control]="$any(form.controls['apply_date'])"
-            [submitted]="submitted"
-            [readonly]="isViewMode"
-          ></app-calendar>
-        </div>
-        <div class="col-12 md:col-6 lg:col-4">
-          <app-dropdown
-            label="申請案件型態"
-            controlName="contract_type"
-            [options]="contractTypeOptions"
-            optionLabel="label"
-            optionValue="value"
-            [control]="$any(form.controls['contract_type'])"
-            [submitted]="submitted"
-            [readonly]="isViewMode"
-            (valueChange)="onContractTypeChange($event)"
-          ></app-dropdown>
-        </div>
       </div>
     </p-accordionTab>
 

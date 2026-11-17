@@ -94,7 +94,6 @@ export class ContractValidatorService {
 
     // 驗證必填欄位
     const requiredFields = [
-      { field: 'ven_no', label: '廠商編號' },
       { field: 'tlt_name', label: '專櫃名稱' },
       { field: 'bus_type', label: '大分類' },
       { field: 'bus_class', label: '中分類' },
