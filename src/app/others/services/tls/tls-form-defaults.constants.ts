@@ -43,7 +43,7 @@ export const TLS_COMMON_FORM_DEFAULTS = {
   VEN_Address: '',
 
   // ========== 業務分類 ==========
-  paper_type: '',
+  paper_type: 'B',
   bus_type: '',
   bus_class: '',
   bus_sclass: '',

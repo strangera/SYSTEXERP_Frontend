@@ -286,7 +286,7 @@ export class ContractWizardComponent extends BasicCruPageComponent<any> implemen
       contact_Date: [''],
 
       // 分類資訊
-      paper_type: ['', [Validators.maxLength(2)]],
+      paper_type: ['B', [Validators.required, Validators.maxLength(2)]],
       org_id: ['', [Validators.maxLength(20)]],
       bus_type: ['', [Validators.maxLength(2)]],
       bus_class: ['', [Validators.maxLength(2)]],

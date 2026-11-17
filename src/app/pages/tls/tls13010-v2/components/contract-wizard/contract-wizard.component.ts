@@ -412,7 +412,7 @@ export class ContractWizardComponent extends BasicCruPageComponent<CategoryItem>
       VEN_Address: [''],
       vendor_ven_no: [''],
       vendor_no: [''],
-      paper_type: ['', [Validators.maxLength(2)]],
+      paper_type: ['B', [Validators.required, Validators.maxLength(2)]],
       bus_type: ['', [Validators.required, Validators.maxLength(2)]],
       bus_class: ['', [Validators.required, Validators.maxLength(2)]],
       bus_sclass: ['', [Validators.required, Validators.maxLength(2)]],
