@@ -1,19 +1,12 @@
-const HR_IMAGE_PREFIX = /^\/IMAGES\/HR\//i;
+// 比對 <img ... src="/IMAGES/HR/（雙引號或單引號），$1 為 src= 之前的部分、$2 為引號
+const HR_IMG_SRC = /(<img\b[^>]*?\bsrc\s*=\s*)(["'])(\/IMAGES\/HR\/)/gi;
 
 /**
  * 將 HTML 中 img src 以 /IMAGES/HR/ 開頭（大小寫不分）者，前綴後端位址（environment.ApiUrl）。
- * 其他 img 與無 img 的內容原樣回傳。
+ * 純字串替換，其他內容（含開頭 <style>）與無符合者原樣回傳。
  */
 export function prefixHrImageSrc(html: string, apiUrl: string): string {
   if (!html) return html;
-
-  const doc = new DOMParser().parseFromString(html, 'text/html');
-  const imgs = Array.from(doc.querySelectorAll('img')).filter(img =>
-    HR_IMAGE_PREFIX.test(img.getAttribute('src') ?? ''));
-  if (imgs.length === 0) return html;
-
-  for (const img of imgs) {
-    img.setAttribute('src', apiUrl + img.getAttribute('src'));
-  }
-  return doc.body.innerHTML;
+  return html.replace(HR_IMG_SRC, (_m, head: string, quote: string, path: string) =>
+    `${head}${quote}${apiUrl}${path}`);
 }

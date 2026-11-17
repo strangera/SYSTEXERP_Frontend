@@ -41,6 +41,11 @@ describe('prefixHrImageSrc', () => {
     expect(out).toContain('src="/TSRD_WEBAPI/images/hr/a.jpg"');
   });
 
+  it('單引號 src 也能補、開頭 <style> 保留', () => {
+    const out = prefixHrImageSrc("<style>p{color:red}</style><img src='/IMAGES/HR/a.jpg'>", api);
+    expect(out).toBe("<style>p{color:red}</style><img src='/TSRD_WEBAPI/IMAGES/HR/a.jpg'>");
+  });
+
   it('空字串不變', () => {
     expect(prefixHrImageSrc('', api)).toBe('');
   });
