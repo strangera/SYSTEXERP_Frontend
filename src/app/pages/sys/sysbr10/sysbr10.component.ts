@@ -66,7 +66,7 @@ export class SYSBR10Component extends BasicQueryPageComponent<QuerySYSBR10Respon
     Pub_Event: [],
     pageSize: [1000],
     pageIndex: [1],
-    SortBy: [[{ field: 'id', order: 1 }]],
+    SortBy: [[{ field: 'id', order: -1 }]],
   });
 
   // 選項資料流
