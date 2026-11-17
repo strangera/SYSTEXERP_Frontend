@@ -248,6 +248,11 @@ export class TLS12010CRUComponent extends BasicCruPageComponent<Potential_Custom
   }
 
   onSubmit(frm: FormGroup) {
+    if (this.loading) {
+      this.messageService.warnBubble('執行中，請勿重複執行');
+      return;
+    }
+
     this.messageService.blockUi();
     this.submitted = true;
 
@@ -265,6 +270,7 @@ export class TLS12010CRUComponent extends BasicCruPageComponent<Potential_Custom
 
       if (hasEmptyOtherShop) {
         this.messageService.errorBubble('不允許輸入空的 其他商場 名稱');
+        this.messageService.unblockUi();
         return;
       }
     }
@@ -290,9 +296,11 @@ export class TLS12010CRUComponent extends BasicCruPageComponent<Potential_Custom
     switch (this.crudstatus) {
       case CRUDStatus.Create:
         if (this.canAdd()) {
-          console.log('insert:', JSON.stringify(body, null, 2));
-          console.log('detail', this.potentialDetail);
+          this.loading = true;
           this.tls12010Service.insertTLS12010(body).pipe(untilDestroyed(this)).subscribe(() => {
+            this.loading = false;
+            this.submitted = false;
+            this.messageService.unblockUi();
             this.messageService.successBubble('新增成功');
             // this.onCancel(); // 儲存後，會清除資料留在原頁面，不返回列表
             this.dataForm.reset(); // 重置表單
@@ -302,18 +310,17 @@ export class TLS12010CRUComponent extends BasicCruPageComponent<Potential_Custom
         break;
       case CRUDStatus.Edit:
         if (this.canEdit()) {
-          console.log('update:', JSON.stringify(body, null, 2));
-          console.log('detail', this.potentialDetail);
+          this.loading = true;
           this.tls12010Service.updateTLS12010(body).pipe(untilDestroyed(this)).subscribe(() => {
+            this.loading = false;
+            this.submitted = false;
+            this.messageService.unblockUi();
             this.messageService.successBubble('更新成功');
             this.onCancel(); // 儲存後，會返回列表
           });
         }
         break;
     }
-
-    this.messageService.unblockUi();
-    this.submitted = false;
   }
 
   submitForm(frm: FormGroup) {
