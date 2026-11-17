@@ -50,7 +50,7 @@ export class TLS53020Component extends BasicQueryPageComponent<TLS53020Data> imp
     PST_DateEnd: [new Date(), Validators.required],             // 盤點基準日期(迄)
     PST_Status: [[]], // 盤點狀態
     PST_Type: [null], // 盤點類型
-    ...createPaginationConfig([{ field: 'PST_Date', order: -1 }]),
+    ...createPaginationConfig(),
   });
 
   // 匯入菜單 dialog
