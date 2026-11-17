@@ -7,7 +7,9 @@ import { BadgeModule } from 'primeng/badge';
 import { ButtonModule } from 'primeng/button';
 import { CardModule } from 'primeng/card';
 import { DividerModule } from 'primeng/divider';
+import { environment } from 'src/environments/environment';
 import { CurrentPageService } from '../../core/layout/app.menulist/current-page.service';
+import { prefixHrImageSrc } from '../../shared/utils/hr-image-url.util';
 
 @Component({
   selector: 'app-dashboard',
@@ -185,7 +187,7 @@ export class DashboardComponent implements OnInit {
       }
     }
 
-    return doc.body.innerHTML;
+    return prefixHrImageSrc(doc.body.innerHTML, environment.ApiUrl);
   }
 
   ngOnInit(): void {
