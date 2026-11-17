@@ -6,7 +6,7 @@ import { FieldStateDirective } from '@shared/directive/field-state.directive';
 import { formatDateValue } from '@shared/query-condition/query-condition-format';
 import { ValidationService } from '@shared/service/validation.service';
 import { PrimeTemplate } from 'primeng/api';
-import { Calendar, CalendarModule,CalendarMonthChangeEvent, CalendarYearChangeEvent } from 'primeng/calendar';
+import { Calendar, CalendarModule, CalendarMonthChangeEvent, CalendarYearChangeEvent } from 'primeng/calendar';
 import { Subscription } from 'rxjs';
 import { ReadonlyCalendarDisplayComponent } from './readonly-calendar-display/readonly-calendar-display.component';
 
@@ -33,6 +33,10 @@ export class CalendarComponent implements OnInit, OnDestroy {
   private readonly cdr = inject(ChangeDetectorRef);
 
   private valueChangeSubscription?: Subscription;
+  // keepOverlayBelow 臨時補 padding-bottom 的紀錄（補在哪個元素、原值、補完的最終值）
+  private paddedEl?: HTMLElement;
+  private paddedOrigin = '';
+  private paddedValue = '';
   private _calendarType: CalendarType = 'dateOne';
   private readonly calendarMaxLength: Record<CalendarType, number> = {
     timeOne: 5,
@@ -205,9 +209,8 @@ export class CalendarComponent implements OnInit, OnDestroy {
   // 捲不夠就臨時補 padding-bottom，再呼叫 alignOverlay() 重定位，此時放得下 → 向下展開。
   onShow() {
     if (!this.keepOverlayBelow) return;
-    const cal = this.pCalendar as any;
-    const overlay: HTMLElement | undefined = cal?.overlay;
-    const input: HTMLElement | undefined = cal?.inputfieldViewChild?.nativeElement;
+    const overlay = this.pCalendar?.overlay;
+    const input: HTMLElement | undefined = this.pCalendar?.inputfieldViewChild?.nativeElement;
     if (!overlay || !input) return;
 
     this.restoreScrollPadding();
@@ -229,19 +232,22 @@ export class CalendarComponent implements OnInit, OnDestroy {
       this.paddedOrigin = padTarget.style.paddingBottom;
       const current = parseFloat(getComputedStyle(padTarget).paddingBottom) || 0;
       padTarget.style.paddingBottom = `${current + (wanted - available)}px`;
+      // 讀回瀏覽器正規化後的字串，供還原時比對
+      this.paddedValue = padTarget.style.paddingBottom;
     }
-    scroller.scrollTo({ top: scroller.scrollTop + wanted, behavior: 'instant' as ScrollBehavior });
-    cal.alignOverlay();
+    scroller.scrollTo({ top: scroller.scrollTop + wanted, behavior: 'instant' });
+    this.pCalendar?.alignOverlay();
   }
-
-  private paddedEl?: HTMLElement;
-  private paddedOrigin = '';
 
   private restoreScrollPadding() {
     if (this.paddedEl) {
-      this.paddedEl.style.paddingBottom = this.paddedOrigin;
+      // 只在 padding 仍是自己補的值時才還原，避免蓋掉其他實例後來改的值
+      if (this.paddedEl.style.paddingBottom === this.paddedValue) {
+        this.paddedEl.style.paddingBottom = this.paddedOrigin;
+      }
       this.paddedEl = undefined;
       this.paddedOrigin = '';
+      this.paddedValue = '';
     }
   }
 
