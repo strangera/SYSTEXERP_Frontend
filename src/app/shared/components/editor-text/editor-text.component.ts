@@ -75,6 +75,7 @@ export class EditorTextComponent implements OnInit {
             const range = quill.getSelection();
             quill.insertEmbed(range.index, 'image', finalUrl);
 
+            // eslint-disable-next-line no-restricted-properties -- 讀取 Quill 內容，不寫入 DOM
             const html = quill.root.innerHTML;
             this.control.setValue(html, { emitEvent: true });
             this.control.markAsDirty();
@@ -110,6 +111,7 @@ export class EditorTextComponent implements OnInit {
             quill.setSelection(range.index + 1);
 
             // --- 強制同步：將編輯器內容塞回 Angular Control ---
+            // eslint-disable-next-line no-restricted-properties -- 讀取 Quill 內容，不寫入 DOM
             const html = quill.root.innerHTML;
             this.control.setValue(html);
             this.control.updateValueAndValidity(); // 強制觸發 Angular 驗證機制

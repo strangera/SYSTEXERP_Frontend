@@ -187,6 +187,7 @@ export class DashboardComponent implements OnInit {
       }
     }
 
+    // eslint-disable-next-line no-restricted-properties -- 既有淨化流程：DOMParser 移除 script／on* 後序列化
     return prefixHrImageSrc(doc.body.innerHTML, environment.ApiUrl);
   }
 
@@ -202,6 +203,7 @@ export class DashboardComponent implements OnInit {
         const cleanHtmlStr = this.sanitizeHtmlString(decodedDescription);
 
         // 加上 nosonar 註解過 SonarQube
+        // eslint-disable-next-line no-restricted-properties -- 公告 HTML 已先經 sanitizeHtmlString 淨化
         const safeHtml = this.sanitizer.bypassSecurityTrustHtml(cleanHtmlStr); // nosonar
 
         return {

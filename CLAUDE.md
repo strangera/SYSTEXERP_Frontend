@@ -6,6 +6,8 @@
 - Production Build (TSRDWEB): `npm run build:tsrdweb`
 - Standard Build: `npm run build`
 - Run Tests: `npm run test`
+- Run Single Spec: `npx ng test --watch=false --browsers=ChromeHeadless --include=<spec 路徑>`
+- Type Check (no build): `npx ngc -p tsconfig.app.json --noEmit`
 - Bundle Analyze: `npm run analyze`
 - `src/environments/environment.ts` 的 `BaseUrl`／`ApiUrl` 一律維持 `http://${devApiHost}:5142`（後端 dev 埠），不要改成 `https://localhost:7271` 或其他位址後 commit；本機臨時要換就別 commit 這個檔。
 
@@ -49,6 +51,7 @@
 - **Native Control Flow**: MUST use modern control flow (`@if`, `@for`, `@switch`) instead of legacy `*ngIf`, `*ngFor`, `*ngSwitch`.
 - **Forms**: Always prefer **Reactive Forms** (`FormGroup`, `FormControl`) instead of Template-driven ones.
 - **Class/Style Bindings**: Do NOT use `ngClass` or `ngStyle`. Use native `[class.name]="condition"` and `[style.property]="value"` bindings instead.
+- **Component SCSS Selectors**: 元件 scss（含 `:host-context`／`::ng-deep`）內的屬性選擇器值不可含逗號，如 `[style*="rgb(0, 0, 0)"]`，Angular 封裝會改寫壞並整條丟棄；改用不含逗號的子字串。
 - **Host Bindings**: Do NOT use `@HostBinding` or `@HostListener` decorators. Put host bindings inside the `host` object of the `@Component` decorator instead.
 - **Signals**: Use Angular Signals (`signal()`, `computed()`) for local component state management where appropriate. Do NOT use `mutate` on signals; use `update` or `set`.
 
