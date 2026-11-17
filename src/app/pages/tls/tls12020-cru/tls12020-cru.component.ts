@@ -96,8 +96,8 @@ export class TLS12020CRUComponent extends BasicCruPageComponent<any> implements 
     // (debug logs removed)
     if (this.rowdata) {
       const mapped = this.mapRowDataToForm(this.rowdata);
-      // mapped prepared
-      this.dataForm.patchValue(mapped);
+      // emitEvent: false 防止 vendorUID valueChanges 在初始化時清空欄位（race condition）
+      this.dataForm.patchValue(mapped, { emitEvent: false });
       // store original id and contact date/time defaults from the rowdata
       this.originalID = (this.rowdata as any).ID ?? null;
       this.originalContactDate = this.formatDateOnly(mapped.contact_Date);
@@ -115,7 +115,7 @@ export class TLS12020CRUComponent extends BasicCruPageComponent<any> implements 
                 // 只有當後端回傳的第一筆與我們要求的 ID 相同時，才用後端回傳覆蓋表單
                 if ((fresh as any).ID === id) {
                   const freshMapped = this.mapRowDataToForm(fresh);
-                  this.dataForm.patchValue(freshMapped);
+                  this.dataForm.patchValue(freshMapped, { emitEvent: false });
                   // update stored originals to fresh values
                   this.originalID = (fresh as any).ID ?? this.originalID;
                   this.originalContactDate = this.formatDateOnly(freshMapped.contact_Date);
@@ -224,9 +224,11 @@ export class TLS12020CRUComponent extends BasicCruPageComponent<any> implements 
                 VEN_Boss: item.VEN_ContactPerson ?? '',
                 VEN_BossTel: item.VEN_BossTel ?? '',
                 VEN_BossTitle: item.VEN_BossTitle ?? '',
+                VEN_BossFax: item.VEN_BossFax ?? '',
                 VEN_BossMobile: item.VEN_BossMobile ?? '',
                 VEN_BossEmail: item.VEN_BossEmail ?? '',
                 VEN_Addr: item.VEN_Addr ?? '',
+                contact_remarks: item.remarks ?? '',
               };
               this.dataForm.patchValue(patch, { emitEvent: false });
             } else {
