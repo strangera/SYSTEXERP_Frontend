@@ -17,6 +17,8 @@ import { CalendarRangeComponent } from '../../../shared/components/calendar-rang
 import { DropdownComponent } from '../../../shared/components/dropdown/dropdown.component';
 import { EditorTextComponent } from '../../../shared/components/editor-text/editor-text.component';
 import { InputTextComponent } from '../../../shared/components/input-text/input-text.component';
+import { prefixHrImageSrc } from '../../../shared/utils/hr-image-url.util';
+import { environment } from 'src/environments/environment';
 
 @Component({
   selector: 'app-sysbr10.cru',
@@ -104,9 +106,12 @@ export class SYSBR10CRUComponent extends BasicCruPageComponent<QuerySYSBR10Respo
 
       // Base64 解碼
       if (this.rowdata.Pub_Description) {
-        this.dataForm.get('Pub_Description')?.setValue(
-          Base64Service.decode(this.rowdata.Pub_Description)
-        );
+        let html = Base64Service.decode(this.rowdata.Pub_Description);
+        // 僅自動公告(類別3，後端不允許修改)補圖片位址；1、2 不轉換，避免存檔時寫回前綴
+        if (this.rowdata.Pub_Type === '3') {
+          html = prefixHrImageSrc(html, environment.ApiUrl);
+        }
+        this.dataForm.get('Pub_Description')?.setValue(html);
       }
 
       this.messageService.blockUi();
