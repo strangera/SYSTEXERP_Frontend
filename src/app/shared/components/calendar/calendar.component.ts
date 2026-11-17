@@ -1,12 +1,12 @@
 import { NgClass, NgIf } from '@angular/common';
-import { ChangeDetectionStrategy, ChangeDetectorRef, Component, EventEmitter, inject, Input, OnDestroy, OnInit, Output } from '@angular/core';
+import { ChangeDetectionStrategy, ChangeDetectorRef, Component, EventEmitter, inject, Input, OnDestroy, OnInit, Output, ViewChild } from '@angular/core';
 import { FormControl, FormsModule, ReactiveFormsModule, Validators } from '@angular/forms';
 import { EnterToTabDirective } from '@shared/directive/enter-to-tab.directive';
 import { FieldStateDirective } from '@shared/directive/field-state.directive';
 import { formatDateValue } from '@shared/query-condition/query-condition-format';
 import { ValidationService } from '@shared/service/validation.service';
 import { PrimeTemplate } from 'primeng/api';
-import { CalendarModule, CalendarMonthChangeEvent, CalendarYearChangeEvent } from 'primeng/calendar';
+import { Calendar, CalendarModule,CalendarMonthChangeEvent, CalendarYearChangeEvent } from 'primeng/calendar';
 import { Subscription } from 'rxjs';
 import { ReadonlyCalendarDisplayComponent } from './readonly-calendar-display/readonly-calendar-display.component';
 
@@ -80,6 +80,9 @@ export class CalendarComponent implements OnInit, OnDestroy {
   @Input() minDate: Date | undefined | null = null;
   @Input() maxDate: Date | undefined | null = null;
   @Input() disabled = false;
+  // 彈窗固定在輸入欄正下方（預設關閉，不影響其他作業）
+  @Input() keepOverlayBelow = false;
+  @ViewChild(Calendar) private pCalendar?: Calendar;
   @Input() customPlaceholder = '請選擇';
 
   @Output() calendarEvent = new EventEmitter<any>();
@@ -192,7 +195,65 @@ export class CalendarComponent implements OnInit, OnDestroy {
   }
 
   onClose() {
+    this.restoreScrollPadding();
     this.calendarEvent.emit(this.control.value);
+  }
+
+  // 彈窗固定在輸入欄正下方（keepOverlayBelow=true 才生效）。
+  // PrimeNG absolutePosition：輸入欄底 + 彈窗高 > 視窗高 時會翻到輸入欄上方（蓋住欄位）。
+  // 作法：onShow（PrimeNG 已 appendTo body 並第一次定位後）若下方放不下，捲動捲動容器把輸入欄往上推，
+  // 捲不夠就臨時補 padding-bottom，再呼叫 alignOverlay() 重定位，此時放得下 → 向下展開。
+  onShow() {
+    if (!this.keepOverlayBelow) return;
+    const cal = this.pCalendar as any;
+    const overlay: HTMLElement | undefined = cal?.overlay;
+    const input: HTMLElement | undefined = cal?.inputfieldViewChild?.nativeElement;
+    if (!overlay || !input) return;
+
+    this.restoreScrollPadding();
+    const rect = input.getBoundingClientRect();
+    const viewportH = document.documentElement.clientHeight;
+    const delta = Math.ceil(rect.bottom + overlay.offsetHeight - viewportH) + 2;
+    if (delta <= 0) return;
+
+    const scroller = this.findScroller(input);
+    const scrollerTop = scroller === document.scrollingElement ? 0 : scroller.getBoundingClientRect().top;
+    // 輸入欄最多推到捲動容器上緣，避免被推出可視區
+    const wanted = Math.min(delta, Math.max(0, rect.top - scrollerTop));
+    const maxScroll = scroller.scrollHeight - scroller.clientHeight;
+    const available = Math.max(0, maxScroll - scroller.scrollTop);
+    if (wanted > available) {
+      // 頁面本身（html）捲動時，補在 body；否則補在捲動容器
+      const padTarget = scroller === document.scrollingElement ? document.body : scroller;
+      this.paddedEl = padTarget;
+      this.paddedOrigin = padTarget.style.paddingBottom;
+      const current = parseFloat(getComputedStyle(padTarget).paddingBottom) || 0;
+      padTarget.style.paddingBottom = `${current + (wanted - available)}px`;
+    }
+    scroller.scrollTo({ top: scroller.scrollTop + wanted, behavior: 'instant' as ScrollBehavior });
+    cal.alignOverlay();
+  }
+
+  private paddedEl?: HTMLElement;
+  private paddedOrigin = '';
+
+  private restoreScrollPadding() {
+    if (this.paddedEl) {
+      this.paddedEl.style.paddingBottom = this.paddedOrigin;
+      this.paddedEl = undefined;
+      this.paddedOrigin = '';
+    }
+  }
+
+  // 找輸入欄實際的捲動容器：最近一個 overflow-y 為 auto/scroll 且內容溢出的祖先；找不到用頁面本身
+  private findScroller(el: HTMLElement): HTMLElement {
+    let node = el.parentElement;
+    while (node && node !== document.body && node !== document.documentElement) {
+      const oy = getComputedStyle(node).overflowY;
+      if ((oy === 'auto' || oy === 'scroll') && node.scrollHeight > node.clientHeight) return node;
+      node = node.parentElement;
+    }
+    return (document.scrollingElement as HTMLElement) ?? document.documentElement;
   }
 
   onInput(event: any) {
@@ -424,6 +485,7 @@ export class CalendarComponent implements OnInit, OnDestroy {
   }
 
   ngOnDestroy() {
+    this.restoreScrollPadding();
     if (this.valueChangeSubscription) {
       this.valueChangeSubscription.unsubscribe();
     }
