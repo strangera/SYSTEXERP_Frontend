@@ -56,6 +56,8 @@ export class TLS53020Component extends BasicQueryPageComponent<TLS53020Data> imp
   // 匯入菜單 dialog
   queryForm2 = this.formBuilder.group({
     PST_No: [{ value: '', disabled: true }], // 盤點單編號
+    LOGO_No: [{ value: '', disabled: true }], // 品牌代碼（僅顯示）
+    LOGO_CH_NAME: [{ value: '', disabled: true }], // 品牌名稱（僅顯示）
     PST_Type: [null, Validators.required], // 盤點類型
   });
 
@@ -211,6 +213,8 @@ export class TLS53020Component extends BasicQueryPageComponent<TLS53020Data> imp
     this.fileUploadComponent.clearFiles();
     this.queryForm2.reset();
     this.queryForm2.get('PST_No')?.setValue(rowData?.PST_No || '');
+    this.queryForm2.get('LOGO_No')?.setValue(rowData?.LOGO_No || '');
+    this.queryForm2.get('LOGO_CH_NAME')?.setValue(rowData?.LOGO_CH_NAME || '');
     this.submitted = false;
   }
 }
