@@ -22,6 +22,7 @@ export interface QueryTLS13050Request extends ApiRequest {
 }
 
 export interface TLS13050QueryItem {
+  seq: number;
   apply_no: string;
   talent_id: string;
   tlt_building: string;

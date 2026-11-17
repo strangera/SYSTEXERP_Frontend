@@ -17,6 +17,7 @@ import { MenubarComponent } from '../../../shared/components/menubar/menubar.com
 import { MultiSelectComponent } from '../../../shared/components/multi-select/multi-select.component';
 import { TableReportComponent } from '../../../shared/components/table-report/table-report.component';
 import { ReportColumn } from '../../../shared/components/table-report/table-report.model';
+import { ExportContext } from '../../../shared/exports/report-export.service';
 import { TLS13050TableReportComponent } from './tls13050-table-report.component';
 @Component({
   selector: 'app-tls13050',
@@ -64,7 +65,11 @@ export class TLS13050Component extends BasicQueryPageComponent<TLS13050QueryItem
   totalRecords = 0;
   lastQueryBody: QueryTLS13050Request | null = null;
   organizationCodeOptions: any = [];
+  // Excel 匯出固定不分頁，避免每 N 筆插入空白列
+  readonly exportContext: ExportContext = { excelConfig: { print_eject: 'N', page_lines: 0 } };
+
   columns: ReportColumn[] = [
+    { field: 'seq', header: '序號', visible: true, width: '70px' },
     { field: 'apply_no', header: '專櫃招募編號', visible: true, width: '120px' },
     { field: 'tlt_no', header: '專櫃編號', visible: true, width: '100px' },
     { field: 'tlt_building', header: '館別', visible: true, format: (value: string) => this.getBuildingName(value), width: '90px' },
