@@ -3393,6 +3393,14 @@ export class FIN53010CRUComponent extends BasicCruPageComponent<QueryFIN53010Det
       }
     }
 
+    // 未稅金額或稅額變更 → 回推發票總金額
+    if (f === 'net_amount' || f === 'tax_amount') {
+      const net = (event.rowData.net_amount ?? 0) as number;
+      const tax = (event.rowData.tax_amount ?? 0) as number;
+      event.rowData.total_amount = net + tax;
+      return;
+    }
+
     if (f === 'total_amount' || f === 'tax_type') {
       const amount = row.total_amount;
       if (amount != null && amount > 0) {
@@ -3492,6 +3500,14 @@ export class FIN53010CRUComponent extends BasicCruPageComponent<QueryFIN53010Det
       const uniform = String(row.vendor_tax_id ?? '').trim();
       const venNo = uniform ? this.service.vendorUniformToVenNoMap().get(uniform) : undefined;
       event.rowData.ven_no = venNo ?? '';
+      return;
+    }
+
+    // 未稅金額或稅額變更 → 回推發票總金額
+    if (f === 'net_amount' || f === 'tax_amount') {
+      const net = (event.rowData.net_amount ?? 0) as number;
+      const tax = (event.rowData.tax_amount ?? 0) as number;
+      event.rowData.invoice_amount = net + tax;
       return;
     }
 
