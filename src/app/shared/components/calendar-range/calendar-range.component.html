@@ -46,7 +46,7 @@
   <div class="col pb-0 pt-0">
     <app-calendar class="w-full" [dateFormat]="dateFormat" [showTime]="true" [view]="view"
       [controlName]="startControlName" [control]="startControl" [submitted]="submitted" [calendarType]="calendarOneType"
-      [minDate]="startMinDate" [maxDate]="startMaxDate" [disabled]="isEndDisabled"
+      [minDate]="startMinDate" [maxDate]="startMaxDate" [disabled]="isEndDisabled" [keepOverlayBelow]="keepOverlayBelow"
       (calendarEvent)="startDateChange.emit($event)" (focusout)="fixStartOfDay()"></app-calendar>
   </div>
   <div class="flex flex-column justify-content-center align-items-center pt-1" [ngStyle]="{ 'height': '33.56px' }">
@@ -55,7 +55,7 @@
   <div class="col pb-0 pt-0">
     <app-calendar class="w-full" [dateFormat]="dateFormat" [showTime]="true" [view]="view"
       [controlName]="endControlName" [control]="endControl" [submitted]="submitted" [calendarType]="calendarOneType"
-      [minDate]="endMinDate" [maxDate]="endMaxDate" [disabled]="isEndDisabled"
+      [minDate]="endMinDate" [maxDate]="endMaxDate" [disabled]="isEndDisabled" [keepOverlayBelow]="keepOverlayBelow"
       (calendarEvent)="endDateChange.emit($event)" (focusout)="fixEndOfDay()"></app-calendar>
   </div>
 </div>

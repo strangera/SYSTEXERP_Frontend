@@ -364,6 +364,8 @@ export class FIN53010CRUComponent extends BasicCruPageComponent<QueryFIN53010Det
 
   /** 進項發票觸發條件（type=5 + 正向：AccDC='D'放借方，或AccDC未知），唯讀 Panel 顯示用 */
   public readonly hasPurchaseInvoiceTrigger = computed(() => {
+    // PU（資材進貨）傳票：不依科目型態，有 APS2002 關聯資料即顯示
+    if (this.voucherTypeCode().trim().toUpperCase() === 'PU') return true;
     const accVt = this.service.accVoucherTypeMap();
     const accMap = this.service.accNoMap();
     return this.tableData().some(row => {
@@ -376,6 +378,8 @@ export class FIN53010CRUComponent extends BasicCruPageComponent<QueryFIN53010Det
 
   /** 銷項發票觸發條件（type=6 + 正向：AccDC='C'放貸方，或AccDC未知），唯讀 Panel 顯示用 */
   public readonly hasSalesInvoiceTrigger = computed(() => {
+    // PS（資材變賣）傳票：不依科目型態，有 APS4023 關聯資料即顯示
+    if (this.voucherTypeCode().trim().toUpperCase() === 'PS') return true;
     const accVt = this.service.accVoucherTypeMap();
     const accMap = this.service.accNoMap();
     return this.tableData().some(row => {
@@ -1434,6 +1438,11 @@ export class FIN53010CRUComponent extends BasicCruPageComponent<QueryFIN53010Det
       }
     }
 
+    // PU（資材進貨）固定有進項發票步驟、PS（資材變賣）固定有銷項發票步驟，不依科目型態
+    const vouTypeCode = this.voucherTypeCode().trim().toUpperCase();
+    if (vouTypeCode === 'PU') normalTypes.add('5');
+    if (vouTypeCode === 'PS') normalTypes.add('6');
+
     const isInvYnNo = this.invYnSignal() === 'N';
     const ordered = ['3', '4', '5', '8', '6', '9', '7']
       .filter(v => {
@@ -1508,7 +1517,8 @@ export class FIN53010CRUComponent extends BasicCruPageComponent<QueryFIN53010Det
           ? table
           : table.filter(r => (r as unknown as Record<string, unknown>)['_dataStatus'] === 'new');
 
-        for (const row of rowsToSync) {
+        for (let _ri = 0; _ri < rowsToSync.length; _ri++) {
+          const row = rowsToSync[_ri];
           const accNo = String(row.AccNo ?? '');
           const vt = accVt.get(accNo);
           if (!vt || !['3', '4', '7'].includes(String(vt))) continue;
@@ -1520,7 +1530,7 @@ export class FIN53010CRUComponent extends BasicCruPageComponent<QueryFIN53010Det
             // 應付帳款：方向對齊（貸方科目放貸方）才產生 step row；反向為沖銷，不新增
             // ABAT_YN 僅影響 PTA 自動編碼，不影響應付列是否產生
             if (!this.isCreatingDirectionRow(row)) continue;
-            ap.push({ ...this.buildStepApRowFromDetailTableRow(row, vouDate), _detailSerNo: row.SerNo });
+            ap.push({ ...this.buildStepApRowFromDetailTableRow(row, vouDate), _detailSerNo: row.SerNo, _detailIndex: _ri });
           } else if (vt === '4') {
             // 應收帳款：方向對齊（借方科目放借方）才產生 step row；反向為沖銷，不新增
             // ABAT_YN 僅影響 PTA 自動編碼，不影響應收列是否產生
@@ -2890,7 +2900,7 @@ export class FIN53010CRUComponent extends BasicCruPageComponent<QueryFIN53010Det
     const invYn = this.dataForm.controls.INV_YN.value === 'Y';
 
     // 傳票明細進項稅額（vt=5 進項稅額科目、建立方向）需等於進項發票稅額合計
-    if (invYn && this.activeVoucherSteps().includes(5)) {
+    if (invYn && !this.isSummaryOnlyVoucher() && this.activeVoucherSteps().includes(5)) {
       const accVt = this.service.accVoucherTypeMap();
       const bookPur = this.tableData()
         .filter(r => String(accVt.get(String(r.AccNo ?? ''))) === '5' && this.isCreatingDirectionRow(r))
@@ -2903,7 +2913,7 @@ export class FIN53010CRUComponent extends BasicCruPageComponent<QueryFIN53010Det
     }
 
     // 傳票明細銷項稅額（vt=6 銷項稅額科目、建立方向）需等於銷項發票稅額合計
-    if (invYn && this.activeVoucherSteps().includes(6)) {
+    if (invYn && !this.isSummaryOnlyVoucher() && this.activeVoucherSteps().includes(6)) {
       const accVt = this.service.accVoucherTypeMap();
       const bookSal = this.tableData()
         .filter(r => String(accVt.get(String(r.AccNo ?? ''))) === '6' && this.isCreatingDirectionRow(r))
@@ -3383,6 +3393,14 @@ export class FIN53010CRUComponent extends BasicCruPageComponent<QueryFIN53010Det
       }
     }
 
+    // 未稅金額或稅額變更 → 回推發票總金額
+    if (f === 'net_amount' || f === 'tax_amount') {
+      const net = (event.rowData.net_amount ?? 0) as number;
+      const tax = (event.rowData.tax_amount ?? 0) as number;
+      event.rowData.total_amount = net + tax;
+      return;
+    }
+
     if (f === 'total_amount' || f === 'tax_type') {
       const amount = row.total_amount;
       if (amount != null && amount > 0) {
@@ -3482,6 +3500,14 @@ export class FIN53010CRUComponent extends BasicCruPageComponent<QueryFIN53010Det
       const uniform = String(row.vendor_tax_id ?? '').trim();
       const venNo = uniform ? this.service.vendorUniformToVenNoMap().get(uniform) : undefined;
       event.rowData.ven_no = venNo ?? '';
+      return;
+    }
+
+    // 未稅金額或稅額變更 → 回推發票總金額
+    if (f === 'net_amount' || f === 'tax_amount') {
+      const net = (event.rowData.net_amount ?? 0) as number;
+      const tax = (event.rowData.tax_amount ?? 0) as number;
+      event.rowData.invoice_amount = net + tax;
       return;
     }
 
@@ -4031,7 +4057,7 @@ export class FIN53010CRUComponent extends BasicCruPageComponent<QueryFIN53010Det
 
           return {
             ...v,
-            id: v.id!,
+            id: 0,
             AccAmtC: isCredit ? v.AccAmt : void 0,
             AccAmtD: isDebit ? v.AccAmt : void 0,
             AccCName: this.service.accNoMap().get(String(v.AccNo))?.label,

@@ -1,4 +1,5 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
+import { environment } from 'src/environments/environment';
 import { DatePipe } from '@angular/common';
 import { inject, Injectable } from '@angular/core';
 import { AuthService } from '@service/system/auth.service';
@@ -9,6 +10,7 @@ import { finalize } from 'rxjs';
 import { CurrentPageService } from 'src/app/core/layout/app.menulist/current-page.service';
 import { ReportColumn } from '../components/table-report/table-report.model';
 import { QueryStateService } from '../service/query-state.service';
+import { Export } from './export.component';
 import { EXPORT_YN_FIELDS } from './export.constants';
 import { REPORT_TITLES } from './report-titles';
 import { TableService } from './report.service';
@@ -23,6 +25,8 @@ export interface ExportContext {
   extraParams?: Record<string, any>;
   printRemarkText?: string;
   conditionTexts?: string[];
+  /** 僅 Excel 匯出：強制覆寫匯出對話框設定（例如 { print_eject: 'N' } 不插分頁空白列） */
+  excelConfig?: Partial<Export>;
 }
 
 export interface ExportParams {
@@ -71,6 +75,7 @@ export class ReportExportService {
     const body = {
       query_condition: { ServiceName: serviceName, Conditions: finalConditions },
       report_title: finalReportTitle,
+      company_name: environment.brand.companyFullName,
       columns: pdfColumns,
       expansion_columns: pdfExpansionColumns,
       config: { ...event, footer_DataType: finalPrintRemark ? progNo : undefined },
@@ -124,9 +129,10 @@ export class ReportExportService {
     const body = {
       query_condition: { ServiceName: serviceName, Conditions: finalConditions },
       report_title: finalReportTitle,
+      company_name: environment.brand.companyFullName,
       columns: excelColumns,
       expansion_columns: excelExpansionColumns,
-      config: { ...event, footer_DataType: context.printRemark !== false ? progNo : undefined },
+      config: { ...event, ...context.excelConfig, footer_DataType: context.printRemark !== false ? progNo : undefined },
       footer_data: footerData ? (Array.isArray(footerData) ? footerData : [footerData]) : null,
       // file_name 優先用 finalReportTitle（REPORT_TITLES/prog_name，跟 report_title 內容同一個來源），
       // 沒有才退回原本的 prog_id/progNo，避免下載檔名一直只顯示看不懂的作業代碼

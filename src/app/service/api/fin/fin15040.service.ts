@@ -33,6 +33,7 @@ export interface FIN15040QueryRequest extends ApiRequest {
   ECR_No?: string[];             // 收銀機號
   IncludeNextDayVoid?: boolean;  // 包含隔日作廢
   OnlyB2B?: boolean;             // 僅有B2B發票 (INV_TXNType = '3')
+  SaleNoTaxOnly?: boolean;       // 免稅銷售額 (只列 TXN_SaleNoTax <> 0)
 }
 
 export interface FIN15040PrintRequest extends FIN15040QueryRequest {
@@ -48,8 +49,9 @@ export interface FIN15040Data {
   INV_YM1: string;          // 資料所屬年月 yyyymm
   INV_YM2: string;          // 申報年月 yyyymm
   TXN_Uniform: string;      // 買受人統一編號
-  TXN_Net: number;          // 發票金額
+  TXN_Net: number;          // 應稅銷售額
   TXN_Tax: number;          // 發票稅額
+  TXN_SaleNoTax: number;    // 免稅銷售額
   TXN_SaleAmt: number;      // 發票總金額
   PLU_TaxType: string;      // 課稅別
   Voucher_No: string;       // 傳票號碼

@@ -240,9 +240,10 @@ export class TLS21020Component extends BasicQueryPageComponent<TLS21020Data> imp
         return;
       }
 
-      const payload: TLS21020UpdateQuery[] = data.map(item => ({
+      const payload: TLS21020UpdateQuery[] = data.map((item, index) => ({
         ...item,
         ObjectNo: item.ObjectNo === 'Y' ? 'Y' : 'N',
+        SEQNO: index + 1,
       }));
 
       this.loading = true;
@@ -270,6 +271,12 @@ export class TLS21020Component extends BasicQueryPageComponent<TLS21020Data> imp
     this.queryStateService.setQueryState(this.ProgNo, payload);
     this.logger.debug('queryTLS21020:', [payload]);
     return this.service.queryTLS21020(payload);
+  }
+
+  public onRowReorder(): void {
+    const reordered = this.tableData().filter(v => !v._isAutoInsertCandidate)
+      .map((item, index) => ({ ...item, SEQNO: index + 1 }));
+    this.tableData.set(reordered);
   }
 
   public validateRow = (rowData: TLS21020Data): { isValid: boolean; errorMessage: string } => {

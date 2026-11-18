@@ -4,7 +4,7 @@ import { ApiResponse } from '@shared/utils/rxjs-operators/validate-api-response'
 import { map, Observable } from 'rxjs';
 import { environment } from '../../../../environments/environment';
 import { ErrorHandlerService } from '../../../core/services/error-handler.service';
-import { PayTypeItem, TLS2B030Request, TLS2B030Row } from '../../../pages/tls/tls2b030/tls2b030.model';
+import { OnlineTLS2B030Request, PayTypeItem, TLS2B030Request, TLS2B030Row } from '../../../pages/tls/tls2b030/tls2b030.model';
 
 @Injectable({ providedIn: 'root' })
 export class TLS2B030Service {
@@ -25,6 +25,11 @@ export class TLS2B030Service {
     return this.http
       .post<ApiResponse<PayTypeItem[]>>(url, { SYS_Type: 'FIN_PAY_Type' })
       .pipe(map(res => (res?.Status === '0000' ? (res?.Data ?? []) : [])));
+  }
+
+  /** 網路對帳：依年月 + 勾選收銀機號產 PDF/JPG 存至指定路徑 */
+  onlineTLS2B030(body: OnlineTLS2B030Request): Observable<ApiResponse<string>> {
+    return this.http.post<ApiResponse<string>>(`${this.apiUrl}/onlineTLS2B030`, body);
   }
 
   /** ✅ 匯出 Excel：沿用查詢條件，不傳 pageIndex/pageSize */

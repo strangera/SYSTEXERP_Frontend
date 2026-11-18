@@ -1,4 +1,5 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
+import { environment } from 'src/environments/environment';
 import { DatePipe } from '@angular/common';
 import { ChangeDetectorRef, inject, Injectable } from '@angular/core';
 import { UntilDestroy, untilDestroyed } from '@ngneat/until-destroy';
@@ -101,6 +102,7 @@ export abstract class BasicPrintDataComponent {
         Conditions: Conditions || queryState?.value || []
       },
       report_title: reportTitle || (apiUrl ? REPORT_TITLES[`${apiUrl}`] || funInfo?.prog_name : REPORT_TITLES[`query${ProgNo}`] || funInfo?.prog_name),
+      company_name: environment.brand.companyFullName,
       columns: pdfColumns,
       expansion_columns: pdfExpansionColumns,
       config: { ...event, footer_DataType: PrintRemark ? ProgNo : undefined },
@@ -151,6 +153,7 @@ export abstract class BasicPrintDataComponent {
         Conditions: Conditions || queryState?.value || []
       },
       report_title: reportTitle || (apiUrl ? REPORT_TITLES[`${apiUrl}`] || funInfo?.prog_name : REPORT_TITLES[`query${ProgNo}`] || funInfo?.prog_name),
+      company_name: environment.brand.companyFullName,
       columns: excelColumns,
       expansion_columns: excelExpansionColumns, // 👈 【核心新增】將明細定義塞入獨立外層欄位
       config: event,

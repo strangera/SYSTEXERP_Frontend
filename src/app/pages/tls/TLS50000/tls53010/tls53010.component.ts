@@ -46,7 +46,7 @@ export class TLS53010Component extends BasicQueryPageComponent<TLS53010Data> imp
     PST_DateStart: [null],    // 盤點基準日期(起)
     PST_DateEnd: [new Date(), Validators.required],             // 盤點基準日期(迄)
     PST_Status: [[]],                                           // 盤點狀態 (多選)
-    ...createPaginationConfig([{ field: 'PST_No', order: -1 }]) // 分頁和排序參數
+    ...createPaginationConfig() // 分頁和排序參數
   });
 
   data: TLS53010Data[] = [];

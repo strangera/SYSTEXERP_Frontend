@@ -1,3 +1,4 @@
+import { environment } from 'src/environments/environment';
 import { Component, computed, effect, OnInit, signal, untracked } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { FormControl, FormsModule, ReactiveFormsModule } from '@angular/forms';
@@ -175,6 +176,7 @@ export class ASS21010Component extends BasicQueryPageComponent<ASS21010Data> imp
 
     const payload = {
       report_title: '能源錶號基本維護',
+      company_name: environment.brand.companyFullName,
       // report_title: this.currentPageService.currentPageProgNoSubject.value,
       file_name: `${this.usrData().user_No}-32110-${timeFormat}`,
       columns: this.columns.map(c => (c.visible = !0) && c),

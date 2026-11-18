@@ -29,4 +29,8 @@ export class TLS12020Service {
   queryTLS12010_POS2013(data: any): Observable<any> {
     return this.http.post<any>(`${this.apiUrl}/queryTLS12010_POS2013`, data);
   }
+
+  queryTLS12020ven_uniform(data: any): Observable<any> {
+    return this.http.post<any>(`${this.apiUrl}/queryTLS12020ven_uniform`, data);
+  }
 }

@@ -7,7 +7,9 @@ import { BadgeModule } from 'primeng/badge';
 import { ButtonModule } from 'primeng/button';
 import { CardModule } from 'primeng/card';
 import { DividerModule } from 'primeng/divider';
+import { environment } from 'src/environments/environment';
 import { CurrentPageService } from '../../core/layout/app.menulist/current-page.service';
+import { prefixHrImageSrc } from '../../shared/utils/hr-image-url.util';
 
 @Component({
   selector: 'app-dashboard',
@@ -185,7 +187,8 @@ export class DashboardComponent implements OnInit {
       }
     }
 
-    return doc.body.innerHTML;
+    // eslint-disable-next-line no-restricted-properties -- 既有淨化流程：DOMParser 移除 script／on* 後序列化
+    return prefixHrImageSrc(doc.body.innerHTML, environment.ApiUrl);
   }
 
   ngOnInit(): void {
@@ -200,6 +203,7 @@ export class DashboardComponent implements OnInit {
         const cleanHtmlStr = this.sanitizeHtmlString(decodedDescription);
 
         // 加上 nosonar 註解過 SonarQube
+        // eslint-disable-next-line no-restricted-properties -- 公告 HTML 已先經 sanitizeHtmlString 淨化
         const safeHtml = this.sanitizer.bypassSecurityTrustHtml(cleanHtmlStr); // nosonar
 
         return {

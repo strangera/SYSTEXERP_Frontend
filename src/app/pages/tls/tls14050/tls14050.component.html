@@ -3,64 +3,70 @@
 </div>
 
 <div class="card">
-  <p-table [value]="slots" [loading]="loading" styleClass="p-datatable-sm p-datatable-gridlines">
-    <ng-template pTemplate="header">
-      <tr>
-        <th style="width:220px">合約類型</th>
-        <th>Word 模板</th>
-        <th>PDF 附件</th>
-      </tr>
-    </ng-template>
-    <ng-template pTemplate="body" let-slot>
-      <tr>
-        <td><strong>{{ slot.label }}</strong></td>
+  <div class="grid" [class.opacity-50]="loading">
+    @for (slot of slots; track slot.label) {
+      <div class="col-12 md:col-6 lg:col-4 flex">
+        <div class="border-round border-1 surface-border p-3 w-full flex flex-column gap-2">
 
-        <!-- Word 欄 -->
-        <td>
-          @if (slot.wordItem) {
-            <div class="flex align-items-center gap-2 flex-wrap">
-              <span>{{ slot.wordItem.file_name }}</span>
-              <span class="text-sm text-500">{{ slot.wordItem.upd_date | date:'yyyy/MM/dd' }}</span>
-              <span class="text-sm text-500">{{ slot.wordItem.upd_usr }}</span>
-            </div>
-            <div class="flex gap-1 mt-1">
-              <app-button label="下載" icon="pi pi-download" (click)="onDownload(slot, 'W')" />
-              <app-button label="更換" icon="pi pi-upload" (click)="onUpload(slot, 'W')" />
+          <!-- 標題 -->
+          <div class="font-bold text-primary">{{ slot.label }}</div>
+
+          <!-- Word 區塊 -->
+          <div>
+            <div class="text-xs font-semibold text-500 mb-1 uppercase">Word 模板</div>
+            @if (slot.wordItem) {
+              <div class="text-sm text-900 mb-1 white-space-nowrap overflow-hidden text-overflow-ellipsis"
+                   [title]="slot.wordItem.file_name">{{ slot.wordItem.file_name }}</div>
+              <div class="text-xs text-400 mb-2">
+                {{ slot.wordItem.upd_date | date:'yyyy/MM/dd' }} &nbsp;·&nbsp; {{ slot.wordItem.upd_usr }}
+              </div>
+              <div class="flex gap-1">
+                <app-button label="下載" icon="pi pi-download" (click)="onDownload(slot, 'W')" />
+                <app-button label="更換" icon="pi pi-upload" (click)="onUpload(slot, 'W')" />
+              </div>
+            } @else {
+              <div class="flex align-items-center gap-2">
+                <p-tag severity="warning" value="尚未上傳" />
+                <app-button label="上傳" icon="pi pi-upload" (click)="onUpload(slot, 'W')" />
+              </div>
+            }
+          </div>
+
+          <!-- PDF 區塊 -->
+          @if (slot.hasPdf) {
+            <div class="border-top-1 surface-border my-2"></div>
+            <div>
+              <div class="text-xs font-semibold text-500 mb-1 uppercase">
+                PDF 附件
+                <span class="font-normal normal-case">（{{ slot.pdfLabel }}）</span>
+              </div>
+              @if (slot.pdfItem) {
+                <div class="text-sm text-900 mb-1 white-space-nowrap overflow-hidden text-overflow-ellipsis"
+                     [title]="slot.pdfItem.file_name">{{ slot.pdfItem.file_name }}</div>
+                <div class="text-xs text-400 mb-2">
+                  {{ slot.pdfItem.upd_date | date:'yyyy/MM/dd' }} &nbsp;·&nbsp; {{ slot.pdfItem.upd_usr }}
+                </div>
+                <div class="flex gap-1">
+                  <app-button label="下載" icon="pi pi-download" (click)="onDownload(slot, 'P')" />
+                  <app-button label="更換" icon="pi pi-upload" (click)="onUpload(slot, 'P')" />
+                </div>
+              } @else {
+                <div class="flex align-items-center gap-2">
+                  <p-tag severity="warning" value="尚未上傳" />
+                  <app-button label="上傳" icon="pi pi-upload" (click)="onUpload(slot, 'P')" />
+                </div>
+              }
             </div>
           } @else {
-            <div class="flex align-items-center gap-2">
-              <p-tag severity="warning" value="尚未上傳" />
-              <app-button label="上傳" icon="pi pi-upload" (click)="onUpload(slot, 'W')" />
+            <div class="mt-auto border-top-1 surface-border pt-2">
+              <span class="text-xs text-400">— 此類型不需要 PDF 附件</span>
             </div>
           }
-        </td>
 
-        <!-- PDF 欄 -->
-        <td>
-          @if (!slot.hasPdf) {
-            <span class="text-500">—（不需要）</span>
-          } @else if (slot.pdfItem) {
-            <div class="flex align-items-center gap-2 flex-wrap">
-              <span>{{ slot.pdfItem.file_name }}</span>
-              <span class="text-sm text-500">{{ slot.pdfItem.upd_date | date:'yyyy/MM/dd' }}</span>
-              <span class="text-sm text-500">{{ slot.pdfItem.upd_usr }}</span>
-            </div>
-            <div class="text-sm text-600 mt-1">系統顯示名稱：{{ slot.pdfLabel }}</div>
-            <div class="flex gap-1 mt-1">
-              <app-button label="下載" icon="pi pi-download" (click)="onDownload(slot, 'P')" />
-              <app-button label="更換" icon="pi pi-upload" (click)="onUpload(slot, 'P')" />
-            </div>
-          } @else {
-            <div class="flex align-items-center gap-2 flex-wrap">
-              <p-tag severity="warning" value="尚未上傳" />
-              <span class="text-sm text-600">系統顯示名稱：{{ slot.pdfLabel }}</span>
-              <app-button label="上傳" icon="pi pi-upload" (click)="onUpload(slot, 'P')" />
-            </div>
-          }
-        </td>
-      </tr>
-    </ng-template>
-  </p-table>
+        </div>
+      </div>
+    }
+  </div>
 </div>
 
 <div class="card">
@@ -113,10 +119,23 @@
       }
 
       @if (selectedContract) {
-        <div class="mb-2 font-semibold text-primary">
-          {{ selectedContract.tlt_name }}（{{ selectedContract.contract_no }}）書籤實際值
+        <div class="mb-2 flex justify-content-between align-items-center flex-wrap gap-2">
+          <span class="font-semibold text-primary">
+            {{ selectedContract.tlt_name }}（{{ selectedContract.contract_no }}）書籤實際值
+          </span>
+          <div class="flex align-items-center gap-3 flex-wrap">
+            <input pInputText
+                   [value]="bookmarkFilter"
+                   (input)="bookmarkFilter = $any($event.target).value"
+                   placeholder="搜尋欄位或值..."
+                   style="width:180px; height:32px; font-size:0.85rem" />
+            <label class="flex align-items-center gap-2 cursor-pointer text-sm">
+              <input type="checkbox" [checked]="showOnlyFilled" (change)="showOnlyFilled = !showOnlyFilled" />
+              只顯示有值
+            </label>
+          </div>
         </div>
-        <p-table [value]="bookmarkItems" [loading]="bookmarkLoading"
+        <p-table [value]="displayedBookmarkItems" [loading]="bookmarkLoading"
                  styleClass="p-datatable-sm p-datatable-gridlines">
           <ng-template pTemplate="header">
             <tr>
@@ -126,10 +145,10 @@
             </tr>
           </ng-template>
           <ng-template pTemplate="body" let-b>
-            <tr>
+            <tr [style.color]="b.value ? '' : '#aaa'">
               <td>{{ b.label }}</td>
               <td><code style="font-size:0.9rem">{{ b.bookmarkName }}</code></td>
-              <td>{{ b.value }}</td>
+              <td>{{ b.value || '—' }}</td>
             </tr>
           </ng-template>
         </p-table>
@@ -138,11 +157,24 @@
 
     <!-- 靜態書籤對照表 -->
     <p-accordionTab header="Word 模板可用書籤對照表" headerStyleClass="query-accordionTab">
-      <p-table [value]="bookmarks" styleClass="p-datatable-gridlines">
+      <div class="mb-2 text-sm text-500">
+        ※ 以下為系統計算後填入的特殊書籤。此外，TLTTALENT 所有欄位名稱（如
+        <code>tlt_name</code>、<code>contract_no</code>、<code>base_rent</code> 等）也可直接作為書籤使用，
+        詳細值可在上方「書籤預覽」查閱。
+      </div>
+      <p-table [value]="bookmarks" styleClass="p-datatable-gridlines"
+               rowGroupMode="subheader" groupRowsBy="category">
         <ng-template pTemplate="header">
           <tr>
             <th style="width:360px">書籤名稱（在 Word 中插入 → 書籤 → 貼上名稱）</th>
             <th>填入內容</th>
+          </tr>
+        </ng-template>
+        <ng-template pTemplate="rowgroupheader" let-b>
+          <tr>
+            <td colspan="2" class="surface-100">
+              <span class="font-semibold text-primary">{{ b.category }}</span>
+            </td>
           </tr>
         </ng-template>
         <ng-template pTemplate="body" let-b>

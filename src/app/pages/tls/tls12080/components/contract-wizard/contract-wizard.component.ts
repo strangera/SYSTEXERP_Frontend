@@ -35,7 +35,6 @@ import { SharedDropdownService } from '@others/services/shared-dropdown.service'
 import { TlsContractBaseService } from '@others/services/tls/tls-contract-base.service';
 
 // V2 服務
-import { SubmitDataService } from '../../services/submit/submit-data.service';
 import { ContractValidatorService } from '../../services/validation/contract-validator.service';
 
 // V2 類型
@@ -228,8 +227,7 @@ export class ContractWizardComponent extends BasicCruPageComponent<any> implemen
     private apiService: TLS12080Service,
     private tlsBaseService: TlsContractBaseService,
     public sharedDropdownService: SharedDropdownService,
-    private validatorService: ContractValidatorService,
-    private submitDataService: SubmitDataService
+    private validatorService: ContractValidatorService
   ) {
     super();
     this.initializeForm();
@@ -288,7 +286,7 @@ export class ContractWizardComponent extends BasicCruPageComponent<any> implemen
       contact_Date: [''],
 
       // 分類資訊
-      paper_type: ['', [Validators.maxLength(2)]],
+      paper_type: ['B', [Validators.required, Validators.maxLength(2)]],
       org_id: ['', [Validators.maxLength(20)]],
       bus_type: ['', [Validators.maxLength(2)]],
       bus_class: ['', [Validators.maxLength(2)]],
@@ -495,7 +493,7 @@ export class ContractWizardComponent extends BasicCruPageComponent<any> implemen
   private async loadContractData(rowData: any): Promise<void> {
     try {
       const request = { apply_no: rowData.apply_no, id: rowData.id };
-      const response = await this.apiService.queryTLS12080Detail(request).toPromise();
+      const response = await firstValueFrom(this.apiService.queryTLS12080Detail(request));
 
       if (response?.Status === '0000' && response.Data) {
         const data = response.Data;
@@ -577,11 +575,18 @@ export class ContractWizardComponent extends BasicCruPageComponent<any> implemen
       'feedback_date', 'due_date', 'contact_Date'
     ];
 
+    // DB 回傳的 CHAR 欄位可能帶 trailing space，全部 trim 避免下拉比對失敗
+    const trimmedData: any = {};
+    for (const key of Object.keys(data)) {
+      const val = data[key];
+      trimmedData[key] = typeof val === 'string' ? val.trim() : val;
+    }
+
     const processedData = {
-      ...data,
-      vendor_ven_no: data.ven_uniform || data.vendor_ven_no || '',
-      check_typeList: data.check_type
-        ? data.check_type.split(',').map((s: string) => s.trim())
+      ...trimmedData,
+      vendor_ven_no: trimmedData.ven_uniform || trimmedData.vendor_ven_no || '',
+      check_typeList: trimmedData.check_type
+        ? trimmedData.check_type.split(',').map((s: string) => s.trim())
         : []
     };
 
@@ -708,7 +713,7 @@ export class ContractWizardComponent extends BasicCruPageComponent<any> implemen
 
   private async loadDiscountOptions(): Promise<void> {
     try {
-      const options = await this.sharedDropdownService.getPaperTypeOptions('T102').toPromise();
+      const options = await firstValueFrom(this.sharedDropdownService.getPaperTypeOptions('T102'));
       this.discountOptions = options || [];
     } catch (error) {
       console.error('載入折扣選項失敗:', error);
@@ -1100,7 +1105,7 @@ export class ContractWizardComponent extends BasicCruPageComponent<any> implemen
       const submitData = this.assembleSubmitData();
 
       // 呼叫 API
-      const response = await this.apiService.submitFinalTLS12080(submitData).toPromise();
+      const response = await firstValueFrom(this.apiService.submitFinalTLS12080(submitData));
 
       if (response?.Status === '0000') {
         const formData = this.dataForm.getRawValue();
@@ -1111,7 +1116,7 @@ export class ContractWizardComponent extends BasicCruPageComponent<any> implemen
           `異動訊息:${isInsert ? '新增成功' : '修改成功'}`,
           `招商編號：${returnedApplyNo}`,
           `專櫃編號：${formData.tlt_no || ''}`,
-          `廠商編號：${formData.ven_uniform || ''}`,
+          `廠商編號：${formData.ven_no || ''}`,
           `品牌（專櫃名稱）：${formData.tlt_name || ''}`
         ].join('\n');
 

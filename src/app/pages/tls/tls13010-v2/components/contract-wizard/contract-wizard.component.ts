@@ -412,7 +412,7 @@ export class ContractWizardComponent extends BasicCruPageComponent<CategoryItem>
       VEN_Address: [''],
       vendor_ven_no: [''],
       vendor_no: [''],
-      paper_type: ['', [Validators.maxLength(2)]],
+      paper_type: ['B', [Validators.required, Validators.maxLength(2)]],
       bus_type: ['', [Validators.required, Validators.maxLength(2)]],
       bus_class: ['', [Validators.required, Validators.maxLength(2)]],
       bus_sclass: ['', [Validators.required, Validators.maxLength(2)]],
@@ -577,12 +577,19 @@ export class ContractWizardComponent extends BasicCruPageComponent<CategoryItem>
           }
         }
 
+        // DB 回傳的 CHAR 欄位可能帶 trailing space，全部 trim 避免下拉比對失敗
+        const trimmedData: Record<string, any> = {};
+        for (const key of Object.keys(data)) {
+          const val = data[key];
+          trimmedData[key] = typeof val === 'string' ? val.trim() : val;
+        }
+
         // 填充 Step 1 表單
-        this.step1Form.patchValue(data, { emitEvent: false });
+        this.step1Form.patchValue(trimmedData, { emitEvent: false });
 
         // 廠商統一編號 dropdown 用 ven_uniform（統編）對應，不用 ven_no
-        if (data['ven_uniform']) {
-          this.step1Form.patchValue({ vendor_ven_no: data['ven_uniform'] }, { emitEvent: false });
+        if (trimmedData['ven_uniform']) {
+          this.step1Form.patchValue({ vendor_ven_no: trimmedData['ven_uniform'] }, { emitEvent: false });
         }
 
         // 手動觸發動態驗證器更新 (因為 patchValue 用了 emitEvent: false)
@@ -1771,7 +1778,7 @@ export class ContractWizardComponent extends BasicCruPageComponent<CategoryItem>
           `招商編號：${formData.apply_no || response.applyNo || ''}`,
           `版本編號：${formData.contract_subno || ''}`,
           `專櫃編號：${formData.tlt_no || response.tltNo || ''}`,
-          `廠商編號：${formData.ven_uniform || ''}`,
+          `廠商編號：${formData.ven_no || ''}`,
           `品牌（專櫃名稱）：${formData.tlt_name || ''}`
         ].join('\n');
 

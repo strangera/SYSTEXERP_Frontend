@@ -43,7 +43,7 @@ export const TLS_COMMON_FORM_DEFAULTS = {
   VEN_Address: '',
 
   // ========== 業務分類 ==========
-  paper_type: '',
+  paper_type: 'B',
   bus_type: '',
   bus_class: '',
   bus_sclass: '',
@@ -208,7 +208,7 @@ export const TLS12040_SPECIFIC_DEFAULTS = {
   contract_type: '',                 // 申請案件型態
 
   // TLS12040 使用這些預設值（與 TLS13010 不同）
-  cash_yn: 'N',                      // 是否為業主收現：否
+  cash_yn: 'Y',                      // 是否為業主收現：是
   total_amt: 0,                      // 目標營業額：0
   total_amt_vendor: 0,               // 廠商目標營業額：0
   credit_card: null,                 // 會員卡折數：null

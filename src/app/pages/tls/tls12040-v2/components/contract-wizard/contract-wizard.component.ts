@@ -30,7 +30,7 @@ import { ButtonComponent } from '@shared/components/button/button.component';
 import { DialogComponent } from '@shared/components/dialog/dialog.component';
 
 // V2 服務
-import { RenewalQueryResponse, TLS12040Service } from '@service/api/tls/tls12040.service';
+import { TLS12040Service } from '@service/api/tls/tls12040.service';
 import { SharedDropdownService } from '@others/services/shared-dropdown.service';
 import { TlsContractBaseService } from '@others/services/tls/tls-contract-base.service';
 import { CrudTrackingService } from '../../../tls13010-v2/core/services/crud-tracking.service';
@@ -72,13 +72,6 @@ interface WizardState {
   // Step 4 資料
   conditionItems: ConditionItem[];
 
-  // 續約資料
-  renewalData: {
-    sourceContractId: string;
-    sourceApplyNo: string;
-    sourceContractSubno: number;
-    nextContractSubno: number;
-  } | null;
 }
 
 @Component({
@@ -128,11 +121,6 @@ export class ContractWizardComponent extends BasicCruPageComponent<any> implemen
    * - 其他: 全部 4 個步驟
    */
   get steps(): MenuItem[] {
-    // 意向書：只顯示 Step 1（合約基本資料）
-    if (this.dataForm?.get('contract_type')?.value === '2') {
-      return [this.allSteps[0]];
-    }
-
     const commissionType = this.currentCommissionType as CommissionType;
 
     switch (commissionType) {
@@ -151,11 +139,6 @@ export class ContractWizardComponent extends BasicCruPageComponent<any> implemen
    * 取得實際步驟索引對應表
    */
   get stepIndexMap(): number[] {
-    // 意向書：只有 Step 0
-    if (this.dataForm?.get('contract_type')?.value === '2') {
-      return [0];
-    }
-
     const commissionType = this.currentCommissionType as CommissionType;
 
     switch (commissionType) {
@@ -188,15 +171,11 @@ export class ContractWizardComponent extends BasicCruPageComponent<any> implemen
     locationData: [],
     fareItems: [],
     commissionItems: [],
-    conditionItems: [],
-    renewalData: null
+    conditionItems: []
   };
 
   // 表單 (使用 dataForm 符合 BasicCruPageComponent 慣例)
   dataForm!: FormGroup;
-
-  // 是否為續約模式
-  isRenewalMode = false;
 
   // 儲存狀態
   isSaving = false;
@@ -273,10 +252,6 @@ export class ContractWizardComponent extends BasicCruPageComponent<any> implemen
       store_tel: ['', [Validators.maxLength(50)]],
 
       // 申請資訊
-      apply_type: ['1'],
-      apply_date: [''],
-      apply_status: ['1'],
-      contract_type: [''],
       approve_status: ['1', [Validators.required]],
 
       // 日期資訊
@@ -289,7 +264,7 @@ export class ContractWizardComponent extends BasicCruPageComponent<any> implemen
       contact_Date: [''],
 
       // 分類資訊
-      paper_type: ['', [Validators.maxLength(2)]],
+      paper_type: ['B', [Validators.required, Validators.maxLength(2)]],
       org_id: ['', [Validators.required, Validators.maxLength(20)]],
       bus_type: ['', [Validators.required, Validators.maxLength(2)]],
       bus_class: ['', [Validators.required, Validators.maxLength(2)]],
@@ -379,11 +354,6 @@ export class ContractWizardComponent extends BasicCruPageComponent<any> implemen
 
   // ========== 動態驗證器 ==========
   private setupDynamicValidators(): void {
-    // 監聽契約類型變更（意向書時只顯示 Step 1）
-    this.dataForm.get('contract_type')?.valueChanges.subscribe(() => {
-      this.currentStep = 0;
-    });
-
     // 監聽抽成別變更
     this.dataForm.get('tlt_term_type')?.valueChanges.subscribe((value) => {
       this.updateDynamicValidators();
@@ -500,20 +470,11 @@ export class ContractWizardComponent extends BasicCruPageComponent<any> implemen
           data.tlt_term_type = String(data.tlt_term_type).trim();
           this.originalCommissionType = data.tlt_term_type;
         }
-        if (data.apply_type) {
-          data.apply_type = String(data.apply_type).trim();
-        }
-
         // 資料預處理（與 v1 CRU populateForm 一致）
         const processedData = this.preprocessApiData(data);
 
         // 填充表單（emitEvent:false 避免 valueChanges 監聽器在載入時連鎖觸發）
         this.dataForm.patchValue(processedData, { emitEvent: false });
-
-        // apply_type 下拉在 emitEvent:false 時可能不會同步 UI，顯式重設強制更新
-        if (processedData.apply_type) {
-          this.dataForm.get('apply_type')?.setValue(processedData.apply_type);
-        }
 
         // 更新驗證器
         this.updateDynamicValidators();
@@ -584,11 +545,18 @@ export class ContractWizardComponent extends BasicCruPageComponent<any> implemen
       'feedback_date', 'due_date', 'contact_Date'
     ];
 
+    // DB 回傳的 CHAR 欄位可能帶 trailing space，全部 trim 避免下拉比對失敗
+    const trimmedData: any = {};
+    for (const key of Object.keys(data)) {
+      const val = data[key];
+      trimmedData[key] = typeof val === 'string' ? val.trim() : val;
+    }
+
     const processedData = {
-      ...data,
-      vendor_ven_no: data.ven_uniform || data.vendor_ven_no || '',
-      check_typeList: data.check_type
-        ? data.check_type.split(',').map((s: string) => s.trim())
+      ...trimmedData,
+      vendor_ven_no: trimmedData.ven_uniform || trimmedData.vendor_ven_no || '',
+      check_typeList: trimmedData.check_type
+        ? trimmedData.check_type.split(',').map((s: string) => s.trim())
         : []
     };
 
@@ -1228,14 +1196,14 @@ export class ContractWizardComponent extends BasicCruPageComponent<any> implemen
       if (response?.success) {
         // 組合詳細成功訊息（與 TLS13010-v2 一致）
         const formData = this.dataForm.getRawValue();
-        const isInsert = this.isFormCreateable || this.isRenewalMode;
+        const isInsert = this.isFormCreateable;
 
         const successMessage = [
           `異動訊息:${isInsert ? '新增成功' : '修改成功'}`,
           `招商編號：${formData.apply_no || response.applyNo || ''}`,
           `版本編號：${formData.contract_subno || ''}`,
           `專櫃編號：${formData.tlt_no || response.tltNo || ''}`,
-          `廠商編號：${formData.ven_uniform || ''}`,
+          `廠商編號：${formData.ven_no || ''}`,
           `品牌（專櫃名稱）：${formData.tlt_name || ''}`
         ].join('\n');
 
@@ -1270,16 +1238,21 @@ export class ContractWizardComponent extends BasicCruPageComponent<any> implemen
 
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   private assembleSubmitData(): any {
-    const isIntentionLetter = this.dataForm?.get('contract_type')?.value === '2';
-
+    const formValue = {
+      ...this.dataForm.getRawValue(),
+      apply_type: '1',       // 新設立（後端必填）
+      apply_status: '1',     // 未審核（後端必填）
+      contract_type: '1',    // 要約書（後端必填，DB: 1=要約書 2=意向書）
+      apply_date: new Date().toISOString().slice(0, 10), // 後端 DateTime 必填
+    };
     return this.submitDataService.assembleSubmitData(
-      this.dataForm.getRawValue(),
+      formValue,
       this.wizardState.locationData,
-      isIntentionLetter ? [] : this.wizardState.fareItems,
-      isIntentionLetter ? [] : this.wizardState.commissionItems,
-      isIntentionLetter ? [] : this.wizardState.conditionItems,
-      this.isFormCreateable || this.isRenewalMode,
-      this.isRenewalMode,
+      this.wizardState.fareItems,
+      this.wizardState.commissionItems,
+      this.wizardState.conditionItems,
+      this.isFormCreateable,
+      false,
       this.currentCommissionType
     );
   }
@@ -1288,42 +1261,6 @@ export class ContractWizardComponent extends BasicCruPageComponent<any> implemen
   onStep1DataChange(data: { formValue: any; locationData: LocationItem[] }): void {
     this.wizardState.locationData = data.locationData;
     this.wizardState.contractInfo = data.formValue as ContractInfo;
-  }
-
-  /**
-   * 續約資料載入完成事件處理
-   * Step1 呼叫 API 後 emit 完整的續約回應，在此處理 Step 2/3/4 的資料載入
-   * Step1 的 BasicInfo + Locations 已由 Step1 自行處理
-   */
-  onRenewalDataLoaded(renewalData: RenewalQueryResponse): void {
-    this.isRenewalMode = true;
-
-    // 1. 保存續約 metadata
-    this.wizardState.renewalData = {
-      sourceContractId: renewalData.source_talent_id,
-      sourceApplyNo: renewalData.source_apply_no,
-      sourceContractSubno: renewalData.source_contract_subno,
-      nextContractSubno: renewalData.next_contract_subno
-    };
-
-    // 2. 同步 contractInfo（Step1 已 patch 完表單）
-    this.wizardState.contractInfo = this.dataForm.getRawValue() as ContractInfo;
-
-    // 3. 處理 Step 2: 代扣款資料
-    this.processRenewalFareData(renewalData.FareData);
-
-    // 4. 處理 Step 3: 抽成資料
-    this.processRenewalChargeData(renewalData.ChargeData);
-
-    // 5. 處理 Step 4: 條件資料
-    this.processRenewalConditionData(renewalData.CommissionData);
-
-    // 6. 觸發 step1DataReady（讓中/小分類下拉載入）
-    this.step1DataReady = true;
-
-    // 7. 更新驗證器
-    this.updateDynamicValidators();
-    this.updatePaymentValidators();
   }
 
   onStep2DataChange(fareItems: FareItem[]): void {

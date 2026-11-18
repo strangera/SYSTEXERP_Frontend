@@ -50,13 +50,6 @@ export class EditorTextComponent implements OnInit {
   onInit(event: any) {
     const quill = event.editor;
     if (!quill) return;
-    quill.on('text-change', (delta: any, oldDelta: any, source: string) => {
-      if (source === 'user') {
-        console.log('[Editor] 內容發生變更 (Source: User)');
-      }
-      // 觀察 HTML 變化
-      console.log('[Editor] 目前編輯器內容:', quill.root.innerHTML);
-    });
     // 1. 攔截工具列按鈕點擊
     const toolbar = quill.getModule('toolbar');
     toolbar.addHandler('image', () => this.imageHandler(quill));
@@ -76,20 +69,16 @@ export class EditorTextComponent implements OnInit {
         };
 
         this.imageService.uploadImages(body).subscribe((res: any) => {
-          console.log('[Editor] Uploader 上傳回應:', res);
           const uploadResult = res.Data?.[0];
           if (uploadResult?.ImageUrl) {
             const finalUrl = `${environment.ApiUrl}${uploadResult.ImageUrl}`;
             const range = quill.getSelection();
             quill.insertEmbed(range.index, 'image', finalUrl);
 
-            // 【關鍵 Log】確認這裡有沒有觸發同步
-            console.log('[Editor] Uploader 插入圖片後的 HTML:', quill.root.innerHTML);
-
+            // eslint-disable-next-line no-restricted-properties -- 讀取 Quill 內容，不寫入 DOM
             const html = quill.root.innerHTML;
             this.control.setValue(html, { emitEvent: true });
             this.control.markAsDirty();
-            console.log('[Editor] FormControl 已同步更新');
           }
         });
       });
@@ -122,12 +111,11 @@ export class EditorTextComponent implements OnInit {
             quill.setSelection(range.index + 1);
 
             // --- 強制同步：將編輯器內容塞回 Angular Control ---
+            // eslint-disable-next-line no-restricted-properties -- 讀取 Quill 內容，不寫入 DOM
             const html = quill.root.innerHTML;
             this.control.setValue(html);
             this.control.updateValueAndValidity(); // 強制觸發 Angular 驗證機制
             this.control.markAsDirty(); // 告訴 Angular 資料已變更
-
-            console.log('[Editor] 已手動將圖片 HTML 同步至 FormControl:', html);
           }
         });
       }

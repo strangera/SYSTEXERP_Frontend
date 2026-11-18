@@ -11,7 +11,7 @@
           <!-- 傳票日期(起訖) -->
           <div class="col-12 md:col-6 lg:col-4">
             <app-calendar-range calendarType="dateRange" label="傳票日期" [startControl]="queryForm.controls.DateFrom"
-              [endControl]="queryForm.controls.DateTo" [submitted]="submitted">
+              [endControl]="queryForm.controls.DateTo" [submitted]="submitted" [keepOverlayBelow]="true">
             </app-calendar-range>
           </div>
 
@@ -33,7 +33,7 @@
           <!-- 建立日期(起訖) -->
           <div class="col-12 md:col-6 lg:col-4">
             <app-calendar-range calendarType="dateRange" label="建立日期" [startControl]="queryForm.controls.CRT_DateFrom"
-              [endControl]="queryForm.controls.CRT_DateTo" [submitted]="submitted">
+              [endControl]="queryForm.controls.CRT_DateTo" [submitted]="submitted" [keepOverlayBelow]="true">
             </app-calendar-range>
           </div>
 

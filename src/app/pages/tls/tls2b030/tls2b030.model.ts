@@ -31,3 +31,11 @@ export interface PayTypeItem {
   No: string;   // 例如 "10"
   Name: string; // 例如 "現金"
 }
+
+/** 網路對帳 Request */
+export interface OnlineTLS2B030Request {
+  /** 銷售年月(yyyyMM) */
+  TXN_YearMonth: string;
+  /** 勾選的收銀機號 */
+  ECR_No_List: string[];
+}

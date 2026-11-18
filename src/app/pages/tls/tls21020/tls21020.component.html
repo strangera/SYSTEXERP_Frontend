@@ -23,6 +23,7 @@
 <div class="card">
   <app-table-edit #dt class="col-12" tableKey="TLS21020Detail" [columns]="columns()" [data]="tableData()"
     (dataChange)="tableData.set($event)" [selectedItems]="selectedItems()" (selectionChange)="selectedItems.set($event)"
-    [rowValidate]="validateRow" [tableRequired]="true" [showReorder]="false" [showCheckBox]="false" [showDelete]="false"
-    [canInsert]="false" [loading]="tableLoading()" [defaultInsertData]="defaultInsertData"></app-table-edit>
+    [rowValidate]="validateRow" [tableRequired]="true" [showReorder]="true" [showCheckBox]="false" [showDelete]="false"
+    [canInsert]="false" [loading]="tableLoading()" [defaultInsertData]="defaultInsertData"
+    (rowReorderData)="onRowReorder()"></app-table-edit>
 </div>

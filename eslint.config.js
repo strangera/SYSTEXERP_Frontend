@@ -56,6 +56,20 @@ module.exports = tseslint.config(
     },
   },
   {
+    // 禁止新增 innerHTML／bypassSecurityTrustHtml／Url 使用點（XSS，見 CLAUDE.md Secure Coding Rules）。
+    // 用 no-restricted-properties（與上面 no-restricted-syntax 不同規則）以免互相覆蓋。
+    // 確有必要的既有點以 eslint-disable-next-line 加註原因。
+    files: ["src/app/**/*.ts"],
+    rules: {
+      "no-restricted-properties": [
+        "error",
+        { property: "innerHTML", message: "禁用 innerHTML（XSS）；改用 Angular 綁定，確有必要請 eslint-disable-next-line 並註明原因。" },
+        { property: "bypassSecurityTrustHtml", message: "禁用 bypassSecurityTrustHtml（XSS）；確有必要請 eslint-disable-next-line 並註明原因。" },
+        { property: "bypassSecurityTrustUrl", message: "禁用 bypassSecurityTrustUrl（XSS）；確有必要請 eslint-disable-next-line 並註明原因。" },
+      ],
+    },
+  },
+  {
     files: ["**/*.html"],
     extends: [
       ...angular.configs.templateRecommended,
