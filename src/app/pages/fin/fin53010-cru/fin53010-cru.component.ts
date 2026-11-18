@@ -4041,7 +4041,7 @@ export class FIN53010CRUComponent extends BasicCruPageComponent<QueryFIN53010Det
 
           return {
             ...v,
-            id: v.id!,
+            id: 0,
             AccAmtC: isCredit ? v.AccAmt : void 0,
             AccAmtD: isDebit ? v.AccAmt : void 0,
             AccCName: this.service.accNoMap().get(String(v.AccNo))?.label,
