@@ -48,6 +48,21 @@ export class TLS14050Component extends BasicQueryPageComponent<TemplateFileItem>
   searchLoading = false;
   bookmarkLoading = false;
   selectedContract: ContractSearchItem | null = null;
+  showOnlyFilled = false;
+  bookmarkFilter = '';
+
+  get displayedBookmarkItems(): ContractBookmarkItem[] {
+    let items = this.showOnlyFilled ? this.bookmarkItems.filter(b => !!b.value) : this.bookmarkItems;
+    if (this.bookmarkFilter) {
+      const f = this.bookmarkFilter.toLowerCase();
+      items = items.filter(b =>
+        b.label.toLowerCase().includes(f) ||
+        b.bookmarkName.toLowerCase().includes(f) ||
+        (b.value ?? '').toLowerCase().includes(f)
+      );
+    }
+    return items;
+  }
 
   slots: TemplateSlot[] = [
     { store_type: '3', is_renewal: 'N', label: '臨時櫃租賃契約書（新約）', hint: '1-1_臨時櫃租賃契約書',          hasWord: true, hasPdf: true,  pdfLabel: '進駐廠商營運管理規範', },
@@ -58,25 +73,38 @@ export class TLS14050Component extends BasicQueryPageComponent<TemplateFileItem>
     { store_type: '2', is_renewal: 'R', label: '交易合約書（續約）',        hint: '5_交易合約書-續約',            hasWord: true, hasPdf: false, pdfLabel: '',                    },
   ];
 
-  // 書籤對照表
-  readonly bookmarks = [
-    { name: 'bdate',               desc: '契約起始日（民國年月日）' },
-    { name: 'edate',               desc: '契約截止日（民國年月日）' },
-    { name: 'floor',               desc: '樓層' },
-    { name: 'location_no',         desc: '店位編號' },
-    { name: 'space',               desc: '坪數' },
-    { name: 'name / name2',        desc: '櫃位名稱（同值，供同一份模板出現兩次時使用）' },
-    { name: 'sclass',              desc: '品項用途（小分類名稱）' },
-    { name: 'cagTaxtype1 / 2',     desc: '商品稅別 checkbox（■/□）' },
-    { name: 'memberChk_1 / 2',     desc: '會員卡集點 checkbox' },
-    { name: 'limitAmtChk1/2、limitAmt1/2', desc: '包底營業額 checkbox + 金額' },
-    { name: 'totalAmtVendorChk、totalAmtVendor', desc: '目標營業額 checkbox + 金額' },
-    { name: 'baseRentChk、baseRent', desc: '固定租金 checkbox + 金額' },
-    { name: 'cagChargeRate',       desc: '抽成率（%）' },
-    { name: 'p29 / p30 / p31 / p32', desc: '有價券條款（有勾才填）' },
-    { name: 'table1',              desc: '動態扣款表格（5欄，依 print_area=\'table1\'）' },
-    { name: 'table2',              desc: '動態扣款表格（4欄，依 print_area=\'table2\'）' },
-    { name: '其他 print_area 值',   desc: 'fareData 按 print_area 分組後的扣款明細文字' },
+  // 書籤對照表（category 相同的項目必須連續排列）
+  readonly bookmarks: { category: string; name: string; desc: string }[] = [
+    // ── 基本資訊 ────────────────────────────────────────────────────────────────
+    { category: '基本資訊', name: 'bdate',                desc: '契約起始日（民國年月日）' },
+    { category: '基本資訊', name: 'edate',                desc: '契約截止日（民國年月日）' },
+    { category: '基本資訊', name: 'floor',                desc: '樓層' },
+    { category: '基本資訊', name: 'location_no',          desc: '店位編號' },
+    { category: '基本資訊', name: 'space',                desc: '坪數' },
+    { category: '基本資訊', name: 'name / name2',         desc: '櫃位名稱（同值，供同一份模板出現兩次時使用）' },
+    { category: '基本資訊', name: 'sclass',               desc: '品項用途（小分類名稱）' },
+    { category: '基本資訊', name: 'versionYear',          desc: '版本年份（系統自動，例：2026年初版）' },
+    // ── 商業條件 ────────────────────────────────────────────────────────────────
+    { category: '商業條件', name: 'cagTaxtype1 / 2',          desc: '商品稅別 checkbox（含稅 / 除稅）' },
+    { category: '商業條件', name: 'memberChk_1 / 2',           desc: '全館消費集點參加 checkbox（是 / 否）' },
+    { category: '商業條件', name: 'limitAmtChk1/2、limitAmt1/2', desc: '包底營業額 checkbox（期間包/月包）+ 金額' },
+    { category: '商業條件', name: 'totalAmtVendorChk、totalAmtVendor', desc: '目標營業額 checkbox + 金額' },
+    { category: '商業條件', name: 'baseRentChk、baseRent',     desc: '固定租金 checkbox + 金額' },
+    { category: '商業條件', name: 'cagChargeRate',             desc: '抽成率（%）' },
+    // ── 信用卡 ───────────────────────────────────────────────────────────────────
+    { category: '信用卡', name: 'creditCardLandlord / creditCardTenant', desc: '信用卡設備（甲方提供 / 廠商提供）checkbox' },
+    { category: '信用卡', name: 'p14 / p15 / p16 / p17', desc: '信用卡分期費率（3/6/12/18期，%）' },
+    { category: '信用卡', name: 'd28Label、p33',           desc: '二十四期備註與費率（有勾時自動填入）' },
+    { category: '信用卡', name: 'p_profit',               desc: '檔期營業額手續費（例：檔期營業額2.5%）' },
+    { category: '信用卡', name: 'p_refund',               desc: '兌回手續費（例：兌回0.5%）' },
+    // ── 有價券條款 ───────────────────────────────────────────────────────────────
+    { category: '有價券條款', name: 'p29 / p30 / p31 / p32', desc: '有價券條款（有勾才填，含完整條款文字）' },
+    { category: '有價券條款', name: 'p29chk / p31chk',        desc: '有價券條款（僅 ■/□ 符號，文字由 Word 模板自行撰寫）' },
+    // ── 動態表格 ────────────────────────────────────────────────────────────────
+    { category: '動態表格', name: 'table1',           desc: '動態扣款表格（5欄，依 print_area=\'table1\'）' },
+    { category: '動態表格', name: 'table1A',          desc: '動態扣款表格（3欄含浮動標籤，依 print_area=\'table1\'）' },
+    { category: '動態表格', name: 'table2',           desc: '動態扣款表格（4欄，依 print_area=\'table2\'）' },
+    { category: '動態表格', name: '其他 print_area 值', desc: 'fareData 按 print_area 分組後的扣款明細文字' },
   ];
 
   ngOnInit(): void {
