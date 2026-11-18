@@ -31,7 +31,7 @@ import { TLS2B030Service } from '../../../service/api/tls/tls2-b030.service';
 import { DropdownApiService } from '../../../service/utility/dropdown-api.service';
 
 // Models
-import { PayTypeItem, TLS2B030Row } from './tls2b030.model';
+import { OnlineTLS2B030Request, PayTypeItem, TLS2B030Row } from './tls2b030.model';
 
 // until-destroy
 import { HttpResponse } from '@angular/common/http';
@@ -100,6 +100,16 @@ export class TLS2B030Component extends BasicQueryPageComponent<any> implements O
 
   // 匯出 loading 狀態
   btnExportLoading = false;
+
+  // 目前列表是否為「整月」查詢結果（於按下查詢時鎖定，之後改查詢條件但未重查不影響）
+  lastQueryIsFullMonth = false;
+  btnNetLoading = false;
+
+  get canNetReconcile(): boolean {
+    return this.lastQueryIsFullMonth
+      && this.selectedItems.length > 0
+      && this.hasPermission(this.Actions.OnlineCheck);
+  }
 
   private readonly moneyNF = new Intl.NumberFormat('en-US', {
     minimumFractionDigits: 0,
@@ -200,6 +210,19 @@ export class TLS2B030Component extends BasicQueryPageComponent<any> implements O
     if (!sameStart || !sameEnd) {
       this.queryForm.patchValue({ TXN_Month: null }, { emitEvent: false });
     }
+  }
+
+  /** 日期區間是否剛好為同一個月的 1 號 ~ 月底（只比對年月日，忽略時分秒） */
+  private isFullMonthRange(start: Date | null | undefined, end: Date | null | undefined): boolean {
+    if (!start || !end) return false;
+    const s = new Date(start);
+    const e = new Date(end);
+    if (isNaN(s.getTime()) || isNaN(e.getTime())) return false;
+    const lastDay = new Date(s.getFullYear(), s.getMonth() + 1, 0).getDate();
+    return s.getDate() === 1
+      && e.getFullYear() === s.getFullYear()
+      && e.getMonth() === s.getMonth()
+      && e.getDate() === lastDay;
   }
 
   private normalizeSort(input: any, fallback: SortItem[]): SortItem[] {
@@ -556,6 +579,7 @@ if (
     }
 
     const raw = this.queryForm.getRawValue();
+    this.lastQueryIsFullMonth = this.isFullMonthRange(raw.TXN_DateStart, raw.TXN_DateEnd);
 
     const payload = this.buildPayload({
       ...raw,
@@ -612,11 +636,39 @@ if (
     this.totalRecords = 0;
     this.viewTotalRecords = 0;
     this.lastQueryBody = null;
+    this.lastQueryIsFullMonth = false;
 
     this.tableVer++;
     this.cdr.detectChanges();
   }
 
+
+  /* ----------------- 網路對帳 ----------------- */
+  onNetReconcile(): void {
+    if (!this.canNetReconcile) return;
+
+    // 年月取「上次查詢」的起日（不是畫面目前的條件），yyyy-MM-dd → yyyyMM
+    const start = String(this.lastQueryBody?.TXN_Date_Start ?? '');
+    const yearMonth = start.replace(/-/g, '').substring(0, 6);
+    const ecrNoList = [...new Set(this.selectedItems.map(r => r.ECR_No).filter((x): x is string => !!x))];
+
+    if (yearMonth.length !== 6 || !ecrNoList.length) {
+      this.messageService.warnBubble('缺少銷售年月或收銀機號，無法執行網路對帳');
+      return;
+    }
+
+    const body: OnlineTLS2B030Request = { TXN_YearMonth: yearMonth, ECR_No_List: ecrNoList };
+
+    this.btnNetLoading = true;
+    this.tls2b030Service.onlineTLS2B030(body)
+      .pipe(
+        finalize(() => (this.btnNetLoading = false)),
+        untilDestroyed(this),
+      )
+      .subscribe(res => {
+        this.messageService.successBubble(res?.Data || '網路對帳執行成功');
+      });
+  }
 
   /* ----------------- 匯出：Excel ----------------- */
   private getFilenameFromResponse(res: HttpResponse<Blob>, fallback: string): string {
