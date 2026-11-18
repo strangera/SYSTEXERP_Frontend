@@ -106,6 +106,7 @@ export class TLS13030Component extends BasicQueryPageComponent<any> implements O
     ...createPaginationConfig([
       { field: 'tlt_no', order: 1 },
     ]),
+    pageSize: [100],
   });
 
   // ===== 下拉選項 =====
