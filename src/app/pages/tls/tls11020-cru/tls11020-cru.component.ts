@@ -61,7 +61,6 @@ export class TLS11020CRUComponent extends BasicCruPageComponent<any> {
     { value: 'L', label: 'L - 甲方提供信用卡設備' },
   ];
 
-  accountOptions: any[] = [];
   capSaletypeOptions: any[] = [];
   edcBankOptions: any[] = [];
   instmsTypeOptions: any[] = [];
@@ -80,7 +79,6 @@ export class TLS11020CRUComponent extends BasicCruPageComponent<any> {
     ],
     CAP_Name: ['', [Validators.required, Validators.maxLength(40)]],
     CAP_Type: [null, [Validators.required]],
-    AccNo: ['', [Validators.required, Validators.maxLength(14)]],
     GUI_FLAG: ['Y', [Validators.required]],
     CAP_TaxType: ['1', [Validators.required]],
     IsCommonlyUsed: ['Y', [Validators.required]],
@@ -153,14 +151,6 @@ export class TLS11020CRUComponent extends BasicCruPageComponent<any> {
     this.dataForm.get('CALC_TYPE')?.valueChanges.subscribe((v) => {
       if (v !== '1') this.dataForm.patchValue({ DOWN_PAYMENT: null }, { emitEvent: false });
       if (v !== '2' && v !== '3') this.dataForm.patchValue({ OVER_BASE_RATE: null }, { emitEvent: false });
-    });
-
-    this.dropdownApiService.queryGls1005().subscribe((data) => {
-      this.accountOptions = (data ?? []).map((x: any) => ({
-        label: `${x.No} - ${x.Name}`,
-        formLabel: `${x.No} - ${x.Name}`,
-        value: x.No,
-      }));
     });
 
     this.dropdownApiService.querySys1000({ SYS_Type: 'CAP_SALETYPE' }).subscribe((data) => {

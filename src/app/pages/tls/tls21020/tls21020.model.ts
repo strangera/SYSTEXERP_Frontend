@@ -64,6 +64,7 @@ export interface TLS21020UpdateQuery extends ApiRequest {
   id: number;
   Voucher_Type: string;
   ENTRY_TYPE: string;
+  SEQNO: number;
 }
 
 export interface POS2013 extends Option {
