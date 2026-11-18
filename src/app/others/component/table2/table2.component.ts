@@ -1,4 +1,5 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
+import { environment } from 'src/environments/environment';
 import { NgClass, NgFor, NgIf } from '@angular/common';
 import { HttpResponse } from '@angular/common/http';
 import {
@@ -1058,6 +1059,7 @@ export class Table2Component
         Conditions: queryState?.value || []
       },
       report_title: REPORT_TITLES2[`query${ProgNo}`] || funInfo?.prog_name,
+      company_name: environment.brand.companyFullName,
       columns: pdfColumns,
       config: {
         ...event,
@@ -1131,6 +1133,7 @@ export class Table2Component
         Conditions: queryState?.value || []
       },
       report_title: REPORT_TITLES2[`query${ProgNo}`] || funInfo?.prog_name,
+      company_name: environment.brand.companyFullName,
       columns: excelColumns,
       config: event,
       file_name: `${userInfo?.user_No}_${funInfo?.prog_id}_${formattedToday}`

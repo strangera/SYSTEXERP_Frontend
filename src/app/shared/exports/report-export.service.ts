@@ -1,4 +1,5 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
+import { environment } from 'src/environments/environment';
 import { DatePipe } from '@angular/common';
 import { inject, Injectable } from '@angular/core';
 import { AuthService } from '@service/system/auth.service';
@@ -74,6 +75,7 @@ export class ReportExportService {
     const body = {
       query_condition: { ServiceName: serviceName, Conditions: finalConditions },
       report_title: finalReportTitle,
+      company_name: environment.brand.companyFullName,
       columns: pdfColumns,
       expansion_columns: pdfExpansionColumns,
       config: { ...event, footer_DataType: finalPrintRemark ? progNo : undefined },
@@ -127,6 +129,7 @@ export class ReportExportService {
     const body = {
       query_condition: { ServiceName: serviceName, Conditions: finalConditions },
       report_title: finalReportTitle,
+      company_name: environment.brand.companyFullName,
       columns: excelColumns,
       expansion_columns: excelExpansionColumns,
       config: { ...event, ...context.excelConfig, footer_DataType: context.printRemark !== false ? progNo : undefined },
