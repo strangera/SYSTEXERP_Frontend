@@ -1118,8 +1118,9 @@ export class Step1ContractInfoComponent implements OnInit, OnChanges, OnDestroy 
     this.locationData.forEach(loc => {
       if (loc._status === 'deleted') return;
       let changed = false;
-      if (contractBdate && loc.tlt_bdate !== contractBdate) { loc.tlt_bdate = contractBdate; changed = true; }
-      if (contractEdate && loc.tlt_edate !== contractEdate) { loc.tlt_edate = contractEdate; changed = true; }
+      // 只填入日期為空的列，已有自訂日期的列不覆蓋（避免多時段位置被合約日期蓋掉）
+      if (contractBdate && !loc.tlt_bdate) { loc.tlt_bdate = contractBdate; changed = true; }
+      if (contractEdate && !loc.tlt_edate) { loc.tlt_edate = contractEdate; changed = true; }
       if (changed) {
         if (loc._status === 'original') loc._status = 'modified';
         synced = true;
@@ -1133,6 +1134,14 @@ export class Step1ContractInfoComponent implements OnInit, OnChanges, OnDestroy 
       };
     }
     return synced;
+  }
+
+  private locationDatesOverlap(
+    s1?: string | Date | null, e1?: string | Date | null,
+    s2?: string | Date | null, e2?: string | Date | null
+  ): boolean {
+    if (!s1 || !e1 || !s2 || !e2) return true;
+    return new Date(s1) <= new Date(e2 as string) && new Date(e1) >= new Date(s2 as string);
   }
 
   /**
@@ -1160,7 +1169,11 @@ export class Step1ContractInfoComponent implements OnInit, OnChanges, OnDestroy 
       const anyMissing = groupItems.some(
         loc => loc.sale_rate == null || String(loc.sale_rate).trim() === ''
       );
-      if (!anyMissing) return;
+      const groupTotal = Math.round(
+        groupItems.reduce((sum, loc) => sum + (Number(loc.sale_rate) || 0), 0) * 100
+      ) / 100;
+      const hasNewRow = groupItems.some(loc => loc._status === 'new');
+      if (!anyMissing && !(hasNewRow && Math.abs(groupTotal - 100) > 0.01)) return;
 
       const gn = groupItems.length;
       const base = Math.floor((100 / gn) * 100) / 100;
@@ -1327,10 +1340,12 @@ export class Step1ContractInfoComponent implements OnInit, OnChanges, OnDestroy 
     // 候選列（尚未轉為真實列）：直接新增一筆真實列
     if ((row as LocationItem & { _isAutoInsertCandidate?: boolean })._isAutoInsertCandidate) {
       const isDuplicate = this.locationData.some(item =>
-        item.location_no === location.value && item._status !== 'deleted'
+        item.location_no === location.value &&
+        item._status !== 'deleted' &&
+        this.locationDatesOverlap(item.tlt_bdate, item.tlt_edate, row.tlt_bdate, row.tlt_edate)
       );
       if (isDuplicate) {
-        this.messageService.errorBubble(`位置編號 ${location.value} 已存在!`);
+        this.messageService.errorBubble(`位置編號 ${location.value} 於此時間區間已存在!`);
         return;
       }
       const newRow: LocationItem = {
@@ -1357,10 +1372,11 @@ export class Step1ContractInfoComponent implements OnInit, OnChanges, OnDestroy 
     const isDuplicate = this.locationData.some(item =>
       item.location_no === location.value &&
       item._status !== 'deleted' &&
-      item.id !== row.id
+      item.id !== row.id &&
+      this.locationDatesOverlap(item.tlt_bdate, item.tlt_edate, row.tlt_bdate, row.tlt_edate)
     );
     if (isDuplicate) {
-      this.messageService.errorBubble(`位置編號 ${location.value} 已存在!`);
+      this.messageService.errorBubble(`位置編號 ${location.value} 於此時間區間已存在!`);
       return;
     }
 
