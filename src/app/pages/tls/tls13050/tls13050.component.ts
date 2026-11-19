@@ -53,6 +53,7 @@ export class TLS13050Component extends BasicQueryPageComponent<TLS13050QueryItem
     check_day_end: [null],
     Building_No: [[]],
     org_idList: [[]],
+    tlt_noList: [[]],
     perf_edate: [null as Date | null],
     pageSize: [1000],
     pageIndex: [1], // 你將初始頁碼改為 1
@@ -88,6 +89,7 @@ export class TLS13050Component extends BasicQueryPageComponent<TLS13050QueryItem
     { field: 'check_day', header: '月結天數', visible: true, width: '90px' },
   ];
   buildingNoOptions: IDropdownItem[] = [];
+  tltNoOptions: any[] = [];
 
   constructor(
     public readonly tls13050Service: Tls13050Service,
@@ -124,6 +126,15 @@ export class TLS13050Component extends BasicQueryPageComponent<TLS13050QueryItem
           ...item,
           formLabel: `${item.No}-${item.Name}`,
           value: item.No
+        }));
+      });
+    // 專櫃編號
+    this.dropDown.queryTLTTALENTDropDownList()
+      .pipe(untilDestroyed(this))
+      .subscribe(res => {
+        this.tltNoOptions = (res ?? []).map(item => ({
+          ...item,
+          label: `${item.value} - ${item.label}`
         }));
       });
   }
@@ -176,6 +187,7 @@ export class TLS13050Component extends BasicQueryPageComponent<TLS13050QueryItem
       check_day_end: this.formatNullableNumber(formValue.check_day_end),
       org_idList: formValue.org_idList ?? [],
       Building_No: formValue.Building_No ?? [],
+      tlt_noList: formValue.tlt_noList ?? [],
       perf_edate: this.formatQueryDate(formValue.perf_edate),
     };
   }
