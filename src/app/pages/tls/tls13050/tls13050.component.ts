@@ -70,7 +70,7 @@ export class TLS13050Component extends BasicQueryPageComponent<TLS13050QueryItem
   readonly exportContext: ExportContext = { excelConfig: { print_eject: 'N', page_lines: 0 } };
 
   columns: ReportColumn[] = [
-    { field: 'seq', header: '序號', visible: true, width: '70px' },
+    // { field: 'seq', header: '序號', visible: true, width: '70px' },
     { field: 'apply_no', header: '專櫃招募編號', visible: true, width: '120px' },
     { field: 'tlt_no', header: '專櫃編號', visible: true, width: '100px' },
     { field: 'tlt_building', header: '館別', visible: true, format: (value: string) => this.getBuildingName(value), width: '90px' },
