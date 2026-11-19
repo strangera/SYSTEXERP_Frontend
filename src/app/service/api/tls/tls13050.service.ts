@@ -18,6 +18,7 @@ export interface QueryTLS13050Request extends ApiRequest {
   check_day_end?: number | null;
   org_idList?: string[];
   Building_No?: string[];
+  tlt_noList?: string[];
   perf_edate?: string;
 }
 
