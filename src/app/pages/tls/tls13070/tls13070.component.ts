@@ -95,12 +95,12 @@ export class TLS13070Component extends BasicQueryPageComponent<Tls13070Response>
   data: Tls13070Response[] = [];
 
   readonly BUS_TypeOptions = this.dropdown.queryTltBusType();
-  readonly Tlt_NoOptions = this.dropdown.queryTltTalent();
+  readonly Tlt_NoOptions = this.dropdown.queryPermittedTltNo();
   readonly approve_statusOptions = getSYS1000Options('approve_status');
   readonly Area_NoOptions = this.dropdown.querySys3A00();
   readonly FLOOR_NoOptions = this.dropdown.querySys3900();
   readonly contact_USR_NoOptions = this.dropdown.queryTblUser();
-  readonly org_idOptions = this.dropdown.querySys3100();
+  readonly org_idOptions = this.dropdown.queryPermittedOrg();
   readonly tlt_openflagListOptions = getSYS1000Options('tlt_openflag');
   readonly comm_comp_typeListOptions = getSYS1000Options('comm_comp_type');
   readonly paper_typeListOptions = getSYS1000Options('T101');

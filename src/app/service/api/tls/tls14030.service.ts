@@ -107,4 +107,14 @@ export class Tls14030Service {
   queryTalentDropDown(body: any): Observable<any> {
     return this.http.post<any>(`${this.apiUrl}/queryTalentDropDown`, body);
   }
+
+  //依使用者權限回傳可選組織清單
+  queryPermittedOrg(): Observable<any> {
+    return this.http.post<any>(`${environment.ApiUrl}/queryPermittedOrg_DropDownList`, {});
+  }
+
+  //依使用者權限回傳可選專櫃編號清單
+  queryPermittedTltNo(): Observable<any> {
+    return this.http.post<any>(`${environment.ApiUrl}/queryPermittedTltNo_DropDownList`, {});
+  }
 }

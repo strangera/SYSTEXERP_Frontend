@@ -150,7 +150,7 @@ export class TLS13090Component extends BasicQueryPageComponent<ContractItem> imp
     this.sharedDropdownService.getFloorOptions().subscribe({ next: (opts) => this.floorOptions = opts });
     this.sharedDropdownService.getBuildingOptions().subscribe({ next: (opts) => this.buildingOptions = opts });
     this.sharedDropdownService.getNegotiatorOptions().subscribe({ next: (opts) => this.negotiatorOptions = opts });
-    this.sharedDropdownService.getOrgOptions().subscribe({ next: (opts) => this.organizationCodeOptions = opts });
+    this.sharedDropdownService.getPermittedOrgOptions().subscribe({ next: (opts) => this.organizationCodeOptions = opts });
     this.sharedDropdownService.getPaperTypeOptions('T101').subscribe({ next: (opts) => this.businessTypeOptions = opts });
   }
 

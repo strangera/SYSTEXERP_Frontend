@@ -214,7 +214,7 @@ export class TLS12060Component extends BasicQueryPageComponent<response10260> im
       console.log('area_Option:', this.area_Option);
     });
     // 查 櫃編
-    this.tls12060Service.queryTLTTALENT_DropDownList({}).pipe(untilDestroyed(this)).subscribe((response) => {
+    this.tls12060Service.queryPermittedTltNo({}).pipe(untilDestroyed(this)).subscribe((response) => {
       this.TLTTalent_Option = response.Data.map((item: any) => ({
         No: item.No, // 櫃編 代碼
         Name: item.Name, // 櫃編 名稱

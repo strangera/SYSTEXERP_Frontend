@@ -344,6 +344,11 @@ export class DropDownListService {
     return this.http.post<ApiResponse<IDropdownItem[]>>(`${this.apiUrl}/querySYS3100_DropDownList`, {});
   }
 
+  // 依使用者權限回傳可選組織清單
+  queryPermittedOrg_DropDownList(): Observable<ApiResponse<IDropdownItem[]>> {
+    return this.http.post<ApiResponse<IDropdownItem[]>>(`${this.apiUrl}/queryPermittedOrg_DropDownList`, {});
+  }
+
   // 查詢組織階層樹狀圖(SYS3100)下拉選單
   querySYS3100_tree_DropDownList(params: ISYS3100TreeRequest): Observable<ApiResponse<ISYS3100TreeItem[]>> {
     return this.http.post<ApiResponse<ISYS3100TreeItem[]>>(`${this.apiUrl}/querySYS3100_tree_DropDownList`, params);
@@ -502,6 +507,11 @@ export class DropDownListService {
   // 查詢專櫃主檔(TLTTALENT)資料表下拉選單
   queryTLTTALENT_DropDownList(): Observable<ApiResponse<IDropdownItem[]>> {
     return this.http.post<ApiResponse<IDropdownItem[]>>(`${this.apiUrl}/queryTLTTALENT_DropDownList`, {});
+  }
+
+  // 依使用者權限回傳可選專櫃編號清單
+  queryPermittedTltNo_DropDownList(): Observable<ApiResponse<IDropdownItem[]>> {
+    return this.http.post<ApiResponse<IDropdownItem[]>>(`${this.apiUrl}/queryPermittedTltNo_DropDownList`, {});
   }
 
   // 查詢專櫃主檔(TLTTALENT)資料表下拉選單 依狀態

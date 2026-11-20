@@ -41,6 +41,15 @@ export class Tls11010Service {
         catchError(this.errorHandler.handleError)
       );
   }
+
+  getPermittedOrgOptions(): Observable<any[]> {
+    return this.http
+      .post<any>(`${this.apiUrl}/queryPermittedOrg_DropDownList`, {})
+      .pipe(
+        map((res) => res?.Data?.map((x: any) => ({ label: x.Name, value: x.No })) ?? []),
+        catchError(this.errorHandler.handleError)
+      );
+  }
   getUsageOptions(): Observable<any[]> {
     return this.http
       .post<any>(`${this.apiUrl}/querySYS3F00_DropDownList`, {})

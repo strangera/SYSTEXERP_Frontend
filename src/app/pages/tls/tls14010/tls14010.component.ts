@@ -245,7 +245,7 @@ export class TLS14010Component extends BasicQueryPageComponent<TLTContract>
   loadOptions() {
     {
       // 專櫃專櫃清單(TLTTALENT) 下拉選單
-      this.dropDownListService.queryTLTTALENT_DropDownList().pipe(untilDestroyed(this)).subscribe((response) => {
+      this.dropDownListService.queryPermittedTltNo_DropDownList().pipe(untilDestroyed(this)).subscribe((response) => {
         this.tlt_noOptions = response.Data.map((item: apiOption) => ({
           No: item.No,
           Name: item.Name,
@@ -305,7 +305,7 @@ export class TLS14010Component extends BasicQueryPageComponent<TLTContract>
         console.log('buildingOptions:', this.location_noOptions);
       });
       // 組織代碼(SYS3100) 下拉選單
-      this.dropDownListService.querySYS3100_DropDownList().pipe(untilDestroyed(this)).subscribe((response) => {
+      this.dropDownListService.queryPermittedOrg_DropDownList().pipe(untilDestroyed(this)).subscribe((response) => {
         this.org_idOptions = response.Data.map((item: apiOption) => ({
           No: item.No,
           Name: item.Name,

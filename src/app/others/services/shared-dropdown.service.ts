@@ -188,6 +188,12 @@ export class SharedDropdownService {
         );
     }
 
+    getPermittedOrgOptions(): Observable<DropdownOption[]> {
+        return this.callApi('組織', () =>
+            this.locationService.getPermittedOrgOptions()
+        );
+    }
+
     /**
      * 載入位置選項
      */
