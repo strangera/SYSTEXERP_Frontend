@@ -548,7 +548,9 @@ export class TableReportComponent implements OnChanges, AfterViewInit, OnDestroy
     if (!target) return;
     const pageSize = this.dataFlowService.normalizeQueryBody(this.lastQueryBody)?.pageSize ?? 30;
     if (this.data.length >= pageSize && this.data.length < this.totalRecords) {
-      if (!this.isNextPagePreloaded && target.scrollTop > 50) {
+      // ItemSize 小（如 24px）時 30 筆總高僅略大於 700px，scrollTop 最大值可能 < 50，故另以「已捲到底」作為觸發條件
+      const reachedBottom = target.scrollTop + target.clientHeight >= target.scrollHeight - 5;
+      if (!this.isNextPagePreloaded && (target.scrollTop > 50 || reachedBottom)) {
         this.isNextPagePreloaded = true;
         this.loadMoreData();
       }
