@@ -164,6 +164,7 @@ export class SubmitDataService {
       contact_fax: this.str(formData['contact_fax']),
       contact_addr: this.str(formData['contact_addr']),
       tlt_remark: this.str(formData['tlt_remark']),
+      tlt_print_remark: this.str(formData['tlt_print_remark']),
       ticket_remarks: this.str(formData['ticket_remarks']),
       total_amt_unit: this.str(formData['total_amt_unit']),
       total_amt_vendor_unit: this.str(formData['total_amt_vendor_unit']),

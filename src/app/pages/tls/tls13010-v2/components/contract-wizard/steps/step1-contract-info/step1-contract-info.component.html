@@ -971,6 +971,15 @@
               [readonly]="isFormReadonly"
             ></app-input-textarea>
           </div>
+          <div class="col-12">
+            <app-input-textarea
+              label="契約列印備註"
+              controlName="tlt_print_remark"
+              [control]="getControl('tlt_print_remark')"
+              [submitted]="submitted"
+              [readonly]="isFormReadonly"
+            ></app-input-textarea>
+          </div>
         </div>
       </form>
     </p-accordionTab>

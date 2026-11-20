@@ -105,6 +105,7 @@ export interface ContractInfo {
   contact_fax?: string;
   contact_addr?: string;
   tlt_remark?: string;
+  tlt_print_remark?: string;
   ticket_remarks?: string;
   total_amt_unit?: string;
   total_amt_vendor_unit?: string;
@@ -199,6 +200,7 @@ export interface ContractItem {
   contact_fax: string;
   contact_addr: string;
   tlt_remark: string;
+  tlt_print_remark: string;
   ticket_remarks: string;
   source_type: string;
   rental_count: string;

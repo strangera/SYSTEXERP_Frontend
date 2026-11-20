@@ -494,6 +494,7 @@ export class ContractWizardComponent extends BasicCruPageComponent<CategoryItem>
       contact_fax: ['', [Validators.maxLength(15)]],
       contact_addr: ['', [Validators.maxLength(100)]],
       tlt_remark: ['', [Validators.maxLength(2000)]],
+      tlt_print_remark: ['', [Validators.maxLength(2000)]],
       ticket_remarks: ['', [Validators.maxLength(1000)]],
 
       // 銷售類型
