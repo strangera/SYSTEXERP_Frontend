@@ -33,43 +33,75 @@ import { applyDisplayStatusVisibility } from '../TLS30000/common/report-display-
 @Component({
   selector: 'app-tls32030',
   templateUrl: './tls32030.component.html',
+  standalone: true,
   styles: [`
     :host ::ng-deep {
+
+      /* ========================================
+         1. TLS32030 資料列固定高度 60px
+         ======================================== */
+      app-table-report .p-datatable-tbody > tr,
+      app-table-report .p-datatable-tbody > tr > td {
+        height: 60px !important;
+        min-height: 60px !important;
+      }
+
+      app-table-report .p-datatable-tbody > tr > td.data-cell {
+        white-space: nowrap !important;
+        word-break: normal !important;
+        overflow-wrap: normal !important;
+        vertical-align: middle !important;
+      }
+
+      /* ========================================
+         2. 原本群組底色（保留）
+         ======================================== */
       .bg-group-base {
         background-color: #e3edf4 !important;
       }
+
       .bg-group-compare {
         background-color: #e2f2e5 !important;
       }
+
       .bg-group-diff {
         background-color: #fff1e0 !important;
       }
+
       .bg-group-growth {
         background-color: #f3e9f7 !important;
       }
+
+      /* ========================================
+         3. 原本 Hover 效果（保留）
+         ======================================== */
       .p-datatable-tbody > tr:hover > td.bg-group-base {
         background-color: #d4e3ee !important;
       }
+
       .p-datatable-tbody > tr:hover > td.bg-group-compare {
         background-color: #d3e9d8 !important;
       }
+
       .p-datatable-tbody > tr:hover > td.bg-group-diff {
         background-color: #ffe6c7 !important;
       }
+
       .p-datatable-tbody > tr:hover > td.bg-group-growth {
         background-color: #ebd9f2 !important;
       }
     }
   `],
-  standalone: true,
   imports: [
     AsyncPipe,
     NgIf,
+    NgFor,
     FormsModule,
     ReactiveFormsModule,
     TranslateModule,
     AccordionModule,
     ButtonModule,
+    CheckboxModule,
     MenubarComponent,
     ButtonComponent,
     CalendarComponent,
@@ -78,8 +110,6 @@ import { applyDisplayStatusVisibility } from '../TLS30000/common/report-display-
     MultiSelectComponent,
     RadiobuttonComponent,
     TableReportComponent,
-    CheckboxModule,
-    NgFor,
     LocationSplitPipe,
     CategorySelectComponent
   ]
