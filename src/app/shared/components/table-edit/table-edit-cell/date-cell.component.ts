@@ -1,7 +1,8 @@
 import { CommonModule } from '@angular/common';
-import { ChangeDetectionStrategy, Component, Input } from '@angular/core';
+import { ChangeDetectionStrategy, Component, Input, OnDestroy } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { CalendarModule } from 'primeng/calendar';
+import { OverlayBelowHelper } from '../../calendar/overlay-below.helper';
 import { IconFieldModule } from 'primeng/iconfield';
 import { InputIconModule } from 'primeng/inputicon';
 import { TooltipModule } from 'primeng/tooltip';
@@ -17,7 +18,7 @@ const FORMAT_RULES: Record<string, { lengths: number[], chars: string[] }> = {
   host: { 'table-edit-id': '複製時請自行取唯一名' },
   template: `
   <p-iconField iconPosition="right">
-    <p-calendar
+    <p-calendar #pCal
       class="flex w-full"
       styleClass="w-full"
       [(ngModel)]="cellInput.rowData[cellInput.col.field]"
@@ -37,6 +38,8 @@ const FORMAT_RULES: Record<string, { lengths: number[], chars: string[] }> = {
       [showIcon]="!isDisabled()"
       [disabled]="isDisabled()"
       (onSelect)="handleSelect()"
+      (onShow)="overlayBelow.show(pCal)"
+      (onClose)="overlayBelow.restore()"
       (onFocus)="cellInput.col.onFocus?.(cellInput.rowData, cellInput.rowData[cellInput.col.field], cellInput.col, cellInput.index)"
       (onBlur)="handleBlur($event)"
       (onInput)="onInput($event)"
@@ -70,8 +73,14 @@ const FORMAT_RULES: Record<string, { lengths: number[], chars: string[] }> = {
     TooltipModule
   ]
 })
-export class DateCellComponent {
+export class DateCellComponent implements OnDestroy {
   @Input({ required: true }) cellInput!: CellInput;
+  // 彈窗固定向下展開（與 app-calendar 共用邏輯）
+  protected readonly overlayBelow = new OverlayBelowHelper();
+
+  ngOnDestroy() {
+    this.overlayBelow.restore();
+  }
 
   isDisabled(): boolean {
     const col = this.cellInput.col;
