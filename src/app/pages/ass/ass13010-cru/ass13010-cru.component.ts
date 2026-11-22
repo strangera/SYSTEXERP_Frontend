@@ -95,7 +95,7 @@ export class ASS13010CRUComponent extends BasicCruPageComponent<any> implements 
     //---
     disposeRemark: [,], // 處分說明(變賣或報廢)
     remark: [,],        // 採購說明
-    assetNotes: [,],    // 資產註記說明 NOTES
+    assetNotes: [, [Validators.maxLength(160)]],  // 資產註記說明 NOTES
   });
   // ----------------------------------------------------------------
   // 下拉選單（來源同 ass13010，見註解）
@@ -643,6 +643,7 @@ export class ASS13010CRUComponent extends BasicCruPageComponent<any> implements 
     'deviceCode',
     'maintenanceCode',
     'remark',
+    'assetNotes',
   ];
 
   private applyEditLock(isAlreadyAmortized: boolean): void {
