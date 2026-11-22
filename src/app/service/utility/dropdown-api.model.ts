@@ -946,4 +946,5 @@ export interface Ass11040DropDownItem extends IDropdownItem {
   MaterialType?: string; // 或是 MATERIAL_TYPE，與後端 JSON 大小寫一致
   B_CLASS_ID?: string; // 大分類代碼，供查詢 ASS11090 中分類會計科目設定用
   M_CLASS_ID?: string; // 中分類代碼，供查詢 ASS11090 中分類會計科目設定用
+  EXP_YEAR?: number | null; // 品項主檔折舊年限(年)，>0 時優先於中分類年限
 }

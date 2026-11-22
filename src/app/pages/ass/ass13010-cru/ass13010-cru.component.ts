@@ -466,13 +466,17 @@ export class ASS13010CRUComponent extends BasicCruPageComponent<any> implements 
     const bClassId = selectedOption?.['B_CLASS_ID'] ? String(selectedOption['B_CLASS_ID']) : '';
     const mClassId = selectedOption?.['M_CLASS_ID'] ? String(selectedOption['M_CLASS_ID']) : '';
 
+    // 品項主檔折舊年限：>0 才採用，否則退回中分類年限
+    const itemExpYear = Number(selectedOption?.['EXP_YEAR']);
+    const itemLife = itemExpYear > 0 ? itemExpYear : null;
+
     if (!bClassId || !mClassId) {
       const clearPatch: any = {
         accounting_Borrow: null,
         accounting_Credit: null,
         depreciation: null,
         totalDepreciation: null,
-        depreciationLife: null,
+        depreciationLife: itemLife,
       };
       this.dataForm.patchValue(clearPatch);
       return;
@@ -488,7 +492,7 @@ export class ASS13010CRUComponent extends BasicCruPageComponent<any> implements 
           accounting_Credit: data?.STYPE_ACCNO2 ?? null,
           depreciation: data?.DEPRE_STYPE_ACCNO ?? null,
           totalDepreciation: data?.DEPRE_STYPE_ACCNO2 ?? null,
-          depreciationLife: data?.EXP_YEAR ?? null,
+          depreciationLife: itemLife ?? data?.EXP_YEAR ?? null,
         };
         this.dataForm.patchValue(fillPatch);
       });
