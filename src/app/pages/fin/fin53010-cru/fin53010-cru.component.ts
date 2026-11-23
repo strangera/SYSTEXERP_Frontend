@@ -1643,11 +1643,6 @@ export class FIN53010CRUComponent extends BasicCruPageComponent<QueryFIN53010Det
             if (pta && this.isCreatingDirectionRow(row)) detailByPta.set(pta, row);
           }
           const detailAmt = (d: FIN53010DetailTable) => ((d.AccAmtD ?? 0) + (d.AccAmtC ?? 0)) || undefined;
-          const resolveStepDetail = (gls3002Id: number | null | undefined, pta: string | null | undefined): FIN53010DetailTable | undefined => {
-            if (gls3002Id != null) return detailById.get(gls3002Id);
-            const p = (pta ?? '').trim();
-            return p ? detailByPta.get(p) : undefined; // 無鍵又無 PTA → 放生
-          };
           // 一對一刪除：非 new 列，若「有對應鍵(gls3002_id 或立帳 PTA)但明細已不存在」→ 該明細被刪 → 移除此步驟列
           // （移除後存檔時，後端 !reqIds.Contains(id) 會刪除/解綁對應的 APS3001/ARS3001/APS4002）
           // 無鍵又無 PTA 的舊資料 → 認不出對應明細，不刪(放生)
@@ -1665,15 +1660,46 @@ export class FIN53010CRUComponent extends BasicCruPageComponent<QueryFIN53010Det
             if (!d) return r;
             return { ...r, deposit_amt: d.AccAmtD ?? undefined, withdraw_amt: d.AccAmtC ?? undefined, _detailSerNo: d.SerNo };
           }));
+          // 同一 PTA 下有多筆無 gls3002_id 的 AP 列時（N:1 情境），無法 1:1 對應明細，
+          // 跳過 PTA fallback 以免把明細總額蓋到所有分項列上。
+          const apPtaSharedCount = new Map<string, number>();
+          for (const r of this.stepAPRows()) {
+            if (r.gls3002_id == null) {
+              const p = (r.PTA ?? '').trim();
+              if (p) apPtaSharedCount.set(p, (apPtaSharedCount.get(p) ?? 0) + 1);
+            }
+          }
           this.stepAPRows.update(rows => rows.filter(r => !isDanglingStep(r)).map(r => {
             if ((r as Record<string, unknown>)['_dataStatus'] === 'new') return r;
-            const d = resolveStepDetail(r.gls3002_id, r.PTA);
+            let d: FIN53010DetailTable | undefined;
+            if (r.gls3002_id != null) {
+              d = detailById.get(r.gls3002_id);
+            } else {
+              const pta = (r.PTA ?? '').trim();
+              if (pta && (apPtaSharedCount.get(pta) ?? 0) <= 1) d = detailByPta.get(pta);
+            }
             if (!d) return r;
             return { ...r, acp_amt: detailAmt(d), note_desc: r.note_desc || this.resolveNoteDescForStep(d), gls3002_id: typeof d.id === 'number' ? d.id : r.gls3002_id, _detailSerNo: d.SerNo };
           }));
+
+          // 同一 PTA 下有多筆無 gls3002_id 的 AR 列時（N:1 情境），無法 1:1 對應明細，
+          // 跳過 PTA fallback 以免把明細總額蓋到所有分項列上。
+          const arPtaSharedCount = new Map<string, number>();
+          for (const r of this.stepARRows()) {
+            if (r.gls3002_id == null) {
+              const p = (r.PTA ?? '').trim();
+              if (p) arPtaSharedCount.set(p, (arPtaSharedCount.get(p) ?? 0) + 1);
+            }
+          }
           this.stepARRows.update(rows => rows.filter(r => !isDanglingStep(r)).map(r => {
             if ((r as Record<string, unknown>)['_dataStatus'] === 'new') return r;
-            const d = resolveStepDetail(r.gls3002_id, r.PTA);
+            let d: FIN53010DetailTable | undefined;
+            if (r.gls3002_id != null) {
+              d = detailById.get(r.gls3002_id);
+            } else {
+              const pta = (r.PTA ?? '').trim();
+              if (pta && (arPtaSharedCount.get(pta) ?? 0) <= 1) d = detailByPta.get(pta);
+            }
             if (!d) return r;
             return { ...r, ars_amt: detailAmt(d), note_desc: r.note_desc || this.resolveNoteDescForStep(d), gls3002_id: typeof d.id === 'number' ? d.id : r.gls3002_id, _detailSerNo: d.SerNo, ACCT_KEY: d.recKey !== undefined ? (d.recKey ?? null) : r.ACCT_KEY };
           }));
@@ -3241,7 +3267,8 @@ export class FIN53010CRUComponent extends BasicCruPageComponent<QueryFIN53010Det
         const venChanged = String(r.ven_no ?? '').trim() !== String(newVenNo ?? '').trim();
         const venOpt = newVenNo ? this.service.findVendorOptionByVenNo(newVenNo) : undefined;
         if (newVenNo && !this.service.isVendorHydratedForFin53010(newVenNo)) vensToLoad.add(newVenNo);
-        const base = { ...r, ven_no: newVenNo, acp_amt: ptaToAmt.get(pta), ...(venChanged ? { acp_expect_pay_date: undefined } : {}) };
+        // DB 載入的 APS3001 列有 id，金額來自後端，不應被傳票明細總額覆蓋；只有無 id 的新建列才同步
+        const base = { ...r, ven_no: newVenNo, ...(r.id == null ? { acp_amt: ptaToAmt.get(pta) } : {}), ...(venChanged ? { acp_expect_pay_date: undefined } : {}) };
         return venOpt ? applyVenOptToAP(base, venOpt) : base;
       }));
 
@@ -3251,7 +3278,8 @@ export class FIN53010CRUComponent extends BasicCruPageComponent<QueryFIN53010Det
         const newVenNo = ptaToVendor.get(pta);
         const venChanged = String(r.ven_no ?? '').trim() !== String(newVenNo ?? '').trim();
         if (newVenNo && !this.service.isVendorHydratedForFin53010(newVenNo)) vensToLoad.add(newVenNo);
-        return { ...r, ven_no: newVenNo, ars_amt: ptaToAmt.get(pta), ...(venChanged ? { pta_date: undefined } : {}) };
+        // DB 載入的 ARS3001 列有 id，金額來自後端，不應被傳票明細總額覆蓋；只有無 id 的新建列才同步
+        return { ...r, ven_no: newVenNo, ...(r.id == null ? { ars_amt: ptaToAmt.get(pta) } : {}), ...(venChanged ? { pta_date: undefined } : {}) };
       }));
 
       // 廠商選項未載入時補水化，回來後重算非日期欄位（日期由 reconcile 收斂）

@@ -203,6 +203,7 @@ export interface ContractItem {
   source_type: string;
   rental_count: string;
   contract_type: string;
+  apply_type?: string;
   total_amt_unit: string;
   total_amt_vendor_unit: string;
   approve_status: string;
