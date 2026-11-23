@@ -361,6 +361,11 @@ export class QueryComponent extends BasicQueryPageComponent<ContractItem> implem
       this.startEditWorkflow(rowData, false);
       return;
     }
+    // 續約（apply_type='2'）沿用既有廠編，POS2013 已審核是預期行為，不卡控
+    if (rowData.apply_type === '2') {
+      this.startEditWorkflow(rowData, false);
+      return;
+    }
     this.messageService.blockUi();
     this.apiService.queryTLS13010Detail(rowData.talent_id).subscribe({
       next: (res: any) => {
