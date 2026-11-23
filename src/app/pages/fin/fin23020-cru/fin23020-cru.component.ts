@@ -689,35 +689,23 @@ export class FIN23020CRUComponent
 
               details.forEach(line => {
 
-                lines.push({
+            const isDebit = Number(line.DebitAmt) > 0;
 
-                  ...line,
+            lines.push({
+              ...line,
 
-                  _sourceId:
-                    item.id,
+              // 貸方廠客代號不帶員工編號，保持空白
+              VenNo: isDebit ? (line.VenNo ?? '') : '',
 
-                  _prepNo:
-                    item.PrepNo,
+              _sourceId: item.id,
+              _prepNo: item.PrepNo,
 
-                  /**
-                   * DebitAmt > 0
-                   * 視為借方。
-                   */
-                  _isDebit:
-                    Number(line.DebitAmt) > 0,
+              _isDebit: isDebit,
 
-                  /**
-                   * API 原始資料。
-                   *
-                   * 不允許 checkbox 勾選，
-                   * 也不能透過垃圾桶刪除。
-                   */
-                  _isManual:
-                    false
+              _isManual: false
+            });
 
-                });
-
-              });
+          });
 
             }
           );
