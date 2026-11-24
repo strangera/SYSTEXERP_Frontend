@@ -5,8 +5,8 @@ import { TranslateModule } from '@ngx-translate/core';
 import { AccordionModule } from 'primeng/accordion';
 import { finalize, Observable } from 'rxjs';
 import { map } from 'rxjs/operators';
-import { DropDownListService, IDropdownItem } from 'src/app/service/utility/dropDownList.service';
 import { getSYS1000Options } from 'src/app/service/system/sys1000.service';
+import { DropDownListService, IDropdownItem } from 'src/app/service/utility/dropDownList.service';
 import { TableReportComponent } from 'src/app/shared/components/table-report/table-report.component';
 import { AddButton, Column } from '../../../others/component/table/table.model';
 import { QuerySYSB200Request, Sysb200Service } from '../../../service/api/sys/sysb200.service';
@@ -62,36 +62,36 @@ export interface VendorData {
   ],
 })
 export class SYSB200Component extends BasicQueryPageComponent<any> implements OnInit {
- queryForm = this.formBuilder.group({
-  VEN_NoList: [[]],
-  VEN_Status: [''],
-  VEN_Uniform: ['', [Validators.maxLength(10)]],
-  VEN_Flag: [null],
+  queryForm = this.formBuilder.group({
+    VEN_NoList: [[]],
+    VEN_Status: [''],
+    VEN_Uniform: ['', [Validators.maxLength(10)]],
+    VEN_Flag: [null],
 
-  VEN_Name: ['', [Validators.maxLength(100)]],
-  VEN_EngName: ['', [Validators.maxLength(100)]],
-  VEN_ShortName: ['', [Validators.maxLength(100)]],
+    VEN_Name: ['', [Validators.maxLength(100)]],
+    VEN_EngName: ['', [Validators.maxLength(100)]],
+    VEN_ShortName: ['', [Validators.maxLength(100)]],
 
-  VEN_BNK_No: ['', [this.validationService.numberValidator, Validators.maxLength(10)]],
-  VEN_GUIAddr: ['', [Validators.maxLength(100)]],
-  VEN_Address: ['', [Validators.maxLength(100)]],
+    VEN_BNK_No: ['', [this.validationService.numberValidator, Validators.maxLength(10)]],
+    VEN_GUIAddr: ['', [Validators.maxLength(100)]],
+    VEN_Address: ['', [Validators.maxLength(100)]],
 
-  VEN_Boss: ['', [Validators.maxLength(12)]],
-  VEN_BossTitle: ['', [Validators.maxLength(16)]],
-  VEN_BossEmail: ['', [Validators.maxLength(60)]],
-  VEN_BossTel: ['', [Validators.maxLength(15)]],
-  VEN_BossID: ['', [Validators.maxLength(10)]],
-  VEN_BossAddr: ['', [Validators.maxLength(100)]],
+    VEN_Boss: ['', [Validators.maxLength(12)]],
+    VEN_BossTitle: ['', [Validators.maxLength(16)]],
+    VEN_BossEmail: ['', [Validators.maxLength(60)]],
+    VEN_BossTel: ['', [Validators.maxLength(15)]],
+    VEN_BossID: ['', [Validators.maxLength(10)]],
+    VEN_BossAddr: ['', [Validators.maxLength(100)]],
 
-  VEN_Tel: ['', [Validators.maxLength(15)]],
-  VEN_Fax: ['', [Validators.maxLength(15)]],
-  VEN_Remark: ['', [Validators.maxLength(160)]],
-  VEN_PayConditionDay: ['', [this.validationService.numberValidator]],
+    VEN_Tel: ['', [Validators.maxLength(15)]],
+    VEN_Fax: ['', [Validators.maxLength(15)]],
+    VEN_Remark: ['', [Validators.maxLength(160)]],
+    VEN_PayConditionDay: ['', [this.validationService.numberValidator]],
 
-  pageSize: [30],
-  pageIndex: [1],
-  SortBy: [[{ field: 'VEN_No', order: 1 }]],
-});
+    pageSize: [30],
+    pageIndex: [1],
+    SortBy: [[{ field: 'VEN_No', order: 1 }]],
+  });
   approvalOptions: { label: string; value: string }[] = [
     { label: '未審核', value: '0' },
     { label: '已審核', value: '1' },
@@ -102,7 +102,7 @@ export class SYSB200Component extends BasicQueryPageComponent<any> implements On
     { field: 'VEN_Status', header: '審核狀態', visible: true, format: (v) => v === '0' ? '未審核' : '已審核' },
     { field: 'SRC_SYS', header: '來源系統', visible: true, format: (v) => v === '1' ? '合約系統' : v === '2' ? '基本系統' : v ?? '' },
     { field: 'VEN_Uniform', header: '統一編號', visible: true },
-    { field: 'VEN_Flag', header: '系統別', visible: true, format: (v) => this.flagOptions.find(o => o.value === v)?.label ?? v },
+    // { field: 'VEN_Flag', header: '系統別', visible: true, format: (v) => this.flagOptions.find(o => o.value === v)?.label ?? v },
     { field: 'VEN_Name', header: '廠商名稱(中文)', visible: true },
     { field: 'VEN_EngName', header: '廠商名稱(英文)', visible: true },
     { field: 'VEN_ShortName', header: '廠商簡稱', visible: true },
