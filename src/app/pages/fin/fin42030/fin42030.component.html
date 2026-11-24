@@ -95,7 +95,7 @@
 </div>
 
 <div class="card" *ngIf="showTable">
-  <app-table-report
+  <app-fin42030-table-report
     tableKey="FIN42030"
     dataKey="SortNo"
     [data]="data"
@@ -106,6 +106,8 @@
     [showDelete]="false"
     [showDetail]="false"
     [showSort]="false"
+    [loading]="loading"
+    [lazy]="false"
     [ItemSize]="30"
   >
     <header>
@@ -129,5 +131,5 @@
         ></p-button>
       </div>
     </header>
-  </app-table-report>
+  </app-fin42030-table-report>
 </div>

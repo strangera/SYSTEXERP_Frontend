@@ -23,7 +23,8 @@ import { DropdownComponent } from '../../../shared/components/dropdown/dropdown.
 import { MenubarComponent } from '../../../shared/components/menubar/menubar.component';
 import { RadiobuttonComponent } from '../../../shared/components/radiobutton/radiobutton.component';
 import { TableReportComponent } from '../../../shared/components/table-report/table-report.component';
-
+import { FIN42030TableReportComponent }
+  from './fin42030-table-report.component';
 
 import { CheckboxModule } from 'primeng/checkbox';
 import {
@@ -48,7 +49,7 @@ import { Tls11010Service } from '../../../service/api/tls/tls11010.service';
     ButtonComponent,
     ButtonModule,
     TranslateModule,
-    TableReportComponent,
+    FIN42030TableReportComponent,
     RadiobuttonComponent,
     CalendarComponent,
     CheckboxModule
@@ -74,7 +75,7 @@ export class FIN42030Component
     IsROC: ['N'], // 是否為ROC報表(Y=是/N=否)
 
     ...createPaginationConfig([{ field: 'SortNo', order: 1 }]),
-    pageSize: [30],
+    pageSize: [3000],
   });
 
   reportTypeOptions = [
@@ -197,9 +198,9 @@ export class FIN42030Component
 
     this.queryForm.patchValue(
       {
-        YM: now, // ⭐ 這行就是預設「今年本月」
+        YM: now,
         SortBy: this.defaultSort,
-        pageSize: 30,
+        pageSize: 3000,
       },
       { emitEvent: false }
     );
@@ -243,8 +244,8 @@ export class FIN42030Component
             : selectedOrg?.name ?? selectedOrg?.label ?? '',
         ReportType: Number(raw.ReportType ?? 1),
         AmtUnit: Number(raw.AmtUnit ?? 1),
-        pageIndex: Number(raw.pageIndex ?? 1),
-        pageSize: Number(raw.pageSize ?? 30),
+        pageIndex: 1,
+        pageSize: 3000,
         SortBy:
           Array.isArray(raw.SortBy) && raw.SortBy.length
             ? raw.SortBy
