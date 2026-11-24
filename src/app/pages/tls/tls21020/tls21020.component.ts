@@ -217,6 +217,11 @@ export class TLS21020Component extends BasicQueryPageComponent<TLS21020Data> imp
   }
 
   private updateColumnsKeys(type: EntryType): void {
+    // GF 禮券類（回收銷售日傳票／銷售退回日傳票）不顯示「是否依合約拆立組織」「區分關係人會科」
+    if (type.trim().startsWith('GF')) {
+      this.columnsKeys.set({ AccDC: true, ItemDesc: true, AccNo: true, Org_ID: true, AccNotes: true });
+      return;
+    }
     switch (type) {
       case EntryType['WD自營日結傳票']:
         this.columnsKeys.set({ AccDC: true, ItemDesc: true, AccNo: true, Org_ID: true, AccNotes: true });
