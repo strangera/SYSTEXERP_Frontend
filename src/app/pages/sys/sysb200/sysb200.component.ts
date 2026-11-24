@@ -267,7 +267,7 @@ export class SYSB200Component extends BasicQueryPageComponent<any> implements On
     localStorage.setItem('SYSB200_queryForm', JSON.stringify(this.queryForm.getRawValue()));
   }
   isRowSelectable(row: any): boolean {
-    return row.VEN_Status !== '1';
+    return row.VEN_Status !== '1' && row.SRC_SYS !== '1';
   }
   // ====== Table Actions ======
   onDelete(rows: VendorData[]): void {
@@ -282,6 +282,17 @@ export class SYSB200Component extends BasicQueryPageComponent<any> implements On
       const illegalNos = illegalRows.map(r => r.VEN_No).join(', ');
       this.messageService.errorBubble(
         `選取的廠商中包含已審核資料（廠商編號: ${illegalNos}），必須為「未審核」狀態才可刪除！`,
+        '刪除失敗'
+      );
+      return;
+    }
+
+    // 2. 來源系統卡控：合約系統建立的廠商不可刪除
+    const contractRows = rows.filter(row => row.SRC_SYS === '1');
+    if (contractRows.length > 0) {
+      const contractNos = contractRows.map(r => r.VEN_No).join(', ');
+      this.messageService.errorBubble(
+        `選取的廠商中包含來源為「合約系統」的資料（廠商編號: ${contractNos}），不可刪除！`,
         '刪除失敗'
       );
       return;
