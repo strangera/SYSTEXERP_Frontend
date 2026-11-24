@@ -4,7 +4,7 @@ import { HttpClient, provideHttpClient, withInterceptors } from '@angular/common
 import { ErrorHandler, importProvidersFrom } from '@angular/core';
 import { bootstrapApplication } from '@angular/platform-browser';
 import { provideAnimations } from '@angular/platform-browser/animations';
-import { PreloadAllModules, provideRouter, UrlSerializer, withPreloading } from '@angular/router';
+import { PreloadAllModules, provideRouter, UrlSerializer, withInMemoryScrolling, withPreloading } from '@angular/router';
 import { JwtModule } from '@auth0/angular-jwt';
 import { TranslateLoader, TranslateModule } from '@ngx-translate/core';
 import { TranslateHttpLoader } from '@ngx-translate/http-loader';
@@ -73,6 +73,7 @@ bootstrapApplication(AppComponent, {
     ),
     provideRouter(
       routes,
+      withInMemoryScrolling({ scrollPositionRestoration: 'top' }),
       ...(environment.production ? [withPreloading(PreloadAllModules)] : [])
     ),
     provideHttpClient(withInterceptors([

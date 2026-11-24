@@ -98,7 +98,13 @@ export class AppMenulistComponent { // 移除 implements OnInit, OnDestroy
         if (selectedElement) {
           // 增加 100ms 延遲以確保 DOM 渲染完成
           setTimeout(() => {
-            selectedElement.scrollIntoView({ behavior: 'smooth', block: 'center' });
+            const scrollContainer = this.el.nativeElement.closest('.layout-sidebar') as HTMLElement;
+            if (scrollContainer) {
+              const selectedRect = selectedElement.getBoundingClientRect();
+              const containerRect = scrollContainer.getBoundingClientRect();
+              const offset = selectedRect.top - containerRect.top - scrollContainer.clientHeight / 2 + selectedElement.clientHeight / 2;
+              scrollContainer.scrollBy({ top: offset, behavior: 'smooth' });
+            }
           }, 100);
         }
       });
