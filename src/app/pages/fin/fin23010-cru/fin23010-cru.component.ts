@@ -222,6 +222,18 @@ export class FIN23010CRUComponent extends BasicCruPageComponent<FIN23010Data> im
     this.handleSubmit(frm, () => this.doSave());
   }
 
+  /** 摘要與事由說明共用同一個 control，打字時把另一個輸入框的畫面值同步成相同內容 */
+  onSummaryInput(e: Event): void {
+    const source = e.target;
+    if (!(source instanceof HTMLInputElement)) return;
+    for (const id of ['summary', 'summaryReason']) {
+      const other = document.getElementById(id);
+      if (other instanceof HTMLInputElement && other !== source) {
+        other.value = source.value;
+      }
+    }
+  }
+
   private doSave(): void {
     const v = this.dataForm.getRawValue();
     // 匯款銀行 7 碼拆成 BNK_No(前3碼) / BNK_BranchNo(後4碼)分開儲存
