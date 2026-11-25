@@ -37,6 +37,7 @@ export interface Tls57160DataItem {
   PLU_MagNo?: string;  // 統編貨號
   PLU_Name?: string;  // 商品名稱
   PLU_No?: string;   // 貨號
+  PLU_OrgPLUNo?: string; // 廠商貨號
 
   // 庫齡區間 (數量)
   STK_Qty1_6: number;  // 庫齡 1-6 月數量
