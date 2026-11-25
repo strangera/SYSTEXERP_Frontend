@@ -318,6 +318,21 @@ export class ContractWizardComponent extends BasicCruPageComponent<CategoryItem>
 
     // 固定租金驗證
     this.updateBaseRentValidators();
+
+    // 固定租金 (抽成別=1) 時，業主相關欄位強制設為否並停用
+    if (this.crudstatus !== CRUDStatus.Read) {
+      const isFixedRent = tltTermType === '1';
+      ['rece_yn', 'pos_yn', 'cash_yn'].forEach(field => {
+        const ctrl = this.step1Form.get(field);
+        if (!ctrl) return;
+        if (isFixedRent) {
+          ctrl.setValue('N', { emitEvent: false });
+          ctrl.disable({ emitEvent: false });
+        } else {
+          ctrl.enable({ emitEvent: false });
+        }
+      });
+    }
   }
 
   /**
