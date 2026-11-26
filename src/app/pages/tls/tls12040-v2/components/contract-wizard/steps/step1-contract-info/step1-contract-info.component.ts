@@ -123,6 +123,7 @@ export class Step1ContractInfoComponent implements OnInit, OnChanges, OnDestroy 
   @Output() dataChange = new EventEmitter<{
     formValue: any;
     locationData: LocationItem[];
+    busSClassLabel: string;
   }>();
   private subscriptions: Subscription[] = [];
 
@@ -1325,9 +1326,13 @@ export class Step1ContractInfoComponent implements OnInit, OnChanges, OnDestroy 
    * 發送資料變更事件
    */
   private emitDataChange(): void {
+    const busSClassVal = this.form.get('bus_sclass')?.value;
+    const rawLabel = this.busSClassOptions.find(o => o.value === busSClassVal)?.label || '';
+    const busSClassLabel = rawLabel.includes(' - ') ? rawLabel.split(' - ').slice(1).join(' - ') : rawLabel;
     this.dataChange.emit({
       formValue: this.form.getRawValue(),
-      locationData: this.locationData
+      locationData: this.locationData,
+      busSClassLabel
     });
   }
 }

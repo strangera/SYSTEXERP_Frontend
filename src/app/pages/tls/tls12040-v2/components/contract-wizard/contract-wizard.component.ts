@@ -180,6 +180,9 @@ export class ContractWizardComponent extends BasicCruPageComponent<any> implemen
   // 儲存狀態
   isSaving = false;
 
+  // 小分類顯示名稱（同步自 Step 1，供 Step 3 新增時使用）
+  busSClassLabel = '';
+
   // 成功確認對話框
   showSuccessDialog = false;
   successDialogItems: { label: string; value: string }[] = [];
@@ -1273,9 +1276,10 @@ export class ContractWizardComponent extends BasicCruPageComponent<any> implemen
   }
 
   // ========== 事件處理 ==========
-  onStep1DataChange(data: { formValue: any; locationData: LocationItem[] }): void {
+  onStep1DataChange(data: { formValue: any; locationData: LocationItem[]; busSClassLabel: string }): void {
     this.wizardState.locationData = data.locationData;
     this.wizardState.contractInfo = data.formValue as ContractInfo;
+    this.busSClassLabel = data.busSClassLabel;
   }
 
   onStep2DataChange(fareItems: FareItem[]): void {

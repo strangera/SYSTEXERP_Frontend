@@ -2014,6 +2014,12 @@ export class ContractWizardComponent extends BasicCruPageComponent<CategoryItem>
     return value ? String(value).trim() : '';
   }
 
+  get busSClassLabel(): string {
+    const val = this.step1Form.get('bus_sclass')?.value;
+    const label = this.dropdownService.busSClassOptions.find(o => o.value === val)?.label || '';
+    return label.includes(' - ') ? label.split(' - ').slice(1).join(' - ') : label;
+  }
+
   /**
    * Step 4 用的專櫃契約書資訊陣列
    */
