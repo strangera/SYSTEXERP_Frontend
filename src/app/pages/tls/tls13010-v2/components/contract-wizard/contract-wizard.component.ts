@@ -463,7 +463,7 @@ export class ContractWizardComponent extends BasicCruPageComponent<CategoryItem>
       store_way: [''],
       check_type: [''],
       check_typeList: [[] as string[]],
-      paytype: [''],
+      paytype: ['1', [Validators.required]],
       vip_yn: ['Y'],
       credit_card: [null],
       invoice_type: ['', [Validators.required]],
