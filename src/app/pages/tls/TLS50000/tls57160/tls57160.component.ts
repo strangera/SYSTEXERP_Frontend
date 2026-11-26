@@ -69,6 +69,7 @@ export class TLS57160Component extends BasicQueryPageComponent<Tls57160DataItem>
     { field: 'PLU_MagNo', header: '管理編號', visible: true }, // 商品編號 (PLU_MagNo)
     { field: 'PLU_Name', header: '商品名稱', visible: true }, // 商品名稱 (PLU_Name)
     { field: 'PLU_No', header: '國際條碼', visible: true },  // 國際條碼 (PLU_No)
+    { field: 'PLU_OrgPLUNo', header: '廠商貨號', visible: true }, // 廠商貨號 (PLU_OrgPLUNo)
 
     // 庫齡 1-6 個月
     { field: 'STK_Qty1_6', header: '數量', visible: true, groupField: '1-6個月' },
