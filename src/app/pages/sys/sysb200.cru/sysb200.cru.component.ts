@@ -51,7 +51,7 @@ export class SYSB200CRUComponent extends BasicCruPageComponent<Tlsb200Model> imp
   dataForm = this.formBuilder.nonNullable.group({
     // 基本資料
     VEN_No: [{ value: '', disabled: true }, [Validators.required, Validators.maxLength(14)]],
-    SRC_SYS: [{ value: '' as string, disabled: true }],
+    SRC_SYS: [{ value: '2' as string, disabled: true }],
     VEN_Flag: ['', Validators.required],
     VEN_Uniform: ['', [
       Validators.maxLength(10)
