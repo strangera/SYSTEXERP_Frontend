@@ -38,23 +38,16 @@
             @if (parsedPolygons.length > 0) {
               <svg class="floor-svg" viewBox="0 0 100 100" preserveAspectRatio="none">
                 @for (poly of parsedPolygons; track poly.locationNo) {
-                  <polygon [attr.points]="poly.svgPoints"
-                           [attr.fill]="poly.fillColor"
-                           [attr.stroke]="poly.strokeColor"
-                           stroke-width="0.3"
-                           stroke-linejoin="round"/>
-                  <text [attr.x]="poly.cx" [attr.y]="poly.cy - 1"
-                        text-anchor="middle"
-                        font-size="1.8" font-weight="700" fill="#fff"
-                        paint-order="stroke" stroke="rgba(0,0,0,0.65)" stroke-width="0.5"
-                        font-family="Microsoft JhengHei,sans-serif">{{ poly.locationNo }}</text>
-                  @if (poly.brandName) {
-                    <text [attr.x]="poly.cx" [attr.y]="poly.cy + 2.2"
-                          text-anchor="middle"
-                          font-size="1.5" fill="#fff"
-                          paint-order="stroke" stroke="rgba(0,0,0,0.6)" stroke-width="0.4"
-                          font-family="Microsoft JhengHei,sans-serif">{{ poly.brandName }}</text>
-                  }
+                  <g style="cursor:default"
+                     (mouseenter)="onPolyHover($event, poly)"
+                     (mousemove)="onPolyMove($event)"
+                     (mouseleave)="onPolyLeave()">
+                    <polygon [attr.points]="poly.svgPoints"
+                             [attr.fill]="poly.fillColor"
+                             [attr.stroke]="poly.strokeColor"
+                             stroke-width="0.3"
+                             stroke-linejoin="round"/>
+                  </g>
                 }
               </svg>
             }
@@ -63,6 +56,23 @@
             <div class="marker" [style.left.px]="markerLeft" [style.top.px]="markerTop"></div>
           }
         </div>
+
+        <!-- Hover tooltip -->
+        @if (hoveredPoly) {
+          <div class="poly-tooltip"
+               [style.left.px]="tooltipX"
+               [style.top.px]="tooltipY">
+            @for (loc of hoveredPoly.locDetails; track loc.no) {
+              <div class="pt-row">
+                <span class="pt-no">{{ loc.no }}</span>
+                @if (loc.brand) {
+                  <span class="pt-brand">{{ loc.brand }}</span>
+                }
+                <span class="pt-status">{{ loc.status }}</span>
+              </div>
+            }
+          </div>
+        }
         <div class="image-footer">
           <div class="coord-row">
             <span class="coord-label">目前座標</span>

@@ -40,75 +40,96 @@
   display: flex;
   flex-direction: column;
   height: calc(100vh - 92px);
-  background: #1e2a38;
-  color: #eee;
+  background: #e8ecf0;
+  color: #2d3748;
   overflow: hidden;
 }
 
+/* ── 工具列 ── */
 .editor-topbar {
-  background: #16202c;
-  border-bottom: 1px solid #2c3e50;
-  padding: 3px 8px;
+  background: #ffffff;
+  border-bottom: 1px solid #d1d9e0;
+  padding: 6px 12px;
   display: flex;
   align-items: center;
-  gap: 3px;
+  gap: 5px;
   flex-shrink: 0;
   flex-wrap: nowrap;
-  min-height: 32px;
+  min-height: 46px;
+  box-shadow: 0 1px 4px rgba(0,0,0,0.08);
 }
 
 .etb-title {
-  font-size: 12px;
-  color: #aac;
+  font-size: 14px;
+  font-weight: 600;
+  color: #374151;
   white-space: nowrap;
-  margin: 0 2px;
+  margin: 0 4px;
 }
 
 .etb-sep {
   width: 1px;
-  height: 18px;
-  background: #2c3e50;
-  margin: 0 2px;
+  height: 22px;
+  background: #d1d9e0;
+  margin: 0 3px;
   flex-shrink: 0;
 }
 
 .etb-spacer { flex: 1; }
 
 .etb-zoom {
-  font-size: 11px;
-  color: #778;
-  min-width: 36px;
+  font-size: 13px;
+  color: #6b7280;
+  min-width: 44px;
   text-align: center;
+  font-weight: 500;
 }
 
-.etb-hint-inline {
+.etb-btn kbd {
+  display: inline-block;
+  font-family: inherit;
   font-size: 10px;
-  color: #557;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  max-width: 320px;
+  font-weight: 600;
+  color: #6b7280;
+  background: #e9ecef;
+  border: 1px solid #c9d0d9;
+  border-bottom: 2px solid #b0bec8;
+  border-radius: 3px;
+  padding: 0 4px;
+  line-height: 16px;
+  margin-left: 3px;
+  vertical-align: middle;
+  pointer-events: none;
+}
+
+.etb-btn.active kbd {
+  background: rgba(255,255,255,0.2);
+  border-color: rgba(255,255,255,0.4);
+  color: rgba(255,255,255,0.9);
 }
 
 .etb-btn {
-  padding: 2px 8px;
-  border-radius: 4px;
-  border: 1px solid rgba(255,255,255,0.15);
-  background: rgba(255,255,255,0.08);
-  color: #ccc;
+  padding: 5px 12px;
+  border-radius: 5px;
+  border: 1px solid #d1d9e0;
+  background: #f3f6f9;
+  color: #374151;
   cursor: pointer;
-  font-size: 11px;
+  font-size: 13px;
   font-family: inherit;
+  font-weight: 500;
   white-space: nowrap;
   flex-shrink: 0;
+  transition: background 0.15s;
 
-  &:hover { background: rgba(255,255,255,0.18); }
-  &.active { background: #3498db; border-color: #3498db; color: #fff; }
-  &.danger { background: rgba(231,76,60,0.7); border-color: #e74c3c; color: #fff; }
-  &.success { background: #27ae60; border-color: #27ae60; color: #fff; }
-  &:disabled { opacity: 0.5; cursor: default; }
+  &:hover { background: #e5eaf0; border-color: #b0bec8; }
+  &.active { background: #3498db; border-color: #2980b9; color: #fff; }
+  &.danger { background: #fee2e2; border-color: #fca5a5; color: #dc2626; &:hover { background: #fecaca; } }
+  &.success { background: #3498db; border-color: #2980b9; color: #fff; font-weight: 600; &:hover { background: #2980b9; } }
+  &:disabled { opacity: 0.45; cursor: default; }
 }
 
+/* ── 主體 ── */
 .editor-body {
   display: flex;
   flex: 1;
@@ -118,7 +139,7 @@
 .editor-canvas-wrap {
   flex: 1;
   overflow: hidden;
-  background: #263040;
+  background: #c8d0da;
   position: relative;
 }
 
@@ -145,27 +166,34 @@
 
 /* ── 右側 panel ── */
 .editor-side {
-  width: 165px;
-  background: #16202c;
-  border-left: 1px solid #2c3e50;
+  width: 260px;
+  background: #ffffff;
+  border-left: 1px solid #d1d9e0;
   display: flex;
   flex-direction: column;
   flex-shrink: 0;
   font-size: 13px;
+  color: #374151;
 }
 
 .es-header {
-  padding: 8px 12px;
-  font-size: 11px;
-  color: #778;
-  border-bottom: 1px solid #2c3e50;
+  padding: 10px 14px;
+  font-size: 12px;
+  font-weight: 600;
+  color: #6b7280;
+  border-bottom: 1px solid #e5e7eb;
   text-transform: uppercase;
-  letter-spacing: 1px;
+  letter-spacing: 0.8px;
   display: flex;
   justify-content: space-between;
+  align-items: center;
+  background: #f9fafb;
 }
 
-.es-cnt { color: #3498db; }
+.es-cnt {
+  color: #3498db;
+  font-weight: 700;
+}
 
 .es-list {
   overflow-y: auto;
@@ -174,98 +202,167 @@
 }
 
 .es-item {
-  padding: 4px 6px;
-  border-radius: 3px;
+  padding: 6px 8px;
+  border-radius: 5px;
   cursor: pointer;
   display: flex;
   align-items: center;
-  gap: 5px;
-  margin-bottom: 1px;
+  gap: 6px;
+  margin-bottom: 2px;
 
-  &:hover { background: rgba(255,255,255,0.07); }
-  &.active { background: rgba(52,152,219,0.25); border-left: 3px solid #3498db; padding-left: 3px; }
+  &:hover { background: #f0f4f8; }
+  &.active { background: #ebf4fb; border-left: 3px solid #3498db; padding-left: 5px; }
 }
 
 .es-swatch {
-  width: 10px;
-  height: 10px;
+  width: 11px;
+  height: 11px;
   border-radius: 2px;
   flex-shrink: 0;
 }
 
-.es-no { font-weight: 700; font-size: 11px; flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.es-status-dot { font-size: 9px; flex-shrink: 0; }
-
-.es-props {
-  padding: 8px 8px;
-  border-top: 1px solid #2c3e50;
-}
-
-.es-props-title {
-  font-size: 10px;
-  color: #778;
-  text-transform: uppercase;
-  letter-spacing: 0.5px;
-  margin-bottom: 6px;
-}
-
-.ep-row {
-  display: flex;
-  align-items: center;
-  gap: 5px;
-  margin-bottom: 5px;
-
-  label {
-    color: #889;
-    min-width: 44px;
-    font-size: 10px;
-    flex-shrink: 0;
-  }
-
-  input, select {
-    flex: 1;
-    padding: 3px 6px;
-    border: 1px solid #2c3e50;
-    border-radius: 3px;
-    background: #1e2a38;
-    color: #eee;
-    font-size: 11px;
-    font-family: inherit;
-    outline: none;
-    min-width: 0;
-
-    &:focus { border-color: #3498db; }
-  }
-}
+.es-no { font-weight: 600; font-size: 13px; flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: #1f2937; }
+.es-status-dot { font-size: 10px; flex-shrink: 0; }
 
 .ep-status-badge {
-  display: inline-block;
-  padding: 3px 8px;
+  display: inline-flex;
+  align-items: center;
+  padding: 3px 10px;
   border-radius: 4px;
   border: 2px solid;
-  font-size: 11px;
+  font-size: 12px;
   color: #fff;
   font-weight: 600;
   letter-spacing: 0.3px;
-}
-
-.ep-actions {
-  display: flex;
-  gap: 5px;
-  margin-top: 4px;
+  white-space: nowrap;
 }
 
 .ep-btn {
-  flex: 1;
-  padding: 5px;
-  border-radius: 4px;
+  padding: 7px 18px;
+  border-radius: 5px;
   border: none;
   cursor: pointer;
   font-family: inherit;
-  font-size: 12px;
+  font-size: 13px;
+  font-weight: 500;
+  white-space: nowrap;
 
-  &.save { background: #3498db; color: #fff; }
-  &.del  { background: #e74c3c; color: #fff; }
+  &.del  { background: #fee2e2; color: #dc2626; border: 1px solid #fca5a5; &:hover { background: #fecaca; } }
+}
+
+/* ── 左側編輯 panel ── */
+.editor-side-edit {
+  width: 220px;
+  flex-shrink: 0;
+  background: #ffffff;
+  border-right: 1px solid #d1d9e0;
+  display: flex;
+  flex-direction: column;
+  font-size: 13px;
+  color: #374151;
+}
+
+.ese-close {
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  border: none;
+  background: transparent;
+  color: #9ca3af;
+  cursor: pointer;
+  font-size: 16px;
+  line-height: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-family: inherit;
+  padding: 0;
+
+  &:hover { background: #f3f4f6; color: #374151; }
+}
+
+.ese-body {
+  padding: 12px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  overflow-y: auto;
+  flex: 1;
+}
+
+.ese-section {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.ese-label {
+  font-size: 11px;
+  font-weight: 600;
+  color: #9ca3af;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+}
+
+.ese-actions {
+  margin-top: 4px;
+}
+
+.efp-badges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+/* 自訂 chip 顯示（與 p-multiselect 分離，自由換行） */
+.efp-chip-wrap {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  min-height: 28px;
+  padding: 2px 0 6px;
+}
+
+.efp-chip {
+  display: inline-flex;
+  align-items: center;
+  background: #dbeafe;
+  color: #1d4ed8;
+  border-radius: 12px;
+  padding: 3px 8px 3px 10px;
+  font-size: 12px;
+  font-weight: 500;
+  gap: 4px;
+  white-space: nowrap;
+}
+
+.efp-chip-x {
+  cursor: pointer;
+  color: #6b7280;
+  font-size: 15px;
+  line-height: 1;
+  padding: 0 1px;
+
+  &:hover { color: #dc2626; }
+}
+
+.efp-chip-empty {
+  font-size: 12px;
+  color: #9ca3af;
+  font-style: italic;
+  align-self: center;
+}
+
+/* multiselect 在左側編輯欄只當觸發器，顯示固定文字 */
+::ng-deep .editor-side-edit .p-multiselect {
+  background: #f9fafb;
+  border: 1px solid #d1d9e0;
+  border-radius: 5px;
+  width: 100%;
+
+  .p-multiselect-label { color: #6b7280; font-size: 12px; }
+  .p-multiselect-trigger { color: #6b7280; }
+  &:hover { border-color: #3498db; }
 }
 
 /* ── 位置編號浮層 ── */
@@ -273,6 +370,7 @@
   position: fixed;
   inset: 0;
   z-index: 199;
+  background: rgba(0,0,0,0.3);
 }
 
 .label-popup {
@@ -281,54 +379,69 @@
   left: 50%;
   transform: translate(-50%, -50%);
   z-index: 200;
-  background: #16202c;
-  border: 1px solid #3498db;
-  border-radius: 8px;
-  padding: 16px 20px;
-  min-width: 230px;
-  box-shadow: 0 8px 32px rgba(0,0,0,0.6);
+  background: #ffffff;
+  border: 1px solid #d1d9e0;
+  border-radius: 10px;
+  padding: 20px 24px;
+  min-width: 320px;
+  box-shadow: 0 10px 40px rgba(0,0,0,0.18);
 
   input {
     width: 100%;
-    padding: 7px 10px;
-    border: 1px solid #3498db;
-    border-radius: 4px;
+    padding: 8px 12px;
+    border: 1px solid #d1d9e0;
+    border-radius: 5px;
     font-size: 14px;
     font-family: inherit;
-    background: #1e2a38;
-    color: #eee;
+    background: #f9fafb;
+    color: #1f2937;
     outline: none;
     text-transform: uppercase;
+    box-sizing: border-box;
+
+    &:focus { border-color: #3498db; box-shadow: 0 0 0 3px rgba(52,152,219,0.15); }
+  }
+
+  ::ng-deep .p-multiselect {
+    background: #f9fafb;
+    border: 1px solid #d1d9e0;
+    border-radius: 5px;
+    .p-multiselect-label { color: #1f2937; font-size: 14px; }
+    .p-multiselect-trigger { color: #6b7280; }
+    &:hover { border-color: #3498db; }
   }
 }
 
 .lp-title {
-  font-size: 12px;
-  color: #adf;
-  margin-bottom: 8px;
+  font-size: 15px;
+  font-weight: 600;
+  color: #1f2937;
+  margin-bottom: 12px;
 }
 
 .lp-hint {
-  font-size: 11px;
-  color: #667;
-  margin-top: 5px;
+  font-size: 12px;
+  color: #9ca3af;
+  margin-top: 7px;
 }
 
 .lp-actions {
   display: flex;
-  gap: 7px;
-  margin-top: 10px;
+  gap: 8px;
+  margin-top: 14px;
 
   button {
     flex: 1;
-    padding: 6px;
-    border-radius: 4px;
+    padding: 8px;
+    border-radius: 5px;
     border: none;
     cursor: pointer;
     font-family: inherit;
-    font-size: 12px;
+    font-size: 14px;
+    font-weight: 500;
   }
 
-  .lp-ok  { background: #3498db; color: #fff; }
-  .lp-can { background: #2c3e50; color: #aaa; }
+  .lp-ok  { background: #3498db; color: #fff; &:hover { background: #2980b9; } }
+  .lp-can { background: #f3f4f6; color: #6b7280; border: 1px solid #d1d9e0; &:hover { background: #e5e7eb; } }
 }
+

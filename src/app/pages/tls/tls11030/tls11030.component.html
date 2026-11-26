@@ -71,28 +71,105 @@
       <button class="etb-btn" (click)="closeEditor()">← 返回</button>
       <span class="etb-title">{{ editorTitle }}</span>
       <div class="etb-sep"></div>
-      <button class="etb-btn" [class.active]="drawMode==='draw'"   (click)="setDrawMode('draw')"   title="繪製模式">✏️ 繪</button>
-      <button class="etb-btn" [class.active]="drawMode==='select'" (click)="setDrawMode('select')" title="選取 / 拖曳移動">↖ 選</button>
+      <button class="etb-btn" [class.active]="drawMode==='draw'"   (click)="setDrawMode('draw')"
+              title="繪製多邊形：點擊放節點，Enter 或點起點閉合，Shift 鎖水平/垂直">
+        繪製 <kbd>D</kbd>
+      </button>
+      <button class="etb-btn" [class.active]="drawMode==='rect'"   (click)="setDrawMode('rect')"
+              title="矩形：點第一角，再點對角自動閉合">
+        矩形 <kbd>R</kbd>
+      </button>
+      <button class="etb-btn" [class.active]="drawMode==='select'" (click)="setDrawMode('select')"
+              title="選取模式：點選區塊、拖曳移動、拖節點微調，Space+拖 平移畫面">
+        選取 <kbd>V</kbd>
+      </button>
       <div class="etb-sep"></div>
-      <button class="etb-btn" (click)="undoLastPoint()" title="撤銷上一點 Ctrl+Z">↩</button>
-      <button class="etb-btn danger" (click)="deleteSelected()" title="刪除選取 Del">🗑</button>
+      <button class="etb-btn" (click)="undoLastPoint()" title="撤銷上一點（繪製中）">↩ <kbd>Ctrl Z</kbd></button>
+      <button class="etb-btn" (click)="duplicateSelected()" [disabled]="selId === null" title="複製選取的區塊">複製 <kbd>Ctrl C</kbd></button>
+      <button class="etb-btn danger" (click)="deleteSelected()" title="刪除選取的區塊">刪除 <kbd>Del</kbd></button>
       <div class="etb-sep"></div>
       <button class="etb-btn" (click)="zoomOut()">－</button>
       <span class="etb-zoom">{{ zoomLabel }}</span>
       <button class="etb-btn" (click)="zoomIn()">＋</button>
-      <button class="etb-btn" (click)="resetZoom()" title="重置縮放 / 自動適合">⊡</button>
-      <div class="etb-sep"></div>
-      <span class="etb-hint-inline">
-        @if (drawMode === 'draw') { 點擊放節點 · Enter/點起點閉合 · Shift 鎖軸
-        } @else { 點選色塊 · 拖曳移動 · 拖節點微調
-        } · Space+拖 = 平移
-      </span>
+      <button class="etb-btn" (click)="resetZoom()" title="重置縮放，自動適合視窗">重置</button>
       <div class="etb-spacer"></div>
-      <button class="etb-btn success" [disabled]="loading" (click)="savePolygons()">💾 儲存</button>
+      <button class="etb-btn success" [disabled]="loading" (click)="savePolygons()">儲存</button>
     </div>
 
     <!-- 主體 -->
     <div class="editor-body">
+
+      <!-- 左側編輯 panel（選取時才出現，插在 canvas 前） -->
+      @if (selId !== null) {
+        <div class="editor-side-edit">
+          <div class="es-header">
+            編輯區塊
+            <button class="ese-close" (click)="deselect()">×</button>
+          </div>
+          <div class="ese-body">
+            <div class="ese-section">
+              <div class="ese-label">位置編號</div>
+              <div class="efp-chip-wrap">
+                @for (no of propNoList; track no) {
+                  <span class="efp-chip">
+                    {{ no }}
+                    <span class="efp-chip-x" (click)="removePropNo(no)">×</span>
+                  </span>
+                }
+                @if (propNoList.length === 0) {
+                  <span class="efp-chip-empty">尚未選擇</span>
+                }
+              </div>
+              @if (locationDetails.length > 0) {
+                <p-multiSelect
+                  [(ngModel)]="propNoList"
+                  [options]="locationDetails"
+                  optionLabel="LOCATION_No"
+                  optionValue="LOCATION_No"
+                  [maxSelectedLabels]="0"
+                  selectedItemsLabel="修改位置編號..."
+                  placeholder="選擇位置編號"
+                  [style]="{'width':'100%'}"
+                  appendTo="body"
+                  (onChange)="applyProps()">
+                  <ng-template pTemplate="item" let-loc>
+                    <span>{{ loc.LOCATION_No }}</span>
+                    <span style="margin-left:6px;font-size:11px;opacity:0.7">{{ loc.LOCATION_Status_Desc }}</span>
+                  </ng-template>
+                </p-multiSelect>
+              } @else {
+                <input [(ngModel)]="propNo"
+                       placeholder="F5A01 或 F5A01,F5E01"
+                       style="text-transform:uppercase"
+                       (keydown.enter)="applyProps()">
+              }
+            </div>
+            <div class="ese-section">
+              <div class="ese-label">目前狀態</div>
+              <div class="efp-badges">
+                @if (selectedShape && nosOf(selectedShape).length <= 1) {
+                  <span class="ep-status-badge"
+                        [style.background]="FILL[selectedShape.s]"
+                        [style.border-color]="STROKE[selectedShape.s]">
+                    {{ STATUS_NAME[selectedShape.s] }}
+                  </span>
+                } @else if (selectedShape) {
+                  @for (no of nosOf(selectedShape); track no) {
+                    <span class="ep-status-badge"
+                          [style.background]="FILL[statusOf(no)]"
+                          [style.border-color]="STROKE[statusOf(no)]">
+                      {{ no }}: {{ STATUS_NAME[statusOf(no)] }}
+                    </span>
+                  }
+                }
+              </div>
+            </div>
+            <div class="ese-actions">
+              <button class="ep-btn del" (click)="deleteSelected()">刪除區塊</button>
+            </div>
+          </div>
+        </div>
+      }
 
       <!-- 畫布 -->
       <div class="editor-canvas-wrap" #editorWrap
@@ -121,27 +198,35 @@
                     [attr.stroke]="STROKE[shape.s]"
                     [attr.stroke-width]="shape.id === selId ? 2.5/scale : 1.5/scale"
                     stroke-linejoin="round"/>
-                  <text
-                    [attr.x]="centerOf(shape).x" [attr.y]="centerOf(shape).y - labelOffsetY"
-                    text-anchor="middle"
-                    [attr.font-size]="locFontSize"
-                    font-weight="700"
-                    fill="#fff"
-                    paint-order="stroke"
-                    stroke="rgba(0,0,0,0.55)"
-                    [attr.stroke-width]="locStrokeW"
-                    font-family="Microsoft JhengHei,sans-serif"
-                    style="pointer-events:none">{{ shape.no }}</text>
-                  <text
-                    [attr.x]="centerOf(shape).x" [attr.y]="centerOf(shape).y + statusOffsetY"
-                    text-anchor="middle"
-                    [attr.font-size]="statusFontSize"
-                    fill="#fff"
-                    paint-order="stroke"
-                    stroke="rgba(0,0,0,0.55)"
-                    [attr.stroke-width]="locStrokeW"
-                    font-family="Microsoft JhengHei,sans-serif"
-                    style="pointer-events:none">{{ STATUS_NAME[shape.s] }}</text>
+                  @if (nosOf(shape).length === 1) {
+                    <text
+                      [attr.x]="centerOf(shape).x" [attr.y]="centerOf(shape).y - labelOffsetYFor(shape)"
+                      text-anchor="middle" [attr.font-size]="fontSizeFor(shape)" font-weight="700"
+                      [attr.fill]="STROKE[shape.s]"
+                      paint-order="stroke" stroke="rgba(255,255,255,0.95)"
+                      [attr.stroke-width]="locStrokeW * 3"
+                      font-family="Microsoft JhengHei,sans-serif"
+                      style="pointer-events:none">{{ shape.no }}</text>
+                    <text
+                      [attr.x]="centerOf(shape).x" [attr.y]="centerOf(shape).y + statusOffsetYFor(shape)"
+                      text-anchor="middle" [attr.font-size]="statusFontSizeFor(shape)"
+                      fill="#fff" paint-order="stroke" stroke="rgba(0,0,0,0.4)"
+                      [attr.stroke-width]="locStrokeW"
+                      font-family="Microsoft JhengHei,sans-serif"
+                      style="pointer-events:none">{{ STATUS_NAME[shape.s] }}</text>
+                  } @else {
+                    @for (no of nosOf(shape); track no; let li = $index) {
+                      <text
+                        [attr.x]="centerOf(shape).x"
+                        [attr.y]="centerOf(shape).y + (li - (nosOf(shape).length - 1) / 2) * (fontSizeFor(shape) * 1.6)"
+                        text-anchor="middle" [attr.font-size]="fontSizeFor(shape)" font-weight="700"
+                        [attr.fill]="STROKE[statusOf(no)]"
+                        paint-order="stroke" stroke="rgba(255,255,255,0.95)"
+                        [attr.stroke-width]="locStrokeW * 3"
+                        font-family="Microsoft JhengHei,sans-serif"
+                        style="pointer-events:none">{{ no }}</text>
+                    }
+                  }
                 </g>
 
                 <!-- 節點把手（選取中才顯示） -->
@@ -159,6 +244,15 @@
                 }
               }
 
+              <!-- 矩形模式預覽 -->
+              @if (rectPreview) {
+                <rect [attr.x]="rectPreview.x" [attr.y]="rectPreview.y"
+                      [attr.width]="rectPreview.w" [attr.height]="rectPreview.h"
+                      fill="rgba(52,152,219,0.12)" stroke="#3498db"
+                      [attr.stroke-width]="1.5/scale" stroke-dasharray="6,4"/>
+                <circle [attr.cx]="rectStart!.x" [attr.cy]="rectStart!.y"
+                        [attr.r]="6/scale" fill="#e74c3c" stroke="#fff" [attr.stroke-width]="1.5/scale"/>
+              }
               <!-- 草稿中的線段 -->
               @for (line of draftLines; track $index) {
                 <line
@@ -196,7 +290,7 @@
             <!-- 透明互動層（接收 click / mousemove；選取模式透通讓 SVG 接事件） -->
             <div class="interact-layer"
                  [style.width.px]="imgW" [style.height.px]="imgH"
-                 [style.cursor]="spaceDown ? '' : (drawMode === 'draw' ? 'crosshair' : 'default')"
+                 [style.cursor]="spaceDown ? '' : (drawMode === 'draw' || drawMode === 'rect' ? 'crosshair' : 'default')"
                  [style.pointer-events]="drawMode === 'select' ? 'none' : 'auto'"
                  (click)="onLayerClick($event)"
                  (mousemove)="onLayerMouseMove($event)">
@@ -221,37 +315,6 @@
             </div>
           }
         </div>
-
-        @if (selId !== null) {
-          <div class="es-props">
-            <div class="es-props-title">編輯選取區塊</div>
-            <div class="ep-row">
-              <label>位置編號</label>
-              @if (locationDetails.length > 0) {
-                <select [(ngModel)]="propNo" (change)="applyProps()">
-                  <option value="">— 請選擇 —</option>
-                  @for (loc of locationDetails; track loc.LOCATION_No) {
-                    <option [value]="loc.LOCATION_No">{{ loc.LOCATION_No }}</option>
-                  }
-                </select>
-              } @else {
-                <input [(ngModel)]="propNo" placeholder="B1A01" (keydown.enter)="applyProps()">
-              }
-            </div>
-            <div class="ep-row">
-              <label>目前狀態</label>
-              <span class="ep-status-badge"
-                    [style.background]="FILL[selectedShape?.s ?? '0']"
-                    [style.border-color]="STROKE[selectedShape?.s ?? '0']">
-                {{ STATUS_NAME[selectedShape?.s ?? '0'] }}
-              </span>
-            </div>
-            <div class="ep-actions">
-              <button class="ep-btn save" (click)="applyProps()">套用編號</button>
-              <button class="ep-btn del"  (click)="deleteSelected()">刪除</button>
-            </div>
-          </div>
-        }
       </div>
     </div>
 
@@ -259,23 +322,31 @@
     @if (showLabelPopup) {
       <div class="label-backdrop" (click)="cancelLabel()"></div>
       <div class="label-popup">
-        <div class="lp-title">✅ 閉合完成 — 選擇位置編號</div>
+        <div class="lp-title">選擇位置編號</div>
         @if (locationDetails.length > 0) {
-          <select [(ngModel)]="labelInput" style="width:100%;padding:7px 10px;border:1px solid #3498db;border-radius:4px;font-size:14px;background:#1e2a38;color:#eee;outline:none">
-            <option value="">— 請選擇位置 —</option>
-            @for (loc of locationDetails; track loc.LOCATION_No) {
-              <option [value]="loc.LOCATION_No">{{ loc.LOCATION_No }} — {{ loc.LOCATION_Status_Desc }}</option>
-            }
-          </select>
+          <p-multiSelect
+            [(ngModel)]="labelInputList"
+            [options]="locationDetails"
+            optionLabel="LOCATION_No"
+            optionValue="LOCATION_No"
+            placeholder="選擇位置編號（可複選）"
+            [style]="{'width':'100%'}"
+            display="chip"
+            appendTo="body">
+            <ng-template pTemplate="item" let-loc>
+              <span>{{ loc.LOCATION_No }}</span>
+              <span style="margin-left:8px;font-size:11px;opacity:0.7">{{ loc.LOCATION_Status_Desc }}</span>
+            </ng-template>
+          </p-multiSelect>
         } @else {
-          <input #labelInputEl [(ngModel)]="labelInput" placeholder="B1A01"
-                 list="label-location-list"
-                 style="text-transform:uppercase"
+          <input #labelInputEl [(ngModel)]="labelInput"
+                 placeholder="F5A01 或 F5A01,F5E01"
+                 style="text-transform:uppercase;width:100%;padding:7px 10px;border:1px solid #3498db;border-radius:4px;font-size:14px;background:#1e2a38;color:#eee;outline:none;box-sizing:border-box"
                  (keydown.enter)="confirmLabel()"
                  (keydown.escape)="cancelLabel()"
                  autofocus>
         }
-        <div class="lp-hint">選完後按確定，或直接輸入編號按 Enter</div>
+        <div class="lp-hint">可複選多個位置編號，按確定送出</div>
         <div class="lp-actions">
           <button class="lp-ok"  (click)="confirmLabel()">確定</button>
           <button class="lp-can" (click)="cancelLabel()">取消</button>

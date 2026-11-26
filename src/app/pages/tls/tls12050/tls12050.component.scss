@@ -35,7 +35,51 @@
   left: 0;
   width: 100%;
   height: 100%;
+  pointer-events: none;  /* SVG 本身不攔截，讓 <g> 內的 polygon 接事件 */
+
+  g { pointer-events: visiblePainted; }
+}
+
+/* Hover tooltip */
+.poly-tooltip {
+  position: fixed;
+  z-index: 9999;
+  background: rgba(15, 23, 42, 0.92);
+  color: #f1f5f9;
+  border-radius: 7px;
+  padding: 8px 12px;
+  font-size: 13px;
   pointer-events: none;
+  box-shadow: 0 4px 16px rgba(0,0,0,0.3);
+  max-width: 280px;
+  backdrop-filter: blur(4px);
+}
+
+.pt-row {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 4px 0;
+
+  & + .pt-row { border-top: 1px solid rgba(255,255,255,0.1); }
+}
+
+.pt-no {
+  font-weight: 700;
+  font-size: 14px;
+  color: #93c5fd;
+  letter-spacing: 0.5px;
+}
+
+.pt-brand {
+  font-size: 13px;
+  color: #f8fafc;
+}
+
+.pt-status {
+  font-size: 11px;
+  color: #94a3b8;
+  font-style: italic;
 }
 
 .image-footer {

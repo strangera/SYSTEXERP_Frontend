@@ -4,6 +4,7 @@ import { AfterViewInit, Component, DestroyRef, ElementRef, HostListener, inject,
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { TranslateModule } from '@ngx-translate/core';
 import { ImageModule } from 'primeng/image';
+import { MultiSelectModule } from 'primeng/multiselect';
 import { environment } from 'src/environments/environment';
 import { MapPolygonItem, MapPolygonPoint, TLS11030FloorRow, TLS11030Service } from '../../../service/api/tls/tls11030.service';
 import { QueryTLS12050Request, TLS12050Detail, TLS12050Service } from '../../../service/api/tls/tls12050.service';
@@ -35,7 +36,7 @@ const STATUS_NAME: Record<string, string> = {
   templateUrl: './tls11030.component.html',
   styleUrls: ['./tls11030.component.scss'],
   standalone: true,
-  imports: [CommonModule, FormsModule, MenubarComponent, ButtonComponent, ImageModule, TranslateModule],
+  imports: [CommonModule, FormsModule, MenubarComponent, ButtonComponent, ImageModule, TranslateModule, MultiSelectModule],
 })
 export class TLS11030Component extends BasicQueryPageComponent<TLS11030FloorRow> implements OnInit, AfterViewInit {
   private readonly service = inject(TLS11030Service);
@@ -59,7 +60,8 @@ export class TLS11030Component extends BasicQueryPageComponent<TLS11030FloorRow>
   draft: { x: number; y: number }[] = [];   // pixel coords during drawing
   mousePos: { x: number; y: number } | null = null;
   selId: number | null = null;
-  drawMode: 'draw' | 'select' = 'draw';
+  drawMode: 'draw' | 'rect' | 'select' = 'draw';
+  rectStart: { x: number; y: number } | null = null;
   nextId = 1;
 
   imgW = 0;
@@ -71,10 +73,12 @@ export class TLS11030Component extends BasicQueryPageComponent<TLS11030FloorRow>
   spaceDown = false;
 
   labelInput = '';
+  labelInputList: string[] = [];
   showLabelPopup = false;
   pendingPts: MapPolygonPoint[] | null = null;
 
   propNo = '';
+  propNoList: string[] = [];
   locationDetails: TLS12050Detail[] = [];
 
   isDraggingPt: { shapeId: number; ptIndex: number } | null = null;
@@ -225,10 +229,9 @@ export class TLS11030Component extends BasicQueryPageComponent<TLS11030FloorRow>
       .subscribe({
         next: (res) => {
           this.locationDetails = res.Data ?? [];
-          const statusMap = new Map(this.locationDetails.map(d => [d.LOCATION_No, d.LOCATION_Status_Desc ?? '']));
           this.shapes = this.shapes.map(s => ({
             ...s,
-            s: this.descToStatusKey(statusMap.get(s.no) ?? ''),
+            s: this.highestStatusAmong(this.nosOf(s)),
           }));
         },
       });
@@ -243,16 +246,50 @@ export class TLS11030Component extends BasicQueryPageComponent<TLS11030FloorRow>
     return '0';
   }
 
+  nosOf(shape: MapShape): string[] {
+    return shape.no.split(',').map(n => n.trim()).filter(Boolean);
+  }
+
+  statusOf(no: string): string {
+    const detail = this.locationDetails.find(d => d.LOCATION_No === no);
+    return this.descToStatusKey(detail?.LOCATION_Status_Desc ?? '');
+  }
+
+  private highestStatusAmong(nos: string[]): string {
+    const priority = ['4', '3', '2', '1', '0', '5'];
+    const keys = nos.map(no => this.statusOf(no));
+    return priority.find(p => keys.includes(p)) ?? '0';
+  }
+
   get selectedShape(): MapShape | undefined {
     return this.selId !== null ? this.shapes.find(s => s.id === this.selId) : undefined;
   }
 
-  // Font sizes stay constant on-screen regardless of zoom (divided by scale to cancel CSS transform)
-  get locFontSize(): number { return Math.max(10, this.imgW / 160) / this.scale; }
-  get statusFontSize(): number { return Math.max(8, this.imgW / 160) / this.scale; }
+  // Global stroke width (still image-relative)
   get locStrokeW(): number { return Math.max(0.5, this.imgW / 2500) / this.scale; }
-  get labelOffsetY(): number { return Math.max(5, this.imgW / 230) / this.scale; }
-  get statusOffsetY(): number { return Math.max(9, this.imgW / 160) / this.scale; }
+
+  // Per-shape font size — scales with the polygon's shorter bounding-box side
+  fontSizeFor(shape: MapShape): number {
+    const pts = shape.points.map(p => this.pctToPx(p));
+    const xs = pts.map(p => p.x), ys = pts.map(p => p.y);
+    const w = Math.max(...xs) - Math.min(...xs);
+    const h = Math.max(...ys) - Math.min(...ys);
+    const rows = this.nosOf(shape).length;
+    const raw = Math.min(w, h) / (8 + rows * 2);
+    return Math.max(9, Math.min(raw, 24)) / this.scale;
+  }
+
+  statusFontSizeFor(shape: MapShape): number {
+    return this.fontSizeFor(shape) * 0.78;
+  }
+
+  labelOffsetYFor(shape: MapShape): number {
+    return this.fontSizeFor(shape) * 0.6;
+  }
+
+  statusOffsetYFor(shape: MapShape): number {
+    return this.fontSizeFor(shape) * 1.1;
+  }
 
   // ════════════════════════
   //  座標工具
@@ -285,10 +322,28 @@ export class TLS11030Component extends BasicQueryPageComponent<TLS11030FloorRow>
 
   centerOf(shape: MapShape): { x: number; y: number } {
     const pts = shape.points.map(p => this.pctToPx(p));
-    return {
-      x: pts.reduce((s, p) => s + p.x, 0) / pts.length,
-      y: pts.reduce((s, p) => s + p.y, 0) / pts.length,
-    };
+    const n = pts.length;
+    // 幾何重心
+    let area = 0, gcx = 0, gcy = 0;
+    for (let i = 0; i < n; i++) {
+      const j = (i + 1) % n;
+      const cross = pts[i].x * pts[j].y - pts[j].x * pts[i].y;
+      area += cross;
+      gcx += (pts[i].x + pts[j].x) * cross;
+      gcy += (pts[i].y + pts[j].y) * cross;
+    }
+    area /= 2;
+    if (Math.abs(area) < 1e-10) {
+      return { x: pts.reduce((s, p) => s + p.x, 0) / n, y: pts.reduce((s, p) => s + p.y, 0) / n };
+    }
+    gcx /= (6 * area);
+    gcy /= (6 * area);
+    // bounding box 中心
+    const xs = pts.map(p => p.x), ys = pts.map(p => p.y);
+    const bbcx = (Math.min(...xs) + Math.max(...xs)) / 2;
+    const bbcy = (Math.min(...ys) + Math.max(...ys)) / 2;
+    // 兩者平均，避免幾何重心落在凹多邊形的空洞外
+    return { x: (gcx + bbcx) / 2, y: (gcy + bbcy) / 2 };
   }
 
   handlePos(shape: MapShape, i: number): { x: number; y: number } {
@@ -311,6 +366,12 @@ export class TLS11030Component extends BasicQueryPageComponent<TLS11030FloorRow>
     return this.snapPos(this.mousePos);
   }
 
+  get rectPreview(): { x: number; y: number; w: number; h: number } | null {
+    if (this.drawMode !== 'rect' || !this.rectStart || !this.mousePos) return null;
+    const s = this.rectStart, m = this.mousePos;
+    return { x: Math.min(s.x, m.x), y: Math.min(s.y, m.y), w: Math.abs(m.x - s.x), h: Math.abs(m.y - s.y) };
+  }
+
   get draftLines(): { x1: number; y1: number; x2: number; y2: number }[] {
     const lines: { x1: number; y1: number; x2: number; y2: number }[] = [];
     for (let i = 1; i < this.draft.length; i++) {
@@ -323,7 +384,25 @@ export class TLS11030Component extends BasicQueryPageComponent<TLS11030FloorRow>
   //  滑鼠事件（互動層）
   // ════════════════════════
   onLayerClick(e: MouseEvent): void {
-    if (this.drawMode !== 'draw' || this.spaceDown || this.isPanning) return;
+    if (this.spaceDown || this.isPanning) return;
+
+    if (this.drawMode === 'rect') {
+      const pos = this.getImgCoords(e);
+      if (!this.rectStart) {
+        this.rectStart = pos;
+      } else {
+        const s = this.rectStart;
+        this.draft = [
+          { x: s.x, y: s.y }, { x: pos.x, y: s.y },
+          { x: pos.x, y: pos.y }, { x: s.x, y: pos.y },
+        ];
+        this.rectStart = null;
+        this.closeDraft();
+      }
+      return;
+    }
+
+    if (this.drawMode !== 'draw') return;
     const raw = this.getImgCoords(e);
     const pos = this.snapPos(raw);
 
@@ -485,10 +564,11 @@ export class TLS11030Component extends BasicQueryPageComponent<TLS11030FloorRow>
   // ════════════════════════
   //  繪製操作
   // ════════════════════════
-  setDrawMode(m: 'draw' | 'select'): void {
-    if (this.drawMode === 'draw' && this.draft.length) this.cancelDraw();
+  setDrawMode(m: 'draw' | 'rect' | 'select'): void {
+    if (this.draft.length) this.cancelDraw();
+    this.rectStart = null;
     this.drawMode = m;
-    if (m === 'draw') this.deselect();
+    if (m !== 'select') this.deselect();
   }
 
   private closeDraft(): void {
@@ -505,6 +585,7 @@ export class TLS11030Component extends BasicQueryPageComponent<TLS11030FloorRow>
   cancelDraw(): void {
     this.draft = [];
     this.mousePos = null;
+    this.rectStart = null;
   }
 
   undoLastPoint(): void {
@@ -512,18 +593,26 @@ export class TLS11030Component extends BasicQueryPageComponent<TLS11030FloorRow>
   }
 
   confirmLabel(): void {
-    const no = this.labelInput.trim().toUpperCase();
-    if (!no || !this.pendingPts) return;
+    const nos = this.locationDetails.length > 0
+      ? this.labelInputList
+      : this.labelInput.trim().toUpperCase().replace(/\s*,\s*/g, ',').split(',').map(n => n.trim()).filter(Boolean);
+    if (!nos.length || !this.pendingPts) return;
+    const no = nos.join(',');
     this.showLabelPopup = false;
-    const statusKey = this.statusForLocation(no);
+    const statusKey = this.highestStatusAmong(nos);
     this.shapes = [...this.shapes, { id: this.nextId++, no, s: statusKey, points: this.pendingPts }];
     this.pendingPts = null;
+    this.labelInputList = [];
+    this.labelInput = '';
     this.selectShape(this.shapes[this.shapes.length - 1].id);
+    this.drawMode = 'draw';
   }
 
   cancelLabel(): void {
     this.showLabelPopup = false;
     this.pendingPts = null;
+    this.labelInputList = [];
+    this.labelInput = '';
   }
 
   // ════════════════════════
@@ -532,12 +621,17 @@ export class TLS11030Component extends BasicQueryPageComponent<TLS11030FloorRow>
   selectShape(id: number): void {
     this.selId = id;
     const s = this.shapes.find(sh => sh.id === id);
-    if (s) { this.propNo = s.no; }
+    if (s) { this.propNo = s.no; this.propNoList = this.nosOf(s); }
     if (this.drawMode === 'draw') this.drawMode = 'select';
   }
 
   deselect(): void {
     this.selId = null;
+  }
+
+  removePropNo(no: string): void {
+    this.propNoList = this.propNoList.filter(n => n !== no);
+    this.applyProps();
   }
 
   deleteSelected(): void {
@@ -546,17 +640,39 @@ export class TLS11030Component extends BasicQueryPageComponent<TLS11030FloorRow>
     this.selId = null;
   }
 
-  applyProps(): void {
-    if (this.selId === null) return;
-    const no = this.propNo.trim().toUpperCase();
-    if (!no) return;
-    const statusKey = this.statusForLocation(no);
-    this.shapes = this.shapes.map(s => s.id === this.selId ? { ...s, no, s: statusKey } : s);
+  deleteShape(id: number): void {
+    this.shapes = this.shapes.filter(s => s.id !== id);
+    if (this.selId === id) this.selId = null;
   }
 
-  private statusForLocation(no: string): string {
-    const detail = this.locationDetails.find(d => d.LOCATION_No === no);
-    return this.descToStatusKey(detail?.LOCATION_Status_Desc ?? '');
+  duplicateSelected(): void {
+    if (this.selId === null) return;
+    const src = this.shapes.find(s => s.id === this.selId);
+    if (!src) return;
+    const offset = 1.5; // 1.5% 偏移，讓複製的不完全疊在原本上
+    const newShape: MapShape = {
+      id: this.nextId++,
+      no: src.no,
+      s: src.s,
+      points: src.points.map(p => ({
+        x: Math.min(100, p.x + offset),
+        y: Math.min(100, p.y + offset),
+      })),
+    };
+    this.shapes = [...this.shapes, newShape];
+    this.selectShape(newShape.id);
+    this.drawMode = 'select';
+  }
+
+  applyProps(): void {
+    if (this.selId === null) return;
+    const nos = this.locationDetails.length > 0
+      ? this.propNoList
+      : this.propNo.trim().toUpperCase().replace(/\s*,\s*/g, ',').split(',').map(n => n.trim()).filter(Boolean);
+    if (!nos.length) return;
+    const no = nos.join(',');
+    const statusKey = this.highestStatusAmong(nos);
+    this.shapes = this.shapes.map(s => s.id === this.selId ? { ...s, no, s: statusKey } : s);
   }
 
   // ════════════════════════
@@ -564,6 +680,12 @@ export class TLS11030Component extends BasicQueryPageComponent<TLS11030FloorRow>
   // ════════════════════════
   savePolygons(): void {
     if (!this.selectedFloor) return;
+    const allNos = this.shapes.flatMap(s => this.nosOf(s));
+    const duplicates = [...new Set(allNos.filter((no, i) => allNos.indexOf(no) !== i))];
+    if (duplicates.length > 0) {
+      this.messageService.warnBubble(`重複的位置編號：${duplicates.join(', ')}，請修正後再儲存`);
+      return;
+    }
     this.loading = true;
     const polygons: MapPolygonItem[] = this.shapes.map(s => ({
       LOCATION_No: s.no,
@@ -591,6 +713,10 @@ export class TLS11030Component extends BasicQueryPageComponent<TLS11030FloorRow>
     if (e.key === 'Escape') { this.cancelDraw(); this.deselect(); this.showLabelPopup = false; }
     if ((e.key === 'Delete' || e.key === 'Backspace') && this.selId !== null) this.deleteSelected();
     if (e.ctrlKey && e.key === 'z') { e.preventDefault(); this.undoLastPoint(); }
+    if (e.ctrlKey && e.key === 'c') { e.preventDefault(); this.duplicateSelected(); return; }
+    if (e.key === 'd' || e.key === 'D') { e.preventDefault(); this.setDrawMode('draw'); }
+    if (e.key === 'r' || e.key === 'R') { e.preventDefault(); this.setDrawMode('rect'); }
+    if (e.key === 'v' || e.key === 'V') { e.preventDefault(); this.setDrawMode('select'); }
   }
 
   @HostListener('document:keyup', ['$event'])

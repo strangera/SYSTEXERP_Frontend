@@ -16,14 +16,21 @@ import { ButtonComponent } from '../../../shared/components/button/button.compon
 import { DropdownComponent } from '../../../shared/components/dropdown/dropdown.component';
 import { ReportColumn } from '../tls2f010-cru/tls2f010-table-report.model';
 
+interface PolyLocDetail {
+  no: string;
+  brand: string;
+  status: string;
+}
+
 interface ParsedPolygon {
   locationNo: string;
+  nos: string[];
+  locDetails: PolyLocDetail[];
   svgPoints: string;
   cx: number;
   cy: number;
   fillColor: string;
   strokeColor: string;
-  brandName: string;
 }
 
 @Component({
@@ -118,6 +125,27 @@ export class TLS12050Component extends BasicQueryPageComponent<TLS12050Detail> i
   markerBottom = 0;
   markerVisible = false;
 
+  hoveredPoly: ParsedPolygon | null = null;
+  tooltipX = 0;
+  tooltipY = 0;
+
+  onPolyHover(e: MouseEvent, poly: ParsedPolygon): void {
+    this.hoveredPoly = poly;
+    this.tooltipX = e.clientX + 14;
+    this.tooltipY = e.clientY - 10;
+  }
+
+  onPolyMove(e: MouseEvent): void {
+    if (this.hoveredPoly) {
+      this.tooltipX = e.clientX + 14;
+      this.tooltipY = e.clientY - 10;
+    }
+  }
+
+  onPolyLeave(): void {
+    this.hoveredPoly = null;
+  }
+
   ngOnInit(): void {
     this.initializePage('TLS12050', 'tls/tls12050cru', this.queryForm, (form) => this.onSubmit(form));
     this.queryForm.get('building_no')?.valueChanges
@@ -161,7 +189,9 @@ export class TLS12050Component extends BasicQueryPageComponent<TLS12050Detail> i
   }
 
   private applySummary(summary: TLS12050Summary | undefined, payload: QueryTLS12050Request, details: TLS12050Detail[]): void {
-    const imgPath = summary?.Image_Url ? `${environment.ApiUrl}/${summary.Image_Url}` : this.blank;
+    const imgPath = summary?.Image_Url
+      ? `${environment.ApiUrl}/${summary.Image_Url}?t=${Date.now()}`
+      : this.blank;
     const total = summary?.All_Count ?? 0;
 
     this.selectedImage = imgPath;
@@ -215,22 +245,52 @@ export class TLS12050Component extends BasicQueryPageComponent<TLS12050Detail> i
       return;
     }
     const detailMap = new Map(this.data.map(d => [d.LOCATION_No, d]));
+    const STATUS_PRIORITY = ['契約書', '要約書', '意願書', '洽談中', '閒置中', '停用'];
+
     this.parsedPolygons = this.rawPolygons.map(row => {
       const pts: MapPolygonPoint[] = JSON.parse(row.map_points);
       const svgPoints = pts.map(p => `${p.x.toFixed(2)},${p.y.toFixed(2)}`).join(' ');
-      const cx = pts.reduce((s, p) => s + p.x, 0) / pts.length;
-      const cy = pts.reduce((s, p) => s + p.y, 0) / pts.length;
-      const detail = detailMap.get(row.LOCATION_No);
-      const desc = detail?.LOCATION_Status_Desc ?? '閒置';
-      const key = Object.keys(this.STATUS_FILL).find(k => desc.includes(k)) ?? '閒置';
+
+      const xs = pts.map(p => p.x), ys = pts.map(p => p.y);
+      const minX = Math.min(...xs), maxX = Math.max(...xs);
+      const minY = Math.min(...ys), maxY = Math.max(...ys);
+      const bboxW = maxX - minX;
+      const bboxH = maxY - minY;
+      const cx = (minX + maxX) / 2;
+      const cy = (minY + maxY) / 2;
+
+      // 支援逗號分隔的多位置編號
+      const nos = row.LOCATION_No.split(',').map(n => n.trim()).filter(Boolean);
+      const details = nos.map(no => detailMap.get(no)).filter((d): d is TLS12050Detail => !!d);
+
+      // 取最高優先狀態
+      const getKey = (d: TLS12050Detail) =>
+        Object.keys(this.STATUS_FILL).find(k => d.LOCATION_Status_Desc.includes(k)) ?? '閒置';
+      let colorKey = '閒置';
+      for (const priority of STATUS_PRIORITY) {
+        const matchKey = Object.keys(this.STATUS_FILL).find(k => priority.includes(k));
+        if (matchKey && details.some(d => getKey(d) === matchKey)) {
+          colorKey = matchKey;
+          break;
+        }
+      }
+
+      // tooltip 用的每位置明細
+      const locDetails: PolyLocDetail[] = nos.map(no => ({
+        no,
+        brand: detailMap.get(no)?.tlt_name ?? '',
+        status: detailMap.get(no)?.LOCATION_Status_Desc ?? '閒置中',
+      }));
+
       return {
         locationNo: row.LOCATION_No,
+        nos,
+        locDetails,
         svgPoints,
         cx,
         cy,
-        fillColor: this.STATUS_FILL[key],
-        strokeColor: this.STATUS_STROKE[key],
-        brandName: detail?.tlt_name ?? '',
+        fillColor: this.STATUS_FILL[colorKey],
+        strokeColor: this.STATUS_STROKE[colorKey],
       };
     });
   }
