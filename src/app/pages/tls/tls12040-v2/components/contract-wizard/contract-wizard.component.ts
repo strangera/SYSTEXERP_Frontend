@@ -291,7 +291,7 @@ export class ContractWizardComponent extends BasicCruPageComponent<any> implemen
       rece_yn: ['N'],
       pos_yn: ['N'],
       cash_yn: ['Y'],
-      paytype: ['1'],
+      paytype: ['1', [Validators.required]],
       invoice_type: ['0', [Validators.required]],
       check_day: [null as number | null, [Validators.required]],
 
