@@ -49,7 +49,7 @@ export class CalendarRangeComponent implements OnInit {
   @Input() endMaxDate: Date | undefined | null = null;
   @Input() disabled = false;  // ← 新增
   @Input() showTime = false;
-  @Input() keepOverlayBelow = false; // 彈窗固定在輸入欄正下方（預設關閉）
+  @Input() keepOverlayBelow = true; // 彈窗固定在輸入欄正下方（預設開啟）
   @Input() view: 'date' | 'month' | 'year' = 'date';
   @Input() dateFormat: string | undefined = 'yy/mm/dd';
   // 自訂義
