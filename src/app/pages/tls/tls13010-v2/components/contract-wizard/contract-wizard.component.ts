@@ -1011,7 +1011,8 @@ export class ContractWizardComponent extends BasicCruPageComponent<CategoryItem>
       { field: 'tlt_term_type', label: '抽成別' },
       { field: 'comm_comp_type', label: '抽成額計算方式' },
       { field: 'invoice_type', label: '發票類型' },
-      { field: 'check_day', label: '結帳後幾日付款' }
+      { field: 'check_day', label: '結帳後幾日付款' },
+      { field: 'paytype', label: '付款方式' }
     ];
 
     const missingFields: string[] = [];
