@@ -22,6 +22,7 @@ export interface AddCommissionOptions {
   defaultCapSaletype2?: boolean;
   defaultCapSaletype3?: boolean;
   defaultCapSaletype5?: boolean;
+  defaultTltIdDesc?: string;
 }
 
 @Injectable({ providedIn: 'root' })
@@ -61,7 +62,7 @@ export class CommissionCrudService {
     const newCommissionItem: CommissionItem = {
       id: this.generateTempId(),
       tlt_id: nextNumber.toString(),
-      tlt_id_desc: `抽成類別${nextNumber}`,
+      tlt_id_desc: options.defaultTltIdDesc || `抽成類別${nextNumber}`,
       cag_taxtype: '1',
       discountSummary: '尚未設定',
       sst_amount: 0,

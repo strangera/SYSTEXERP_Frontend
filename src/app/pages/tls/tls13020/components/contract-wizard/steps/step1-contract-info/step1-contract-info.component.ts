@@ -85,6 +85,7 @@ export class Step1ContractInfoComponent implements OnInit, OnChanges, OnDestroy 
   @Output() dataChange = new EventEmitter<{
     formValue: any;
     locationData: LocationItem[];
+    busSClassLabel: string;
   }>();
   @Output() renewalDataLoaded = new EventEmitter<RenewalQueryResponse>();
   @Output() openSearchDialog = new EventEmitter<void>();
@@ -1930,9 +1931,13 @@ export class Step1ContractInfoComponent implements OnInit, OnChanges, OnDestroy 
    */
   private emitDataChange(): void {
     this.applySaleRateDistribution();
+    const busSClassVal = this.form.get('bus_sclass')?.value;
+    const rawLabel = this.busSClassOptions.find(o => o.value === busSClassVal)?.label || '';
+    const busSClassLabel = rawLabel.includes(' - ') ? rawLabel.split(' - ').slice(1).join(' - ') : rawLabel;
     this.dataChange.emit({
       formValue: this.form.getRawValue(),
-      locationData: this.locationData
+      locationData: this.locationData,
+      busSClassLabel
     });
   }
 }

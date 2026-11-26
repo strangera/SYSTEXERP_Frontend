@@ -66,6 +66,7 @@ export class Step3CommissionComponent implements OnInit, OnChanges {
   @Input() capSaletype2: boolean | string = false;
   @Input() capSaletype3: boolean | string = false;
   @Input() capSaletype5: boolean | string = false;
+  @Input() busSClassLabel = '';
 
   // === 輸出事件 ===
   @Output() commissionItemsChange = new EventEmitter<CommissionItem[]>();
@@ -234,7 +235,8 @@ export class Step3CommissionComponent implements OnInit, OnChanges {
       defaultCapSaletype1: this.capSaletype1 === 'Y' || this.capSaletype1 === true,
       defaultCapSaletype2: this.capSaletype2 === 'Y' || this.capSaletype2 === true,
       defaultCapSaletype3: this.capSaletype3 === 'Y' || this.capSaletype3 === true,
-      defaultCapSaletype5: this.capSaletype5 === 'Y' || this.capSaletype5 === true
+      defaultCapSaletype5: this.capSaletype5 === 'Y' || this.capSaletype5 === true,
+      defaultTltIdDesc: this.busSClassLabel || undefined
     });
 
     if (result.success) {
