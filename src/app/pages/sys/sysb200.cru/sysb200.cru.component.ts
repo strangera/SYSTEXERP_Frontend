@@ -43,9 +43,15 @@ function safeValidator(
 
 export class SYSB200CRUComponent extends BasicCruPageComponent<Tlsb200Model> implements OnInit {
 
+  srcSysOptions = [
+    { value: '1', label: '合約系統' },
+    { value: '2', label: '基本系統' },
+  ];
+
   dataForm = this.formBuilder.nonNullable.group({
     // 基本資料
     VEN_No: [{ value: '', disabled: true }, [Validators.required, Validators.maxLength(14)]],
+    SRC_SYS: [{ value: '2' as string, disabled: true }],
     VEN_Flag: ['', Validators.required],
     VEN_Uniform: ['', [
       Validators.maxLength(10)
