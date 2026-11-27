@@ -87,6 +87,12 @@ export class TLS11030Component extends BasicQueryPageComponent<TLS11030FloorRow>
   panStartClient = { x: 0, y: 0 };
   panStartXY = { x: 0, y: 0 };
 
+  selIds: Set<number> = new Set();
+  isRubberBanding = false;
+  rubberStart: { x: number; y: number } | null = null;
+  rubberEnd: { x: number; y: number } | null = null;
+  isDraggingShapes: { startClient: { x: number; y: number }; startPointsMap: Map<number, MapPolygonPoint[]>; moved: boolean } | null = null;
+
   // expose to template
   readonly FILL = FILL;
   readonly STROKE = STROKE;
@@ -372,6 +378,12 @@ export class TLS11030Component extends BasicQueryPageComponent<TLS11030FloorRow>
     return { x: Math.min(s.x, m.x), y: Math.min(s.y, m.y), w: Math.abs(m.x - s.x), h: Math.abs(m.y - s.y) };
   }
 
+  get rubberRect(): { x: number; y: number; w: number; h: number } | null {
+    if (!this.isRubberBanding || !this.rubberStart || !this.rubberEnd) return null;
+    const s = this.rubberStart, m = this.rubberEnd;
+    return { x: Math.min(s.x, m.x), y: Math.min(s.y, m.y), w: Math.abs(m.x - s.x), h: Math.abs(m.y - s.y) };
+  }
+
   get draftLines(): { x1: number; y1: number; x2: number; y2: number }[] {
     const lines: { x1: number; y1: number; x2: number; y2: number }[] = [];
     for (let i = 1; i < this.draft.length; i++) {
@@ -441,6 +453,39 @@ export class TLS11030Component extends BasicQueryPageComponent<TLS11030FloorRow>
   }
 
   onDocMouseMove(e: MouseEvent): void {
+    if (this.isRubberBanding) {
+      this.ngZone.run(() => { this.rubberEnd = this.getImgCoords(e); });
+      return;
+    }
+
+    if (this.isDraggingShapes) {
+      this.ngZone.run(() => {
+        const img = this.floorImgRef?.nativeElement;
+        if (!img) return;
+        const r = img.getBoundingClientRect();
+        const displayScale = r.width / this.imgW;
+        const dsx = e.clientX - this.isDraggingShapes!.startClient.x;
+        const dsy = e.clientY - this.isDraggingShapes!.startClient.y;
+        if (!this.isDraggingShapes!.moved && Math.hypot(dsx, dsy) > 3) {
+          this.isDraggingShapes = { ...this.isDraggingShapes!, moved: true };
+        }
+        const dpx = (dsx / displayScale) / this.imgW * 100;
+        const dpy = (dsy / displayScale) / this.imgH * 100;
+        this.shapes = this.shapes.map(s => {
+          const startPts = this.isDraggingShapes!.startPointsMap.get(s.id);
+          if (!startPts) return s;
+          return {
+            ...s,
+            points: startPts.map(p => ({
+              x: Math.max(0, Math.min(100, p.x + dpx)),
+              y: Math.max(0, Math.min(100, p.y + dpy)),
+            })),
+          };
+        });
+      });
+      return;
+    }
+
     if (this.isDraggingPt) {
       this.ngZone.run(() => {
         const raw = this.getImgCoords(e);
@@ -490,14 +535,26 @@ export class TLS11030Component extends BasicQueryPageComponent<TLS11030FloorRow>
   }
 
   onDocMouseUp(): void {
+    if (this.isRubberBanding) this.ngZone.run(() => { this.finalizeRubberBand(); this.isRubberBanding = false; });
     if (this.isDraggingPt) this.ngZone.run(() => { this.isDraggingPt = null; });
     if (this.isDraggingShape) this.ngZone.run(() => { this.isDraggingShape = null; });
+    if (this.isDraggingShapes) this.ngZone.run(() => { this.isDraggingShapes = null; });
     if (this.isPanning) this.ngZone.run(() => { this.isPanning = false; });
   }
 
   onShapeMouseDown(e: MouseEvent, shape: MapShape): void {
     if (this.drawMode !== 'select' || e.button !== 0) return;
     e.stopPropagation();
+
+    if (this.selIds.has(shape.id) && this.selIds.size > 1) {
+      const startPointsMap = new Map<number, MapPolygonPoint[]>();
+      this.shapes.forEach(s => {
+        if (this.selIds.has(s.id)) startPointsMap.set(s.id, s.points.map(p => ({ ...p })));
+      });
+      this.isDraggingShapes = { startClient: { x: e.clientX, y: e.clientY }, startPointsMap, moved: false };
+      return;
+    }
+
     this.selectShape(shape.id);
     this.isDraggingShape = {
       shapeId: shape.id,
@@ -514,6 +571,13 @@ export class TLS11030Component extends BasicQueryPageComponent<TLS11030FloorRow>
       this.isPanning = true;
       this.panStartClient = { x: e.clientX, y: e.clientY };
       this.panStartXY = { x: this.panX, y: this.panY };
+    } else if (e.button === 0 && this.drawMode === 'select' && !this.spaceDown) {
+      const pos = this.getImgCoords(e);
+      this.isRubberBanding = true;
+      this.rubberStart = pos;
+      this.rubberEnd = { ...pos };
+      this.selId = null;
+      this.selIds = new Set();
     }
   }
 
@@ -620,6 +684,7 @@ export class TLS11030Component extends BasicQueryPageComponent<TLS11030FloorRow>
   // ════════════════════════
   selectShape(id: number): void {
     this.selId = id;
+    this.selIds = new Set();
     const s = this.shapes.find(sh => sh.id === id);
     if (s) { this.propNo = s.no; this.propNoList = this.nosOf(s); }
     if (this.drawMode === 'draw') this.drawMode = 'select';
@@ -627,6 +692,31 @@ export class TLS11030Component extends BasicQueryPageComponent<TLS11030FloorRow>
 
   deselect(): void {
     this.selId = null;
+    this.selIds = new Set();
+  }
+
+  private finalizeRubberBand(): void {
+    if (!this.rubberStart || !this.rubberEnd) { this.rubberStart = null; this.rubberEnd = null; return; }
+    const x1 = Math.min(this.rubberStart.x, this.rubberEnd.x);
+    const y1 = Math.min(this.rubberStart.y, this.rubberEnd.y);
+    const x2 = Math.max(this.rubberStart.x, this.rubberEnd.x);
+    const y2 = Math.max(this.rubberStart.y, this.rubberEnd.y);
+    if (x2 - x1 < 4 && y2 - y1 < 4) { this.rubberStart = null; this.rubberEnd = null; return; }
+
+    const selected = this.shapes.filter(shape => {
+      const pts = shape.points.map(p => this.pctToPx(p));
+      const sxs = pts.map(p => p.x), sys = pts.map(p => p.y);
+      return !(Math.max(...sxs) < x1 || Math.min(...sxs) > x2 || Math.max(...sys) < y1 || Math.min(...sys) > y2);
+    });
+
+    if (selected.length === 1) {
+      this.selectShape(selected[0].id);
+    } else if (selected.length > 1) {
+      this.selId = null;
+      this.selIds = new Set(selected.map(s => s.id));
+    }
+    this.rubberStart = null;
+    this.rubberEnd = null;
   }
 
   removePropNo(no: string): void {
@@ -635,9 +725,13 @@ export class TLS11030Component extends BasicQueryPageComponent<TLS11030FloorRow>
   }
 
   deleteSelected(): void {
-    if (this.selId === null) return;
-    this.shapes = this.shapes.filter(s => s.id !== this.selId);
-    this.selId = null;
+    if (this.selId !== null) {
+      this.shapes = this.shapes.filter(s => s.id !== this.selId);
+      this.selId = null;
+    } else if (this.selIds.size > 0) {
+      this.shapes = this.shapes.filter(s => !this.selIds.has(s.id));
+      this.selIds = new Set();
+    }
   }
 
   deleteShape(id: number): void {
@@ -711,7 +805,7 @@ export class TLS11030Component extends BasicQueryPageComponent<TLS11030FloorRow>
     if (e.key === 'Shift') return;
     if (e.key === 'Enter' && this.draft.length >= 3) { e.preventDefault(); this.closeDraft(); }
     if (e.key === 'Escape') { this.cancelDraw(); this.deselect(); this.showLabelPopup = false; }
-    if ((e.key === 'Delete' || e.key === 'Backspace') && this.selId !== null) this.deleteSelected();
+    if ((e.key === 'Delete' || e.key === 'Backspace') && (this.selId !== null || this.selIds.size > 0)) this.deleteSelected();
     if (e.ctrlKey && e.key === 'z') { e.preventDefault(); this.undoLastPoint(); }
     if (e.ctrlKey && e.key === 'c') { e.preventDefault(); this.duplicateSelected(); return; }
     if (e.key === 'd' || e.key === 'D') { e.preventDefault(); this.setDrawMode('draw'); }

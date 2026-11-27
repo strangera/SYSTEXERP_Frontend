@@ -99,6 +99,19 @@
     <!-- 主體 -->
     <div class="editor-body">
 
+      <!-- 左側多選 panel -->
+      @if (selId === null && selIds.size > 1) {
+        <div class="editor-side-edit">
+          <div class="es-header">已選取 {{ selIds.size }} 個區塊</div>
+          <div class="ese-body">
+            <div class="ese-section" style="color:#aaa;font-size:12px">拖曳任一區塊可整組移動</div>
+            <div class="ese-actions">
+              <button class="ep-btn del" (click)="deleteSelected()">刪除所有選取</button>
+            </div>
+          </div>
+        </div>
+      }
+
       <!-- 左側編輯 panel（選取時才出現，插在 canvas 前） -->
       @if (selId !== null) {
         <div class="editor-side-edit">
@@ -196,7 +209,7 @@
                     [attr.points]="polyStr(shape)"
                     [attr.fill]="FILL[shape.s]"
                     [attr.stroke]="STROKE[shape.s]"
-                    [attr.stroke-width]="shape.id === selId ? 2.5/scale : 1.5/scale"
+                    [attr.stroke-width]="(shape.id === selId || selIds.has(shape.id)) ? 2.5/scale : 1.5/scale"
                     stroke-linejoin="round"/>
                   @if (nosOf(shape).length === 1) {
                     <text
@@ -242,6 +255,14 @@
                       (mousedown)="onHandleMouseDown($event, shape.id, i)"/>
                   }
                 }
+              }
+
+              <!-- 範圍框選預覽 -->
+              @if (rubberRect) {
+                <rect [attr.x]="rubberRect.x" [attr.y]="rubberRect.y"
+                      [attr.width]="rubberRect.w" [attr.height]="rubberRect.h"
+                      fill="rgba(52,152,219,0.08)" stroke="#3498db"
+                      [attr.stroke-width]="1.5/scale" stroke-dasharray="5,4"/>
               }
 
               <!-- 矩形模式預覽 -->
