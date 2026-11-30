@@ -81,7 +81,7 @@ export class SubmitDataService {
       tlt_no: this.str(formData['tlt_no']),
       tlt_name: this.str(formData['tlt_name']),
       ven_uniform: this.str(formData['ven_uniform']),
-      ven_no: this.str(formData['ven_no'] || formData['vendor_ven_no']),
+      ven_no: this.str(formData['ven_no']),
       VEN_Name: this.str(formData['VEN_Name']),
       VEN_Address: this.str(formData['VEN_Address']),
       contract_subno: this.str(formData['contract_subno']),

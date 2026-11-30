@@ -960,6 +960,7 @@ export class ContractWizardComponent extends BasicCruPageComponent<CategoryItem>
     }
 
     this.currentStep = actualStep;
+    window.scrollTo(0, 0);
   }
 
   goToNextStep(): void {
@@ -973,6 +974,7 @@ export class ContractWizardComponent extends BasicCruPageComponent<CategoryItem>
     // 檢查是否還有下一步
     if (nextVisualIndex < this.stepIndexMap.length) {
       this.currentStep = this.stepIndexMap[nextVisualIndex];
+      window.scrollTo(0, 0);
     }
   }
 

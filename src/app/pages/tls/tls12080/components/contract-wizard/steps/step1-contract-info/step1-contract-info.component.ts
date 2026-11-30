@@ -728,7 +728,7 @@ export class Step1ContractInfoComponent implements OnInit, OnChanges, OnDestroy 
     // A. 帶入廠商基本資料
     this.form.patchValue({
       vendor_no: selectedOption.No || '',
-      ven_no: selectedOption.VEN_No || selectedOption.value,
+      ven_no: selectedOption.VEN_No || '',
       ven_uniform: selectedOption.No || '',
       VEN_Name: selectedOption.Name || selectedOption.label || '',
       VEN_Address: selectedOption.VEN_Address || '',
@@ -832,7 +832,7 @@ export class Step1ContractInfoComponent implements OnInit, OnChanges, OnDestroy 
             bank_id: d.bank_id || '',
             vendor_acct_name: d.vendor_acct_name || '',
             vendor_acct_no: d.vendor_acct_no || '',
-            paytype: d.paytype || '',
+            paytype: d.paytype || '1',
             check_day: d.check_day || ''
           }, { emitEvent: false });
           this.messageService.successBubble('已自動帶入廠商聯絡資訊');

@@ -502,6 +502,7 @@ export class Step1ContractInfoComponent implements OnInit, OnChanges, OnDestroy 
 
     this.form.patchValue({
       vendor_ven_no: selectedOption.VEN_No || selectedOption.value,
+      ven_no: selectedOption.VEN_No || '',
       vendor_no: selectedOption.No || '',
       ven_uniform: selectedOption.No || '',
       VEN_Name: selectedOption.Name || selectedOption.label || '',
@@ -572,7 +573,7 @@ export class Step1ContractInfoComponent implements OnInit, OnChanges, OnDestroy 
       bank_id: pos?.bank_id || '',
       vendor_acct_name: pos?.vendor_acct_name || '',
       vendor_acct_no: pos?.vendor_acct_no || '',
-      paytype: pos?.paytype || '',
+      paytype: pos?.paytype || '1',
       check_day: pos?.check_day || ''
     }, { emitEvent: true });
     ['tlt_name', 'bus_type', 'email', 'contact_tel', 'contact_fax', 'contact_addr', 'VEN_Address'].forEach(f => this.form.get(f)?.markAsTouched());
@@ -593,7 +594,7 @@ export class Step1ContractInfoComponent implements OnInit, OnChanges, OnDestroy 
       bank_id: pos.bank_id || '',
       vendor_acct_name: pos.vendor_acct_name || '',
       vendor_acct_no: pos.vendor_acct_no || '',
-      paytype: pos.paytype || '',
+      paytype: pos.paytype || '1',
       check_day: pos.check_day || ''
     }, { emitEvent: false });
   }
@@ -611,7 +612,7 @@ export class Step1ContractInfoComponent implements OnInit, OnChanges, OnDestroy 
       bank_id: pos.bank_id || '',
       vendor_acct_name: pos.vendor_acct_name || '',
       vendor_acct_no: pos.vendor_acct_no || '',
-      paytype: pos.paytype || '',
+      paytype: pos.paytype || '1',
       check_day: pos.check_day || ''
     }, { emitEvent: false });
   }
