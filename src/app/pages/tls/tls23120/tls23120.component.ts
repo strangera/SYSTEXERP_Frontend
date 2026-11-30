@@ -28,10 +28,10 @@ import { DialogModule } from 'primeng/dialog';
 import { InputTextModule } from 'primeng/inputtext';
 import { RadioButtonModule } from 'primeng/radiobutton';
 import { TableReportComponent } from 'src/app/shared/components/table-report/table-report.component';
-import { MenubarComponent } from '../../../shared/components/menubar/menubar.component';
 import { BasicQueryPageComponent } from '../../../shared/componentextends/basic-qpage/basic-query-page.component';
 import { ButtonComponent } from '../../../shared/components/button/button.component';
 import { DropdownComponent } from '../../../shared/components/dropdown/dropdown.component';
+import { MenubarComponent } from '../../../shared/components/menubar/menubar.component';
 import { MultiSelectComponent } from '../../../shared/components/multi-select/multi-select.component';
 import { RadiobuttonComponent } from '../../../shared/components/radiobutton/radiobutton.component';
 
@@ -182,10 +182,9 @@ export class TLS23120Component extends BasicQueryPageComponent<any> implements O
       });
 
       this.OrganizationCodeOptions = (res.orgs || []).map(mapStandardOption);
-      // 下拉選單API會將已過期專櫃排在後面，此處依櫃號重新排序，確保選單依櫃號順序顯示
+      // 下拉選單API會將已過期專櫃排在後面
       this.CounterOptions = (res.counters || [])
-        .map(mapStandardOption)
-        .sort((a: { value: any }, b: { value: any }) => String(a.value).localeCompare(String(b.value)));
+        .map(mapStandardOption);
     });
   }
 

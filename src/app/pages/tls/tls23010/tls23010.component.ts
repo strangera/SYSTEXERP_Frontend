@@ -23,12 +23,12 @@ import {
 import { yesterday } from 'src/app/shared/models/system/query-form.model';
 import { FileExportService } from 'src/app/shared/service/file-export.service';
 import { TLS23010Data, TLS23010Service } from '../../../service/api/tls/tls23010.service';
-import { MenubarComponent } from '../../../shared/components/menubar/menubar.component';
 import { BasicQueryPageComponent } from '../../../shared/componentextends/basic-qpage/basic-query-page.component';
 import { ButtonComponent } from '../../../shared/components/button/button.component';
 import { CalendarRangeComponent } from '../../../shared/components/calendar-range/calendar-range.component';
 import { DropdownComponent } from '../../../shared/components/dropdown/dropdown.component';
 import { InputTextComponent } from '../../../shared/components/input-text/input-text.component';
+import { MenubarComponent } from '../../../shared/components/menubar/menubar.component';
 import { MultiSelectComponent } from '../../../shared/components/multi-select/multi-select.component';
 import { InputTextRange2Component } from './input-text-range2/input-text-range2.component';
 
@@ -183,20 +183,8 @@ export class TLS23010Component extends BasicQueryPageComponent<any> implements O
 
   ECRNoOptions = this.dropDown.queryPos1002();
 
-
   // 下拉選單API會將已過期專櫃排在後面
-  // 此處依櫃號重新排序，確保選單依櫃號順序顯示
-  CounterOptions = this.dropDown.queryTltTalent().pipe(
-    map(list =>
-      list
-        ? [...list].sort(
-            (a, b) =>
-              String(a.value).localeCompare(String(b.value))
-          )
-        : list
-    )
-  );
-
+  CounterOptions = this.dropDown.queryTltTalent();
 
   readonly statusFlagOptions = [
     {
@@ -348,10 +336,10 @@ export class TLS23010Component extends BasicQueryPageComponent<any> implements O
         this.isSummaryMode
 
           ? this.tls23010Service
-              .queryTLS23010Summary(payload)
+            .queryTLS23010Summary(payload)
 
           : this.tls23010Service
-              .queryTLS23010(payload);
+            .queryTLS23010(payload);
 
 
       request$
@@ -439,14 +427,14 @@ export class TLS23010Component extends BasicQueryPageComponent<any> implements O
         TXN_DateStart:
           this.datePipe.transform(
             body?.TXN_DateStart
-              ?? this.queryForm.value?.TXN_DateStart,
+            ?? this.queryForm.value?.TXN_DateStart,
             'yyyy-MM-dd'
           ),
 
         TXN_DateEnd:
           this.datePipe.transform(
             body?.TXN_DateEnd
-              ?? this.queryForm.value?.TXN_DateEnd,
+            ?? this.queryForm.value?.TXN_DateEnd,
             'yyyy-MM-dd'
           ),
 
@@ -564,10 +552,10 @@ export class TLS23010Component extends BasicQueryPageComponent<any> implements O
       this.isSummaryMode
 
         ? this.tls23010Service
-            .exportTLS23010SummaryPDF(body)
+          .exportTLS23010SummaryPDF(body)
 
         : this.tls23010Service
-            .exportTLS23010PDF(body);
+          .exportTLS23010PDF(body);
 
 
     this.fileExportService
@@ -602,10 +590,10 @@ export class TLS23010Component extends BasicQueryPageComponent<any> implements O
       this.isSummaryMode
 
         ? this.tls23010Service
-            .exportTLS23010SummaryExcel(body)
+          .exportTLS23010SummaryExcel(body)
 
         : this.tls23010Service
-            .exportTLS23010Excel(body);
+          .exportTLS23010Excel(body);
 
 
     this.fileExportService
@@ -644,7 +632,7 @@ export class TLS23010Component extends BasicQueryPageComponent<any> implements O
         mapped != null
         &&
         typeof this.detailTotals?.[mapped]
-          === 'number'
+        === 'number'
       ) {
 
         return this.detailTotals[mapped];
@@ -692,52 +680,52 @@ export class TLS23010Component extends BasicQueryPageComponent<any> implements O
   }
 
 
- // =====================================================
-// A ~ J 摘要設定
-// =====================================================
+  // =====================================================
+  // A ~ J 摘要設定
+  // =====================================================
 
-private readonly SUMMARY_CONFIG = [
-  {
-    key: 'A',
-    label: '(A)發票金額'
-  },
-  {
-    key: 'B',
-    label: '(B)已開發票的支付工具'
-  },
-  {
-    key: 'C',
-    label: '(C)已開發票的支付工具溢收'
-  },
-  {
-    key: 'D',
-    label: '(D)訂金'
-  },
-  {
-    key: 'E',
-    label: '(E)訂金結帳全額'
-  },
-  {
-    key: 'F',
-    label: '(F)訂金結帳的訂金'
-  },
-  {
-    key: 'G',
-    label: '(G)預售'
-  },
-  {
-    key: 'H',
-    label: '(H)預售結帳金額'
-  },
-  {
-    key: 'I',
-    label: '(I)非開業主發票業績金額'
-  },
-  {
-    key: 'J',
-    label: '(J)已開發票的支付工具找零'
-  }
-];
+  private readonly SUMMARY_CONFIG = [
+    {
+      key: 'A',
+      label: '(A)發票金額'
+    },
+    {
+      key: 'B',
+      label: '(B)已開發票的支付工具'
+    },
+    {
+      key: 'C',
+      label: '(C)已開發票的支付工具溢收'
+    },
+    {
+      key: 'D',
+      label: '(D)訂金'
+    },
+    {
+      key: 'E',
+      label: '(E)訂金結帳全額'
+    },
+    {
+      key: 'F',
+      label: '(F)訂金結帳的訂金'
+    },
+    {
+      key: 'G',
+      label: '(G)預售'
+    },
+    {
+      key: 'H',
+      label: '(H)預售結帳金額'
+    },
+    {
+      key: 'I',
+      label: '(I)非開業主發票業績金額'
+    },
+    {
+      key: 'J',
+      label: '(J)已開發票的支付工具找零'
+    }
+  ];
 
 
   // =====================================================
@@ -788,119 +776,119 @@ private readonly SUMMARY_CONFIG = [
 
   private processSummaryData(apiData: any): void {
 
-  const values: Record<string, number> = {};
+    const values: Record<string, number> = {};
 
-  // ===================================================
-  // 取得 A ~ J
-  // ===================================================
+    // ===================================================
+    // 取得 A ~ J
+    // ===================================================
 
-  this.SUMMARY_CONFIG.forEach(({ key }) => {
+    this.SUMMARY_CONFIG.forEach(({ key }) => {
 
-    // queryOtherData API 有回資料
-    if (apiData) {
+      // queryOtherData API 有回資料
+      if (apiData) {
 
-      values[key] = Number(apiData[key] ?? 0);
+        values[key] = Number(apiData[key] ?? 0);
 
-      return;
-    }
+        return;
+      }
 
-    // API 無資料時的前端備援計算
-    const fieldMap: Record<string, string> = {
+      // API 無資料時的前端備援計算
+      const fieldMap: Record<string, string> = {
 
-      A: 'TXN_TotGUI',
+        A: 'TXN_TotGUI',
 
-      B: 'TXN_TotPayAmt',
+        B: 'TXN_TotPayAmt',
 
-      C: 'TXN_TotOver',
+        C: 'TXN_TotOver',
 
-      D: 'TXN_Deposit',
+        D: 'TXN_Deposit',
 
-      E: 'TXN_DepositSettle',
+        E: 'TXN_DepositSettle',
 
-      F: 'TXN_DepositUsed',
+        F: 'TXN_DepositUsed',
 
-      G: 'TXN_TotDisc',
+        G: 'TXN_TotDisc',
 
-      H: this.getSum('TXN_PresaleSettle')
-        ? 'TXN_PresaleSettle'
-        : 'TXN_TaxFreeCertNo'
-    };
+        H: this.getSum('TXN_PresaleSettle')
+          ? 'TXN_PresaleSettle'
+          : 'TXN_TaxFreeCertNo'
+      };
 
-    /*
-     * I = 非開業主發票業績金額
-     * J = 已開發票的支付工具找零
-     *
-     * 目前 I、J 都由 queryOtherData API 提供。
-     * 如果 API 沒有資料，前端備援先當成 0。
-     */
-    if (key === 'I' || key === 'J') {
+      /*
+       * I = 非開業主發票業績金額
+       * J = 已開發票的支付工具找零
+       *
+       * 目前 I、J 都由 queryOtherData API 提供。
+       * 如果 API 沒有資料，前端備援先當成 0。
+       */
+      if (key === 'I' || key === 'J') {
 
-      values[key] = 0;
+        values[key] = 0;
 
-      return;
-    }
+        return;
+      }
 
-    const field = fieldMap[key];
+      const field = fieldMap[key];
 
-    values[key] =
-      (this.data ?? []).reduce(
-        (sum, row: any) =>
-          sum + (Number(row?.[field]) || 0),
-        0
-      );
-  });
-
-
-  // ===================================================
-  // 折扣別（專櫃業績）
-  //
-  // A + B - C + E - G + H + I - J
-  // ===================================================
-
-  const disc =
-    values['A']
-    + values['B']
-    - values['C']
-    + values['E']
-    - values['G']
-    + values['H']
-    + values['I']
-    - values['J'];
+      values[key] =
+        (this.data ?? []).reduce(
+          (sum, row: any) =>
+            sum + (Number(row?.[field]) || 0),
+          0
+        );
+    });
 
 
-  // ===================================================
-  // 付款別（支付工具）
-  //
-  // A + B + D - F + I - J
-  // ===================================================
+    // ===================================================
+    // 折扣別（專櫃業績）
+    //
+    // A + B - C + E - G + H + I - J
+    // ===================================================
 
-  const pay =
-    values['A']
-    + values['B']
-    + values['D']
-    - values['F']
-    + values['I']
-    - values['J'];
+    const disc =
+      values['A']
+      + values['B']
+      - values['C']
+      + values['E']
+      - values['G']
+      + values['H']
+      + values['I']
+      - values['J'];
 
 
-  // ===================================================
-  // 顯示內容
-  // ===================================================
+    // ===================================================
+    // 付款別（支付工具）
+    //
+    // A + B + D - F + I - J
+    // ===================================================
 
-  this.pdfSummary = [
+    const pay =
+      values['A']
+      + values['B']
+      + values['D']
+      - values['F']
+      + values['I']
+      - values['J'];
 
-    ...this.SUMMARY_CONFIG.map(
-      ({ key, label }) =>
-        `${label} =\t${values[key].toLocaleString()}`
-    ),
 
-    '====================================================',
+    // ===================================================
+    // 顯示內容
+    // ===================================================
 
-    `折扣別(專櫃業績) = (A)+(B)-(C)+(E)-(G)+(H)+(I)-(J) =\t${disc.toLocaleString()}`,
+    this.pdfSummary = [
 
-    `付款別(支付工具) = (A)+(B)+(D)-(F)+(I)-(J) =\t${pay.toLocaleString()}`
-  ];
-}
+      ...this.SUMMARY_CONFIG.map(
+        ({ key, label }) =>
+          `${label} =\t${values[key].toLocaleString()}`
+      ),
+
+      '====================================================',
+
+      `折扣別(專櫃業績) = (A)+(B)-(C)+(E)-(G)+(H)+(I)-(J) =\t${disc.toLocaleString()}`,
+
+      `付款別(支付工具) = (A)+(B)+(D)-(F)+(I)-(J) =\t${pay.toLocaleString()}`
+    ];
+  }
 
 
   // =====================================================
@@ -922,27 +910,27 @@ private readonly SUMMARY_CONFIG = [
 
       TXN_TotGUI:
         this.detailTotals[
-          'Total_TXN_TotGUI'
+        'Total_TXN_TotGUI'
         ] ?? 0,
 
       TXN_TotSaleAmt:
         this.detailTotals[
-          'Total_TXN_TotSaleAmt'
+        'Total_TXN_TotSaleAmt'
         ] ?? 0,
 
       TXN_TotOver:
         this.detailTotals[
-          'Total_TXN_TotOver'
+        'Total_TXN_TotOver'
         ] ?? 0,
 
       TXN_TotDisc:
         this.detailTotals[
-          'Total_TXN_TotDisc'
+        'Total_TXN_TotDisc'
         ] ?? 0,
 
       TXN_PayAmt:
         this.detailTotals[
-          'Total_TXN_PayAmt'
+        'Total_TXN_PayAmt'
         ] ?? 0,
 
     };
@@ -969,7 +957,7 @@ private readonly SUMMARY_CONFIG = [
 
       TXN_TotGUI:
         this.summaryTotals[
-          'Total_TXN_TotGUI'
+        'Total_TXN_TotGUI'
         ] ?? 0,
 
     };
