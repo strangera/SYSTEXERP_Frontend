@@ -127,26 +127,22 @@ export class TLS26080CRUComponent extends BasicCruPageComponent<TLS26080Data> im
   public readonly campaignLoading = signal<boolean>(false);
 
   public readonly validateEntireRow = (rowData: TLS26080EditTable, rowIndex?: number): { isValid: boolean, errorMessage: string; } => {
-    const tltNo = String(rowData?.tlt_no ?? '').trim();
+    const talentId = rowData?.talent_id;
     const tltId = String(rowData?.tlt_id ?? '').trim();
 
-    if (!tltNo && !tltId) {
+    if (!talentId || !tltId) {
       return { isValid: true, errorMessage: '' };
     }
 
+    // 以「合約(talent_id) + 抽成類別」判斷重複：同專櫃不同合約可並存（與匯入合併規則一致）
     const hasDuplicate = this.tableData().some((item, index) => {
       if (index === rowIndex) return false;
       if (item?._isAutoInsertCandidate) return false;
-
-      const currentItemTltNo = String(item?.tlt_no ?? '').trim();
-      const currentItemTltId = String(item?.tlt_id ?? '').trim();
-
-      // 判斷當前遍歷的資料，其 tlt_no 與 tlt_id 是否與輸入的資料「雙雙相同」
-      return currentItemTltNo === tltNo && currentItemTltId === tltId;
+      return item?.talent_id === talentId && String(item?.tlt_id ?? '').trim() === tltId;
     });
 
     return hasDuplicate
-      ? { isValid: false, errorMessage: '專櫃編號與抽成類別資料重複' }
+      ? { isValid: false, errorMessage: `招募編號(${rowData.apply_no ?? ''})與抽成類別資料重複` }
       : { isValid: true, errorMessage: '' };
   };
 
