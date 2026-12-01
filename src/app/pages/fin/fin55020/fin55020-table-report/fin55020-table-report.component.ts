@@ -158,8 +158,27 @@ export class Fin55020TableReportComponent extends BasicPrintDataComponent implem
     });
   }
   onColReorder(event: TableColumnReorderEvent) {
-    this.columns = event.columns as ReportColumn[];
-    this.queryState.setQueryState(this.tableKey + 'Filter', this.columns);
+    const reorderedColumns = event.columns as ReportColumn[];
+
+    const visibleFields = new Set(
+      reorderedColumns.map(col => col.field)
+    );
+
+    const hiddenColumns = this.columns.filter(
+      col => !visibleFields.has(col.field)
+    );
+
+    this.selectedColumns = [...reorderedColumns];
+
+    this.columns = [
+      ...reorderedColumns,
+      ...hiddenColumns
+    ];
+
+    this.queryState.setQueryState(
+      this.tableKey + 'Filter',
+      this.columns
+    );
   }
   // 判斷欄位是否可見
   isColumnVisible(col: ReportColumn): boolean {
