@@ -29,6 +29,8 @@ export interface ASS12010QueryRequest extends ApiRequest {
  * ASS12010 查詢結果資料
  */
 export interface ASS12010Data {
+  /** 是否可審核 */
+  IsCanApprove?: boolean;
   /** 需求單號 */
   NEED_ID?: string;
   /** 申請人編號 */
