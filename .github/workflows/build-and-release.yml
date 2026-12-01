@@ -25,7 +25,7 @@ jobs:
     - name: Checkout code
       uses: actions/checkout@v4
       with:
-        clean: true
+        clean: false  # 保留 node_modules 與 .angular/cache；追蹤檔仍會被 force checkout 還原
         ref: ${{ github.event_name == 'push' && github.ref_name || 'dev' }}
 
     - name: Check for new commits since last build
@@ -95,26 +95,29 @@ jobs:
       if: steps.check.outputs.skip != 'true'
       uses: actions/setup-node@v4
       with:
-        node-version: '18'
+        node-version: '20'
 
-    - name: Cache node_modules
+    # self-hosted runner 直接保留 node_modules，只有 package-lock.json 變動時才重裝
+    - name: Install dependencies (only when lockfile changed)
       if: steps.check.outputs.skip != 'true'
-      uses: actions/cache@v4
-      id: cache-node
-      with:
-        path: node_modules
-        key: node-modules-${{ hashFiles('package-lock.json') }}
-
-    - name: Install dependencies
-      if: steps.check.outputs.skip != 'true' && steps.cache-node.outputs.cache-hit != 'true'
-      run: npm install --legacy-peer-deps
+      shell: powershell
+      run: |
+        $hash = (Get-FileHash package-lock.json).Hash + "-" + (node -v)
+        $marker = "node_modules\.lock-hash"
+        if (-not (Test-Path $marker) -or (Get-Content $marker -Raw).Trim() -ne $hash) {
+          npm install --legacy-peer-deps
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+          $hash | Out-File $marker -Encoding ascii -NoNewline
+        } else {
+          Write-Host "node_modules unchanged, skip install"
+        }
 
     - name: Build
       if: steps.check.outputs.skip != 'true'
       shell: powershell
       run: npm run ${{ steps.config.outputs.build_script }}
       env:
-        NODE_OPTIONS: "--max_old_space_size=3072"
+        NODE_OPTIONS: "--max_old_space_size=6144"
         TZ: Asia/Taipei
 
     - name: Prepare files
