@@ -19,8 +19,10 @@
       [showManage]="false"
       [showReportMode]="false"
     ></app-table-report>
-    <div class="flex justify-content-end m-0 pt-3">
-      <p-button label="全部重送" (click)="onReview(data)"></p-button>
-    </div>
+    @if (canResend) {
+      <div class="flex justify-content-end m-0 pt-3">
+        <p-button label="全部重送" (click)="onReview(data)"></p-button>
+      </div>
+    }
   </div>
 </div>

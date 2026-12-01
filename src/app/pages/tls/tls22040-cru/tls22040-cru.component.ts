@@ -54,7 +54,12 @@ export class TLS22040CRUComponent extends BasicCruPageComponent<any> implements 
       }
     },
     { field: 'TXN_GUINo', header: '發票號碼' },
+    { field: 'Diff_Type_Name', header: '差異類型' },
+    { field: 'Diff_Reason', header: '差異原因' },
   ];
+
+  /** 只有少上送（差異筆數為正）才可重送；多上送是已上送成功的發票，不提供重送 */
+  canResend = false;
 
   constructor(
     private fb: FormBuilder,
@@ -68,6 +73,7 @@ export class TLS22040CRUComponent extends BasicCruPageComponent<any> implements 
     this.dataForm = this.fb.group({});
     this.initializePage('TLS22040', this.dataForm);
     const stateData = history.state as any;
+    this.canResend = stateData.rowdata?.DiffNum > 0;
     if (stateData.rowdata?.details) {
 
       this.data = stateData.rowdata.details.map((item: any, index: number) => ({
