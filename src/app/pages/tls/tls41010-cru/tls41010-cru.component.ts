@@ -240,6 +240,13 @@ export class TLS41010CRUComponent extends BasicCruPageComponent<TLS41010Data> im
   ngOnInit(): void {
     this.initializePage('TLS41010', this.dataForm);
 
+    // 清單頁排序/捲動載入的列，清機提示時間是原始字串(如 '2330')；交給 app-calendar 會被 new Date('2330') 當成西元年 → 08:00，
+    // 存檔就把清機時間改壞(#1655)。帶入後一律轉成當天時分的 Date
+    const settleHHNN = this.dataForm.controls.ECR_SettleHHNN.value as string | number | Date | null;
+    if ((typeof settleHHNN === 'string' && settleHHNN !== '') || typeof settleHHNN === 'number') {
+      this.dataForm.controls.ECR_SettleHHNN.setValue(this.parseSettleTime(settleHHNN), { emitEvent: false });
+    }
+
     // 專櫃編號下拉（共通：僅顯示每個專櫃最近一次已生效的合約，選取後直接帶入相關欄位，不需再打 API）
     this.dropdownApiService.queryTltTalentActiveContract()
       .pipe(takeUntilDestroyed(this.destroyRef))
