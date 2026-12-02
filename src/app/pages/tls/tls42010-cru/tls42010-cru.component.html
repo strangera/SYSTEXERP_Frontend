@@ -38,6 +38,8 @@
               <span class="page-limit-hint" [class.is-visible]="isPageLimitReached && !isFormReadable">最多 {{ maxPages }} 頁</span>
               <app-button label="新增頁數" btnType="create" (click)="addPage()" class="btn-small" styleClass="py-2"
                 icon="pi pi-plus" [disabled]="isFormReadable || isPageLimitReached"></app-button>
+              <app-button label="複製頁面" btnType="create" (click)="copyPage()" class="btn-small" styleClass="py-2"
+                icon="pi pi-copy" [disabled]="isFormReadable || isPageLimitReached"></app-button>
               <app-button label="刪除頁數" btnType="delete" (click)="deletePage()" class="btn-small" styleClass="py-2"
                 icon="pi pi-minus" [disabled]="isFormReadable || pages.length <= 1"></app-button>
             </div>

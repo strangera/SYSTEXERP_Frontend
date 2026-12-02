@@ -318,6 +318,22 @@ export class TLS42010CRUComponent extends BasicCruPageComponent<any> implements 
     });
   }
 
+  /** 把目前頁複製成最後一頁（只動畫面暫存，按確認才存檔） */
+  copyPage() {
+    if (this.isFormReadable || this.isPageLimitReached) return;
+    const sourceIndex = this.activeIndex;
+    const source = this.pages[sourceIndex];
+    if (!source) return;
+    const newPageIndex = this.totalPages;
+    this.pages.push(this.tlsKeyboardService.copyPage(source, newPageIndex, this.yCount));
+    this.pageOriginalNos.push(newPageIndex + 1);
+    this.pageSavedFlags.push(false);
+    setTimeout(() => {
+      this.onPageChange(newPageIndex);
+      this.messageService.successBubble(`已複製第 ${sourceIndex + 1} 頁為第 ${newPageIndex + 1} 頁，請記得儲存。`);
+    });
+  }
+
   deletePage() {
     if (this.isFormReadable || this.pages.length <= 1) return;
     this.messageService.confirm({
