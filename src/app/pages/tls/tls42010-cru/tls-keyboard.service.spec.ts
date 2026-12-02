@@ -61,14 +61,12 @@ describe('TlsKeyboardService', () => {
       expect(['0216', '0117', '0217'].map(c => copied.find(k => k.code === c)!.KB_Merge)).toEqual(['0116', '0116', '0116']);
     });
 
-    it('來源鍵有設定（非預設值）時，新鍵也標成已設定', () => {
+    it('已設定標記（__isCopied）跟來源鍵一致', () => {
       const source = service.buildGrid(0, xCount, yCount);
-      Object.assign(source[0], { KB_Switch: 'N', KB_Fonttyped: 'YNN' });
-      Object.assign(source[1], { KB_Display1: 'A' });
+      source[0].__isCopied = true;
       const copied = service.copyPage(source, 1, yCount);
       expect(copied[0].__isCopied).toBeTrue();
-      expect(copied[1].__isCopied).toBeTrue();
-      expect(copied[2].__isCopied).toBeFalsy();
+      expect(copied[1].__isCopied).toBeFalsy();
     });
 
     it('改新頁不影響來源頁', () => {
@@ -88,7 +86,7 @@ describe('TlsKeyboardService', () => {
       pages.push(service.copyPage(pages[1], pages.length, yCount));
       expect(pages[3][0].code).toBe('0116');
       pages.splice(0, 1);
-      service.reindexPages(pages, yCount);
+      service.reindexPages(pages, xCount, yCount);
       expect(pages[2][0].code).toBe('0111');
       expect(pages[2][0].KB_ScanCode).toBe('0111');
       expect(pages[2].find(k => k.mergeRight === 1)!.code).toBe('0111');

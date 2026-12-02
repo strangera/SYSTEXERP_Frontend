@@ -139,25 +139,8 @@ export class TlsKeyboardService {
         const my = Number(src.KB_Merge!.substring(2, 4));
         copied.KB_Merge = this.toCode(mx, this.toPageY(my, targetIndex, yCount));
       }
-      // 來源有設定就標成已設定，避免存檔時 mapper 只看部分欄位而把啟用／粗斜底線／參數洗回預設
-      if (this.hasKeyConfig(src)) copied.__isCopied = true;
+      // 設定欄位與 __isCopied 全照抄，存檔時 mapper 判斷「有沒有設定」的結果跟來源鍵相同
       return copied;
     });
-  }
-
-  /** 按鍵任一設定欄位不是預設值 */
-  private hasKeyConfig(k: KeyItem): boolean {
-    return !!(
-      k.__isCopied ||
-      k.KB_Func || k.KB_Arg1 || k.KB_Arg2 || k.KB_Arg3 ||
-      k.KB_Display1 || k.KB_Display2 ||
-      (k.KB_Switch && k.KB_Switch !== 'Y') ||
-      (k.KB_Color && k.KB_Color !== 'RGB:255,255,255') ||
-      (k.KB_FontColor && k.KB_FontColor !== 'RGB:0,0,0') ||
-      (k.KB_Style && k.KB_Style !== '1') ||
-      (k.KB_Font && k.KB_Font !== 'Microsoft JhengHei') ||
-      (k.KB_Size && k.KB_Size !== 12) ||
-      (k.KB_Fonttyped && k.KB_Fonttyped !== 'NNN')
-    );
   }
 }
