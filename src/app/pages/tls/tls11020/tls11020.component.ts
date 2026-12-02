@@ -10,15 +10,15 @@ import {
 import { TranslateModule } from '@ngx-translate/core';
 import { AccordionModule } from 'primeng/accordion';
 
-import { MenubarComponent } from '../../../shared/components/menubar/menubar.component';
 import { ButtonComponent } from '../../../shared/components/button/button.component';
 import { InputTextComponent } from '../../../shared/components/input-text/input-text.component';
+import { MenubarComponent } from '../../../shared/components/menubar/menubar.component';
 import { MultiSelectComponent } from '../../../shared/components/multi-select/multi-select.component';
 
 import { TableReportComponent } from '@shared/components/table-report/table-report.component';
 
-import { BasicQueryPageComponent } from '../../../shared/componentextends/basic-qpage/basic-query-page.component';
 import { createPaginationConfig } from '../../../others/component/table/table.model';
+import { BasicQueryPageComponent } from '../../../shared/componentextends/basic-qpage/basic-query-page.component';
 
 import { untilDestroyed } from '@ngneat/until-destroy';
 import { finalize } from 'rxjs';
@@ -177,8 +177,8 @@ export class TLS11020Component extends BasicQueryPageComponent<any> implements O
       },
     },
     { field: 'CAP_BaseRate', header: '分攤比率', visible: true, align: 'right' },
-    { field: 'AccNo', header: '會計科目代碼', visible: true, align: 'left' },
-    { field: 'AccCName', header: '會計科目名稱', visible: true, align: 'left' },
+    // { field: 'AccNo', header: '會計科目代碼', visible: true, align: 'left' },
+    // { field: 'AccCName', header: '會計科目名稱', visible: true, align: 'left' },
     {
       field: 'GUI_FLAG',
       header: '是否開立發票',
