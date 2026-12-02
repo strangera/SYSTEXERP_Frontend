@@ -139,7 +139,6 @@ export class TlsKeyboardService {
         const my = Number(src.KB_Merge!.substring(2, 4));
         copied.KB_Merge = this.toCode(mx, this.toPageY(my, targetIndex, yCount));
       }
-      // 設定欄位與 __isCopied 全照抄，存檔時 mapper 判斷「有沒有設定」的結果跟來源鍵相同
       return copied;
     });
   }

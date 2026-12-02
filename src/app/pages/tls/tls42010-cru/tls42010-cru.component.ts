@@ -155,7 +155,6 @@ export class TLS42010CRUComponent extends BasicCruPageComponent<any> implements 
       if (ca.mergeRight !== undefined) key.mergeRight = ca.mergeRight;
       if (ca.mergeDown !== undefined) key.mergeDown = ca.mergeDown;
       if (ca.KB_Merge !== undefined) key.KB_Merge = ca.KB_Merge;
-      key.__isCopied = true;
     });
 
     if (!isMulti && this.selected) {
@@ -217,7 +216,6 @@ export class TLS42010CRUComponent extends BasicCruPageComponent<any> implements 
         KB_Color: 'RGB:255,255,255',
         KB_FontColor: 'RGB:0,0,0'
       });
-      if ((key as any).__isCopied) delete (key as any).__isCopied;
     });
 
     if (!isMulti && this.selected) {
@@ -555,8 +553,7 @@ export class TLS42010CRUComponent extends BasicCruPageComponent<any> implements 
       this.refreshPageDisplay();
       this.selectKey(this.pages[0][0]);
     }
-    // 5. 清除複製標記與 Form 狀態
-    this.pages.flat().forEach(k => { if ((k as any).__isCopied) delete (k as any).__isCopied; });
+    // 5. 清除 Form 狀態
     this.dataForm.markAsPristine();
     this.selectedKeyForm.markAsPristine();
   }

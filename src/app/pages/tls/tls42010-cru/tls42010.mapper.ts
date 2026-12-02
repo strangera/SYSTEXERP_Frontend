@@ -26,7 +26,6 @@ export interface KeyItem {
   mergeRight?: number;
   mergeDown?: number;
   KB_Merge?: string;
-  __isCopied?: boolean;
   isHidden?: boolean;
   gridStyle?: any;
   buttonStyle?: any;
@@ -95,8 +94,6 @@ export class Tls42010Mapper {
    * 將前端按鍵資料物件轉換為後端 API 需要的格式
    */
   static toBackend(k: KeyItem, pageNo: number, frm: any, crudStatus: CRUDStatus, rowData: any, posInfo: any, pageKeys: KeyItem[]): any {
-    const hasConfig = this.checkIsConfigured(k);
-
     // 找出誰覆蓋了我 (決定 KB_Merge)
     const master = this.findMasterInPage(k, pageKeys);
     const kbMergeValue = master ? master.code : k.code;
@@ -120,23 +117,24 @@ export class Tls42010Mapper {
       ECR_KBType: frm.ECR_KBType,
       USR_Level: crudStatus === CRUDStatus.Create ? frm.USR_Level : (rowData?.USR_Level || frm.USR_Level),
       KB_ScanCode: k.code,
-      KB_Func: hasConfig ? k.KB_Func || '' : '',
-      KB_Arg1: hasConfig ? k.KB_Arg1 || '' : '',
-      KB_Arg2: hasConfig ? k.KB_Arg2 || '' : '',
-      KB_Arg3: hasConfig ? k.KB_Arg3 || '' : '',
-      KB_Display1: hasConfig ? k.KB_Display1 || '' : '',
-      KB_Display2: hasConfig ? k.KB_Display2 || '' : '',
-      KB_Font: hasConfig ? k.KB_Font || 'Microsoft JhengHei' : 'Microsoft JhengHei',
-      KB_Size: hasConfig ? k.KB_Size ?? 12 : 12,
-      KB_Fonttyped: hasConfig ? k.KB_Fonttyped || 'NNN' : 'NNN',
-      KB_Style: hasConfig ? k.KB_Style || '1' : '1',
-      KB_Switch: hasConfig ? k.KB_Switch || 'Y' : 'Y',
+      // 設定欄位一律照鍵值送，空值補預設（預設值同 KEY_FORM_CONFIG）
+      KB_Func: k.KB_Func || '',
+      KB_Arg1: k.KB_Arg1 || '',
+      KB_Arg2: k.KB_Arg2 || '',
+      KB_Arg3: k.KB_Arg3 || '',
+      KB_Display1: k.KB_Display1 || '',
+      KB_Display2: k.KB_Display2 || '',
+      KB_Font: k.KB_Font || 'Microsoft JhengHei',
+      KB_Size: k.KB_Size ?? 12,
+      KB_Fonttyped: k.KB_Fonttyped || 'NNN',
+      KB_Style: k.KB_Style || '1',
+      KB_Switch: k.KB_Switch || 'Y',
       KB_Width: kbWidth,   // 寬高建議傳原始尺寸，由後端根據 Merge 判定顯示
       KB_Height: kbHeight,
       KB_Merge: kbMergeValue,    // <--- 填入 Master 的 ScanCode
       KB_KeyPage: pageNo,
-      KB_Color: hasConfig ? k.KB_Color || 'RGB:255,255,255' : 'RGB:255,255,255',
-      KB_FontColor: hasConfig ? k.KB_FontColor || 'RGB:0,0,0' : 'RGB:0,0,0',
+      KB_Color: k.KB_Color || 'RGB:255,255,255',
+      KB_FontColor: k.KB_FontColor || 'RGB:0,0,0',
     };
   }
   private static findMasterInPage(k: KeyItem, page: KeyItem[]): KeyItem | undefined {
@@ -145,21 +143,5 @@ export class Tls42010Mapper {
       const mDown = m.mergeDown || 0;
       return (k.x >= m.x && k.x <= m.x + mRight && k.y >= m.y && k.y <= m.y + mDown);
     });
-  }
-  /**
-   * 判斷該按鍵是否有被使用者調整過
-   */
-  private static checkIsConfigured(k: KeyItem): boolean {
-    return !!(
-      k.__isCopied ||
-      k.KB_Func ||
-      k.KB_Display1 ||
-      k.KB_Display2 ||
-      (k.KB_Color && k.KB_Color !== 'RGB:255,255,255') ||
-      (k.KB_FontColor && k.KB_FontColor !== 'RGB:0,0,0') ||
-      (k.KB_Style && k.KB_Style !== '1') ||
-      (k.KB_Font && k.KB_Font !== 'Microsoft JhengHei') ||
-      (k.KB_Size && k.KB_Size !== 12)
-    );
   }
 }

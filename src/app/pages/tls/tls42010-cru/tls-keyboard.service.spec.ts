@@ -31,7 +31,7 @@ describe('TlsKeyboardService', () => {
         ID: 123, MID: 9, KB_ScanCode: '0106', KB_Func: 'PLU', KB_Arg1: 'A1', KB_Display1: '咖啡',
         KB_Display2: '大杯', KB_Switch: 'N', KB_Color: 'RGB:255,0,0', KB_FontColor: 'RGB:0,0,255',
         KB_Style: '2', KB_Font: 'Arial', KB_Size: 14, KB_Fonttyped: 'YNY',
-        mergeRight: 1, mergeDown: 1, KB_Merge: '0106', __isCopied: true,
+        mergeRight: 1, mergeDown: 1, KB_Merge: '0106',
         gridStyle: { 'grid-column': 'span 2' }, buttonStyle: { color: 'red' },
       });
       ['0206', '0107', '0207'].forEach(code => {
@@ -55,18 +55,10 @@ describe('TlsKeyboardService', () => {
       expect(master).toEqual(jasmine.objectContaining({
         MID: 9, KB_ScanCode: '0116', KB_Func: 'PLU', KB_Arg1: 'A1', KB_Display1: '咖啡', KB_Display2: '大杯',
         KB_Switch: 'N', KB_Color: 'RGB:255,0,0', KB_FontColor: 'RGB:0,0,255', KB_Style: '2', KB_Font: 'Arial',
-        KB_Size: 14, KB_Fonttyped: 'YNY', mergeRight: 1, mergeDown: 1, KB_Merge: '0116', __isCopied: true,
+        KB_Size: 14, KB_Fonttyped: 'YNY', mergeRight: 1, mergeDown: 1, KB_Merge: '0116',
       }));
       expect(copied.every(k => k.ID === undefined)).toBeTrue();
       expect(['0216', '0117', '0217'].map(c => copied.find(k => k.code === c)!.KB_Merge)).toEqual(['0116', '0116', '0116']);
-    });
-
-    it('已設定標記（__isCopied）跟來源鍵一致', () => {
-      const source = service.buildGrid(0, xCount, yCount);
-      source[0].__isCopied = true;
-      const copied = service.copyPage(source, 1, yCount);
-      expect(copied[0].__isCopied).toBeTrue();
-      expect(copied[1].__isCopied).toBeFalsy();
     });
 
     it('改新頁不影響來源頁', () => {
