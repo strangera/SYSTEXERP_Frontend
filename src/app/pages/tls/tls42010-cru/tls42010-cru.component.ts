@@ -319,6 +319,7 @@ export class TLS42010CRUComponent extends BasicCruPageComponent<any> implements 
   }
 
   deletePage() {
+    if (this.isFormReadable || this.pages.length <= 1) return;
     this.messageService.confirm({
       message: `確定要刪除第 ${this.activeIndex + 1} 頁嗎？後續頁面將會往前遞補並重新編號。`,
       header: '刪除確認',
