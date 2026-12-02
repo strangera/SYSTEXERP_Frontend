@@ -94,6 +94,8 @@ export class TLS42010CRUComponent extends BasicCruPageComponent<any> implements 
   ) { super(); }
   get pageCapacity() { return this.xCount * this.yCount; }
   get totalPages() { return this.pages.length; }
+  get maxPages() { return this.tlsKeyboardService.maxPages(this.yCount); }
+  get isPageLimitReached() { return this.totalPages >= this.maxPages; }
   get pageList() { return Array.from({ length: this.totalPages }, (_, i) => i); }
   get visibleKeys() {
     return this.pages[this.dataForm.controls.activePage.value] || [];
@@ -303,6 +305,7 @@ export class TLS42010CRUComponent extends BasicCruPageComponent<any> implements 
   }
 
   addPage() {
+    if (this.isFormReadable || this.isPageLimitReached) return;
     const newPageIndex = this.totalPages;
     this.pages.push(this.tlsKeyboardService.buildGrid(newPageIndex, this.xCount, this.yCount));
     this.pageOriginalNos.push(newPageIndex + 1);// 新增頁面時，同步原始頁碼（使用目前的 index + 1 作為原始頁碼）

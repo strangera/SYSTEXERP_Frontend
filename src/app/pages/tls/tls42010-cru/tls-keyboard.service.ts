@@ -4,6 +4,11 @@ import { KeyItem } from "./tls42010.mapper";
 @Injectable({ providedIn: 'root' })
 export class TlsKeyboardService {
 
+  /** 最大頁數：按鍵代碼的列號只有 2 碼（最多 99 列） */
+  maxPages(yCount: number): number {
+    return Math.floor(99 / yCount);
+  }
+
   // 搬移 buildGrid 邏輯
   buildGrid(pageIndex: number, xCount: number, yCount: number): KeyItem[] {
     const grid: KeyItem[] = [];

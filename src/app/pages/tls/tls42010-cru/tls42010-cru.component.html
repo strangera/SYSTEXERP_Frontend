@@ -34,11 +34,13 @@
         <!-- 左：鍵盤設定明細 -->
         <div class="col-12 md:col-8">
           <p-panel header="鍵盤設定明細">
-            <div class="flex justify-content-end gap-2 mb-2">
+            <div class="flex justify-content-end align-items-center gap-2 mb-2">
+              <span class="page-limit-hint" [class.is-visible]="isPageLimitReached"
+                [attr.aria-hidden]="!isPageLimitReached">最多 {{ maxPages }} 頁</span>
               <app-button label="新增頁數" btnType="create" (click)="addPage()" class="btn-small" styleClass="py-2"
-                icon="pi pi-plus"></app-button>
+                icon="pi pi-plus" [disabled]="isFormReadable || isPageLimitReached"></app-button>
               <app-button label="刪除頁數" btnType="delete" (click)="deletePage()" class="btn-small" styleClass="py-2"
-                icon="pi pi-minus" [disabled]="pages.length <= 1"></app-button>
+                icon="pi pi-minus" [disabled]="isFormReadable || pages.length <= 1"></app-button>
             </div>
             <app-tls42010-grid [pages]="pages" [activeIndex]="activeIndex" [selected]="selected" [xCount]="xCount"
               [yCount]="yCount" (activeIndexChange)="onPageChange($event)"
