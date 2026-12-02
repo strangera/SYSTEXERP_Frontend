@@ -136,6 +136,12 @@ export class SYSB200CRUComponent extends BasicCruPageComponent<Tlsb200Model> imp
   ngOnInit(): void {
     this.initializePage('SYSB200', this.dataForm);
 
+    // 清單 API 回傳的付款方式為顯示文字（如 "1-電匯"），轉回代碼
+    const payType = this.dataForm.controls.VEN_PayType.value;
+    if (payType?.includes('-')) {
+      this.dataForm.controls.VEN_PayType.setValue(payType.split('-')[0]);
+    }
+
     // 載入銀行分行下拉選單
     this.sysb200Service.queryBankBranchDropdown().subscribe(res => {
       this.bankBranchOptions = (res.Data || []).map(item => ({
