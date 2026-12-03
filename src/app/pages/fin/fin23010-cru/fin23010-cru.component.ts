@@ -53,6 +53,7 @@ export class FIN23010CRUComponent extends BasicCruPageComponent<FIN23010Data> im
     organization: [null as string | null, [Validators.required]], //費用組織
     accSubject: [null as string | null, [Validators.required]], // 會計科目
     summary: ['', [Validators.maxLength(160)]], // 摘要
+    reason: ['', [Validators.maxLength(160)]], // 事由說明(送EIP的reason)
   });
 
   readonly CRUDStatus = CRUDStatus;
@@ -162,6 +163,7 @@ export class FIN23010CRUComponent extends BasicCruPageComponent<FIN23010Data> im
           organization: d.CostOrg,
           accSubject: d.AccNo,
           summary: d.Summary,
+          reason: d.Reason ?? '',
         });
 
         // 依付款方式套用銀行相關欄位必填規則
@@ -243,6 +245,7 @@ export class FIN23010CRUComponent extends BasicCruPageComponent<FIN23010Data> im
       CostOrg: v.organization ?? '',
       AccNo: v.accSubject ?? '',
       Summary: v.summary || null,
+      Reason: v.reason?.trim() || null,
     };
 
     this.finService.saveFIN23010(payload).pipe(

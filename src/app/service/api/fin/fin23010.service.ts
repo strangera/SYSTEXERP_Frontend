@@ -100,6 +100,8 @@ export interface FIN23010Detail {
   /** 會計科目代號(GLS1005) */
   AccNo: string | null;
   Summary: string | null;
+  /** 事由說明(送EIP的reason) */
+  Reason: string | null;
   REDEEM_NO: string | null;
   VouNo: string | null;
   CRT_Date: string | null;
@@ -131,6 +133,8 @@ export interface SaveFIN23010Request {
   /** 會計科目代號(GLS1005) */
   AccNo: string;
   Summary?: string | null;
+  /** 事由說明(送EIP的reason) */
+  Reason?: string | null;
 }
 
 export interface SaveFIN23010Response {

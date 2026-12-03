@@ -90,6 +90,11 @@
             [submitted]="submitted">
           </app-input-text>
         </div>
+        <div class="col-12 md:col-6 lg:col-4">
+          <app-input-text label="事由說明" controlName="reason" [control]="dataForm.controls.reason"
+            [submitted]="submitted">
+          </app-input-text>
+        </div>
       </div>
       <div *ngIf="!isFormReadable" class="grid justify-content-end gap-2 m-0 mt-2 border-top-1 surface-border pt-3">
         <app-button btnType="cancel" [form]="dataForm"></app-button>
