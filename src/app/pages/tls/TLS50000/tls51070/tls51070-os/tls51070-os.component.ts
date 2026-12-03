@@ -216,12 +216,13 @@ export class Tls51070OsComponent extends BasicCruPageComponent<Label> implements
           this.cdr.detectChanges();
         } else {
           this.messageService.errorBubble('查無該商品資訊，已移除該行');
-          // 游標還在表格內（多半在被移除這列的數量格）才移到新增列，讓使用者能繼續鍵下一筆
-          const focusInTable = !!document.activeElement?.closest('app-table-edit');
+          // 游標正在被移除的這列（多半在數量格）才移到新增列，讓使用者能繼續鍵下一筆；已在別列或表格外就不動
+          const rowKey = (row as unknown as Record<string, unknown>)['_TABLE_KEY'];
+          const focusInRemovedRow = document.activeElement?.closest('tr')?.getAttribute('data-key') === String(rowKey);
           this.labelData.splice(rowIndex, 1);
           this.labelData = [...this.labelData];
           this.cdr.detectChanges();
-          if (focusInTable && this.labelTable) {
+          if (focusInRemovedRow && this.labelTable) {
             this.labelTable.focusFirstInput(this.labelTable._tableData.length - 1);
           }
         }
