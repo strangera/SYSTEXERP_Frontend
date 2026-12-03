@@ -202,8 +202,9 @@ export class Tls51070OsComponent extends BasicCruPageComponent<Label> implements
         const row = rowData as unknown as Label;
         const rowIndex = this.labelData.indexOf(row);
         if (rowIndex === -1) return; // 該列已被移除
-        if (results && results.length > 0) {
-          const newData = results[0]; // 取得第一筆匹配項
+        // 後端只回完全相符：條碼／管理編號命中 1 筆；廠商貨號對到多筆時回全部，要使用者改輸條碼
+        if (results && results.length === 1) {
+          const newData = results[0];
           Object.assign(row, {
             PLU_MagNo: newData.PLU_MagNo,
             PLU_No: newData.PLU_No,
@@ -215,7 +216,9 @@ export class Tls51070OsComponent extends BasicCruPageComponent<Label> implements
           this.labelData = [...this.labelData];
           this.cdr.detectChanges();
         } else {
-          this.messageService.errorBubble('查無該商品資訊，已移除該行');
+          this.messageService.errorBubble(results && results.length > 1
+            ? '廠商貨號對到多筆商品，請改輸國際條碼'
+            : '查無該商品資訊，已移除該行');
           // 游標正在被移除的這列（多半在數量格）才移到新增列，讓使用者能繼續鍵下一筆；已在別列或表格外就不動
           const rowKey = (row as unknown as Record<string, unknown>)['_TABLE_KEY'];
           const focusInRemovedRow = document.activeElement?.closest('tr')?.getAttribute('data-key') === String(rowKey);
