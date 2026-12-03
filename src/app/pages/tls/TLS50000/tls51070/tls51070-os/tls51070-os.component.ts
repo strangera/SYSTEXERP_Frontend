@@ -1,5 +1,5 @@
 import { NgIf } from '@angular/common';
-import { ChangeDetectorRef, Component, DestroyRef, inject, OnInit } from '@angular/core';
+import { ChangeDetectorRef, Component, DestroyRef, inject, OnInit, ViewChild } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormGroup, FormsModule, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Tls51070Service } from '@service/api/tls/tls51070.service';
@@ -54,6 +54,7 @@ export class Tls51070OsComponent extends BasicCruPageComponent<Label> implements
   private readonly cdr = inject(ChangeDetectorRef);
   private readonly dropDown = inject(DropdownApiService);
   private readonly destroyRef = inject(DestroyRef);
+  @ViewChild('labelTable') private readonly labelTable?: TableEditComponent;
   baseId = 0; //初始id
   state = globalThis.history.state; // 接收標頭
   queryPriceForm = this.formBuilder.group({
@@ -197,25 +198,32 @@ export class Tls51070OsComponent extends BasicCruPageComponent<Label> implements
         SearchKey: value.trim()
       };
       this.dropDown.queryPOS2004_BySearchKey(body).pipe(takeUntilDestroyed(this.destroyRef)).subscribe((results) => {
+        // 以表格當下的列物件為準（含使用者在帶出前已鍵的標籤數量）；API 回來前列可能已位移，不用 blur 當下的 index
+        const row = rowData as unknown as Label;
+        const rowIndex = this.labelData.indexOf(row);
+        if (rowIndex === -1) return; // 該列已被移除
         if (results && results.length > 0) {
           const newData = results[0]; // 取得第一筆匹配項
-          const updatedRow: Label = {
-            ...this.labelData[index],
+          Object.assign(row, {
             PLU_MagNo: newData.PLU_MagNo,
             PLU_No: newData.PLU_No,
             PLU_Name: newData.PLU_Name,
             PLU_SalePrc: newData.PLU_SalePrc,
             PLU_Unit: newData.PLU_Unit,
             PLU_OrgPLUNo: newData.PLU_OrgPLUNo
-          };
-          this.labelData[index] = updatedRow;
+          });
           this.labelData = [...this.labelData];
           this.cdr.detectChanges();
         } else {
           this.messageService.errorBubble('查無該商品資訊，已移除該行');
-          this.labelData.splice(index, 1);
+          // 游標還在表格內（多半在被移除這列的數量格）才移到新增列，讓使用者能繼續鍵下一筆
+          const focusInTable = !!document.activeElement?.closest('app-table-edit');
+          this.labelData.splice(rowIndex, 1);
           this.labelData = [...this.labelData];
           this.cdr.detectChanges();
+          if (focusInTable && this.labelTable) {
+            this.labelTable.focusFirstInput(this.labelTable._tableData.length - 1);
+          }
         }
       });
     }, 50);

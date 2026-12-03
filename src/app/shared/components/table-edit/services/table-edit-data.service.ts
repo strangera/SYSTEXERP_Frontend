@@ -125,13 +125,18 @@ export class TableEditDataService {
       this._fullData = [...this._fullData, ...deletedToRestore];
     }
 
+    // 記下原本新增行的 key：重建的新增行沿用它，表格就不會整列重繪（游標停在新增行時不會因外部資料更新而失去焦點）
+    const previousCandidateKey = this._tableData.find(item => item['_isAutoInsertCandidate'])?.[dataKey];
     // 步驟 5: 顯示用資料:過濾掉 deleted 狀態
     this._tableData = [...this._fullData.filter(item => item[dataStatusField] !== dataStatusValue.Deleted)];
     // 步驟 6: 如果內部資料中沒有新增行，則插入
     const shouldInsertCandidateRow = canInsert && !disabled;
     if (!this._tableData.some(item => item['_isAutoInsertCandidate']) && shouldInsertCandidateRow) {
       // insertNewRow 已經會更新 this._tableData
-      this.insertNewRow(columns, dataKey, defaultInsertData, dataStatusField, dataStatusValue);
+      const newRow = this.insertNewRow(columns, dataKey, defaultInsertData, dataStatusField, dataStatusValue);
+      if (previousCandidateKey && !this._tableData.some(item => item !== newRow && item[dataKey] === previousCandidateKey)) {
+        newRow[dataKey] = previousCandidateKey;
+      }
     }
     this._externalDataFingerprint = this.generateFingerprint(data); // 使用新方法
     return {
