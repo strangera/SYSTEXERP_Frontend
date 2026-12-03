@@ -42,10 +42,11 @@ export class TLS2E060Component extends BasicQueryPageComponent<Tls2e060Data> imp
     { field: 'adj_date', header: '調整日期', visible: true, format: formatDate },
     { field: 'sam_yyymm', header: '調整年月', visible: true, format: (v) => convertDateToYYYYMM(v) },
     { field: 'money_type_desc', header: '結帳方式', visible: true },
-    { field: 'sam_termno', header: '帳次', visible: true },
+    // 匯出會用 field 名自動對 SYS1000 同名 SYS_Type（sam_termno: 1=月結），給空陣列避免帳次被轉成結帳方式文字
+    { field: 'sam_termno', header: '帳次', visible: true, exportFormat: [] },
     { field: 'contract_no', header: '契約編號', visible: true },
     { field: 'tlt_no', header: '專櫃編號', visible: true },
-    { field: 'adj_taxtype', header: '調整稅別', visible: true, format: (v) => getSYS1000('PLU_TaxType', v) }, // 0=免稅, 1=應稅
+    { field: 'adj_taxtype', header: '調整稅別', visible: true, format: (v) => getSYS1000('PLU_TaxType', v), exportFormat: [{ '0': '免稅' }, { '1': '應稅' }] }, // 0=免稅, 1=應稅；SYS1000 無 adj_taxtype，匯出需自帶對照
     { field: 'adj_amount', header: '調整金額', visible: true, format: formatAmount },
     { field: 'remarks', header: '備註', visible: true },
     { field: 'CRT_Date', header: '建立日期', visible: false, format: formatDateTime },
