@@ -184,7 +184,7 @@ export class TLS42030CRUComponent extends BasicCruPageComponent<TLS42030Data> im
     this.service.queryTLS42030({ menuType: [menu.SBM_Type], TLT_No: [menu.TLT_No], pageSize: 1000, pageIndex: 1 }).pipe(takeUntilDestroyed(this.destroyRef)).subscribe(res => {
       if (this.dataForm.getRawValue().MenuID !== id) return;
       this.siblings = (res.Data ?? []).filter(c =>
-        c.MID === menu.MID && c.STO_No === menu.STO_No && formatDate(c.SBM_BegDate) === formatDate(menu.SBM_BegDate)
+        c.MID === menu.MID && c.STO_No?.trim() === menu.STO_No?.trim() && formatDate(c.SBM_BegDate) === formatDate(menu.SBM_BegDate)
         && c.ID !== this.detail?.ID);
     });
   }
@@ -255,7 +255,7 @@ export class TLS42030CRUComponent extends BasicCruPageComponent<TLS42030Data> im
         return;
       }
       const clsNo = (v.SBM_ClsNo ?? '').trim();
-      const sameCls = this.siblings.find(c => c.SBM_ClsNo?.trim() === clsNo);
+      const sameCls = this.siblings.find(c => c.SBM_ClsNo?.trim().toUpperCase() === clsNo.toUpperCase());
       if (this.crudstatus === CRUDStatus.Create && sameCls) {
         this.messageService.errorBubble(`分類碼 ${clsNo} 已存在於這張菜單(分類名稱：${sameCls.SBM_ClsName})`);
         this.loading = false;
