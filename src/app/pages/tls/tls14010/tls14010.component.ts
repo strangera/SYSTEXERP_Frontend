@@ -167,7 +167,10 @@ export class TLS14010Component extends BasicQueryPageComponent<TLTContract>
         this.statusOptions.find((option) => option.value === value)?.label || value
     },
 
-    { field: 'LocationText', header: '承租內容', visible: true, width: '250px' },
+    //{ field: 'LocationText', header: '承租內容', visible: true, width: '250px' },
+    { field: 'FloorText', header: '樓層', visible: true, width: '100px' },
+    { field: 'AreaText', header: '區域', visible: true, width: '100px' },
+    { field: 'LocationNoText', header: '位置編號', visible: true, width: '100px' },
 
     {
       field: 'tlt_openflag',
