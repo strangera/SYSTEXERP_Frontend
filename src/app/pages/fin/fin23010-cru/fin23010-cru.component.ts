@@ -50,10 +50,10 @@ export class FIN23010CRUComponent extends BasicCruPageComponent<FIN23010Data> im
     accountName: ['', [Validators.maxLength(80)]], // 帳戶名稱
     ticketTitle: ['', [Validators.maxLength(100)]], // 統一編號/身分證字號(原票據抬頭欄位改用途)
     eExpectPayDate: [null as Date | null, [Validators.required]], //預計付款日
-    organization: [null as string | null, [Validators.required]], //費用組織
-    accSubject: [null as string | null, [Validators.required]], // 會計科目
-    summary: ['', [Validators.maxLength(160)]], // 摘要
-    reason: ['', [Validators.maxLength(160)]], // 事由說明(送EIP的reason)
+    organization: [{ value: '100000', disabled: true }], // 費用組織：預設全公司，鎖定不可修改
+    accSubject: ['123304' as string | null], // 會計科目：預設暫付款-員工，非必填
+    summary: ['', [Validators.required, Validators.maxLength(160)]], // 摘要：必填
+    reason: ['', [Validators.maxLength(160)]], // 事由說明：送 EIP 的 reason，非必填
   });
 
   readonly CRUDStatus = CRUDStatus;
@@ -160,9 +160,9 @@ export class FIN23010CRUComponent extends BasicCruPageComponent<FIN23010Data> im
           accountName: d.BNK_AccountName,
           ticketTitle: d.VEN_CheckTitle,
           eExpectPayDate: d.PAY_Date ? new Date(d.PAY_Date) : null,
-          organization: d.CostOrg,
+          organization: d.CostOrg ?? '100000',
           accSubject: d.AccNo,
-          summary: d.Summary,
+          summary: d.Summary ?? '',
           reason: d.Reason ?? '',
         });
 
@@ -242,9 +242,9 @@ export class FIN23010CRUComponent extends BasicCruPageComponent<FIN23010Data> im
       BNK_AccNo: v.bankAccount || null,
       BNK_AccountName: v.accountName || null,
       VEN_CheckTitle: v.ticketTitle || null,
-      CostOrg: v.organization ?? '',
+      CostOrg: v.organization ?? '100000',
       AccNo: v.accSubject ?? '',
-      Summary: v.summary || null,
+      Summary: v.summary ?? '',
       Reason: v.reason?.trim() || null,
     };
 
