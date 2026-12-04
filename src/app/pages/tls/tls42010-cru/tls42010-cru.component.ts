@@ -94,6 +94,8 @@ export class TLS42010CRUComponent extends BasicCruPageComponent<any> implements 
   ) { super(); }
   get pageCapacity() { return this.xCount * this.yCount; }
   get totalPages() { return this.pages.length; }
+  get maxPages() { return this.tlsKeyboardService.maxPages(this.yCount); }
+  get isPageLimitReached() { return this.totalPages >= this.maxPages; }
   get pageList() { return Array.from({ length: this.totalPages }, (_, i) => i); }
   get visibleKeys() {
     return this.pages[this.dataForm.controls.activePage.value] || [];
@@ -153,7 +155,6 @@ export class TLS42010CRUComponent extends BasicCruPageComponent<any> implements 
       if (ca.mergeRight !== undefined) key.mergeRight = ca.mergeRight;
       if (ca.mergeDown !== undefined) key.mergeDown = ca.mergeDown;
       if (ca.KB_Merge !== undefined) key.KB_Merge = ca.KB_Merge;
-      key.__isCopied = true;
     });
 
     if (!isMulti && this.selected) {
@@ -215,7 +216,6 @@ export class TLS42010CRUComponent extends BasicCruPageComponent<any> implements 
         KB_Color: 'RGB:255,255,255',
         KB_FontColor: 'RGB:0,0,0'
       });
-      if ((key as any).__isCopied) delete (key as any).__isCopied;
     });
 
     if (!isMulti && this.selected) {
@@ -303,6 +303,7 @@ export class TLS42010CRUComponent extends BasicCruPageComponent<any> implements 
   }
 
   addPage() {
+    if (this.isFormReadable || this.isPageLimitReached) return;
     const newPageIndex = this.totalPages;
     this.pages.push(this.tlsKeyboardService.buildGrid(newPageIndex, this.xCount, this.yCount));
     this.pageOriginalNos.push(newPageIndex + 1);// 新增頁面時，同步原始頁碼（使用目前的 index + 1 作為原始頁碼）
@@ -315,7 +316,24 @@ export class TLS42010CRUComponent extends BasicCruPageComponent<any> implements 
     });
   }
 
+  /** 把目前頁複製成最後一頁（只動畫面暫存，按確認才存檔） */
+  copyPage() {
+    if (this.isFormReadable || this.isPageLimitReached) return;
+    const sourceIndex = this.activeIndex;
+    const source = this.pages[sourceIndex];
+    if (!source) return;
+    const newPageIndex = this.totalPages;
+    this.pages.push(this.tlsKeyboardService.copyPage(source, newPageIndex, this.yCount));
+    this.pageOriginalNos.push(newPageIndex + 1);
+    this.pageSavedFlags.push(false);
+    setTimeout(() => {
+      this.onPageChange(newPageIndex);
+      this.messageService.successBubble(`已複製第 ${sourceIndex + 1} 頁為第 ${newPageIndex + 1} 頁，請記得儲存。`);
+    });
+  }
+
   deletePage() {
+    if (this.isFormReadable || this.pages.length <= 1) return;
     this.messageService.confirm({
       message: `確定要刪除第 ${this.activeIndex + 1} 頁嗎？後續頁面將會往前遞補並重新編號。`,
       header: '刪除確認',
@@ -535,8 +553,7 @@ export class TLS42010CRUComponent extends BasicCruPageComponent<any> implements 
       this.refreshPageDisplay();
       this.selectKey(this.pages[0][0]);
     }
-    // 5. 清除複製標記與 Form 狀態
-    this.pages.flat().forEach(k => { if ((k as any).__isCopied) delete (k as any).__isCopied; });
+    // 5. 清除 Form 狀態
     this.dataForm.markAsPristine();
     this.selectedKeyForm.markAsPristine();
   }

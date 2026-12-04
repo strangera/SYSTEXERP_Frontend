@@ -46,3 +46,28 @@
     border-right: 1px solid var(--surface-border) !important;
   }
 }
+
+.page-limit-hint {
+  color: var(--text-color-secondary);
+  font-size: 0.875rem;
+  opacity: 0;
+  transform: translateX(4px);
+  visibility: hidden;
+  transition: opacity 200ms ease-out, transform 200ms ease-out, visibility 0s linear 200ms;
+
+  &.is-visible {
+    opacity: 1;
+    transform: none;
+    visibility: visible;
+    transition: opacity 200ms ease-out, transform 200ms ease-out, visibility 0s;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    transform: none;
+    transition: opacity 120ms linear, visibility 0s linear 120ms;
+
+    &.is-visible {
+      transition: opacity 120ms linear, visibility 0s;
+    }
+  }
+}

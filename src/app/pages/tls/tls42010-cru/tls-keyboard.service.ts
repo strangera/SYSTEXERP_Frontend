@@ -4,6 +4,21 @@ import { KeyItem } from "./tls42010.mapper";
 @Injectable({ providedIn: 'root' })
 export class TlsKeyboardService {
 
+  /** 最大頁數：按鍵代碼的列號只有 2 碼（最多 99 列） */
+  maxPages(yCount: number): number {
+    return Math.floor(99 / yCount);
+  }
+
+  /** 按鍵代碼：欄 2 碼＋絕對列 2 碼（例 0106） */
+  private toCode(x: number, y: number): string {
+    return `${x.toString().padStart(2, '0')}${y.toString().padStart(2, '0')}`;
+  }
+
+  /** 絕對列換算到第 pageIndex 頁的同一相對列 */
+  private toPageY(y: number, pageIndex: number, yCount: number): number {
+    return ((y - 1) % yCount) + 1 + pageIndex * yCount;
+  }
+
   // 搬移 buildGrid 邏輯
   buildGrid(pageIndex: number, xCount: number, yCount: number): KeyItem[] {
     const grid: KeyItem[] = [];
@@ -11,7 +26,7 @@ export class TlsKeyboardService {
     for (let y = 1; y <= yCount; y++) {
       for (let x = 1; x <= xCount; x++) {
         grid.push({
-          code: `${x.toString().padStart(2, '0')}${(y + offsetY).toString().padStart(2, '0')}`,
+          code: this.toCode(x, y + offsetY),
           x,
           y: y + offsetY,
           mergeRight: 0,
@@ -87,22 +102,44 @@ export class TlsKeyboardService {
  */
   public reindexPages(pages: KeyItem[][], xCount: number, yCount: number): void {
     pages.forEach((page, pageIndex) => {
-      const offsetY = pageIndex * yCount;
-
       page.forEach(key => {
         // 1. 根據原本在該頁的相對位置，推算出新的絕對 y 軸
-        // 舊的 y 軸扣除舊的分頁 offset 得到相對 y (1~5)，再加上新分頁的 offset
-        const relativeY = ((key.y - 1) % yCount) + 1;
-        const newY = relativeY + offsetY;
+        const newY = this.toPageY(key.y, pageIndex, yCount);
 
         // 2. 重新產生 4 碼的絕對 ScanCode (例如: 0106)
-        const newCode = `${key.x.toString().padStart(2, '0')}${newY.toString().padStart(2, '0')}`;
+        const newCode = this.toCode(key.x, newY);
 
         // 3. 賦值更新
         key.y = newY;
         key.code = newCode;
         key.KB_ScanCode = newCode; // 同步更新後端對應欄位
       });
+    });
+  }
+
+  /**
+   * 把來源頁所有按鍵複製成第 targetIndex 頁（同一鍵盤）：代碼依新頁重算，設定與合併照抄，不帶 ID、不共用參照
+   */
+  public copyPage(sourceKeys: KeyItem[], targetIndex: number, yCount: number): KeyItem[] {
+    return sourceKeys.map(src => {
+      const y = this.toPageY(src.y, targetIndex, yCount);
+      const code = this.toCode(src.x, y);
+      const copied: KeyItem = {
+        ...src,
+        ID: undefined,
+        y,
+        code,
+        KB_ScanCode: code,
+        gridStyle: { ...src.gridStyle },
+        buttonStyle: { ...src.buttonStyle },
+      };
+      // KB_Merge 是主鍵代碼時換成新頁的；存檔前 onSubmit 也會依 mergeRight/mergeDown 重算
+      if (/^\d{4}$/.test(src.KB_Merge ?? '')) {
+        const mx = Number(src.KB_Merge!.substring(0, 2));
+        const my = Number(src.KB_Merge!.substring(2, 4));
+        copied.KB_Merge = this.toCode(mx, this.toPageY(my, targetIndex, yCount));
+      }
+      return copied;
     });
   }
 }
