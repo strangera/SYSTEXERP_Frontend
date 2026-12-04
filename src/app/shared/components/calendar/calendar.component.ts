@@ -70,8 +70,12 @@ export class CalendarComponent implements OnInit, OnDestroy {
   get panelStyleClass(): string {
     if (this._calendarType === 'dateOne') return 'app-calendar-drilldown';
     if (this._calendarType === 'dateTimeOne') return 'app-calendar-drilldown app-calendar-drilldown-time';
+    if (this.evenMonthOnly && this.view === 'month') return 'even-month-only';
     return '';
   }
+
+  /** 僅月份檢視生效：月份選擇器隱藏單數月，只顯示 2/4/6/8/10/12（例：申報年月）；樣式見 styles.scss */
+  @Input() evenMonthOnly = false;
 
   @Input() timeOnly = false;
   @Input() showTime = false;
