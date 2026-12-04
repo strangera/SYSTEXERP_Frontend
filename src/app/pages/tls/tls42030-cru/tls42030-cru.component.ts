@@ -9,7 +9,7 @@ import {
   TLS42030Product,
   TLS42030Service,
 } from '@service/api/tls/tls42030.service';
-import { getSYS1000Options } from '@service/system/sys1000.service';
+import { getSYS1000Options$ } from '@service/system/sys1000.service';
 import { DropdownApiService } from '@service/utility/dropdown-api.service';
 import { CRUDStatus } from '@shared/models/system/CRUDstatus';
 import { BasicCruPageComponent } from '@shared/componentextends/basic-crupage/basic-cru-page.component';
@@ -62,16 +62,21 @@ export class TLS42030CRUComponent extends BasicCruPageComponent<TLS42030Data> im
     MenuID: [null as number | null, Validators.required],
     SBM_BegDate: [{ value: '', disabled: true }],
     SBM_EndDate: [{ value: '', disabled: true }],
-    SBM_ClsNo: [null as string | null, [Validators.required, Validators.maxLength(12)]],
+    SBM_ClsNo: [null as string | null, [Validators.required, Validators.maxLength(12), Validators.pattern(/^[^;]*$/)]],
     SBM_ClsName: [null as string | null, [Validators.required, Validators.maxLength(20)]],
     SBM_BtnNo: [null as number | null, [Validators.required, Validators.min(1)]],
   });
 
-  menuTypeOptions = getSYS1000Options('SBM_Type');
+  menuTypeOptions$ = getSYS1000Options$(this.systemDataService, 'SBM_Type');
   tltNoOptions = this.dropdown.queryTltTalent();
   menuOptions = signal<MenuOption[]>([]);
   /** 已選了菜單類別＋專櫃，但 24220 沒有任何菜單 */
   noMenu = signal(false);
+
+  /** 同一張菜單的其他分類，存檔前擋分類碼／按鍵序號重複 */
+  private siblings: TLS42030Data[] = [];
+  /** 菜單期間下拉的請求序號：快速切換時只採用最後一次的回應 */
+  private menuReqSeq = 0;
 
   /** 本分類的商品 */
   products = signal<TLS42030Product[]>([]);
@@ -116,12 +121,13 @@ export class TLS42030CRUComponent extends BasicCruPageComponent<TLS42030Data> im
       }, { emitEvent: false });
       this.loadMenus(d.MenuID);
       this.products.set(d.Products ?? []);
-      // 菜單與分類碼存檔後不可改；查看模式整張鎖住
-      this.dataForm.controls.SBM_Type.disable();
-      this.dataForm.controls.TLT_No.disable();
-      this.dataForm.controls.MenuID.disable();
-      this.dataForm.controls.SBM_ClsNo.disable();
-      if (this.isFormReadable) this.dataForm.disable();
+      // 菜單與分類碼存檔後不可改；查看模式整張鎖住（不發 valueChanges，免得觸發換菜單）
+      const quiet = { emitEvent: false };
+      this.dataForm.controls.SBM_Type.disable(quiet);
+      this.dataForm.controls.TLT_No.disable(quiet);
+      this.dataForm.controls.MenuID.disable(quiet);
+      this.dataForm.controls.SBM_ClsNo.disable(quiet);
+      if (this.isFormReadable) this.dataForm.disable(quiet);
     });
   }
 
@@ -133,10 +139,12 @@ export class TLS42030CRUComponent extends BasicCruPageComponent<TLS42030Data> im
   /** 依菜單類別＋專櫃載入 24220 菜單期間；selectId 有值時載入後選定它 */
   private loadMenus(selectId: number | null): void {
     const { SBM_Type, TLT_No } = this.dataForm.getRawValue();
+    const seq = ++this.menuReqSeq;
     this.menuOptions.set([]);
     this.noMenu.set(false);
     if (!SBM_Type || !TLT_No) return;
     this.service.queryMenuDropDown(SBM_Type, TLT_No).pipe(takeUntilDestroyed(this.destroyRef)).subscribe(res => {
+      if (seq !== this.menuReqSeq) return;
       const options = (res.Data ?? []).map(m => ({
         label: `${formatDate(m.SBM_BegDate)} ～ ${formatDate(m.SBM_EndDate)}`,
         value: m.ID,
@@ -147,12 +155,14 @@ export class TLS42030CRUComponent extends BasicCruPageComponent<TLS42030Data> im
       if (selectId) {
         this.dataForm.controls.MenuID.setValue(selectId, { emitEvent: false });
         this.setMenuDates(selectId);
+        this.loadSiblings(selectId);
       }
     });
   }
 
   private onMenuChange(id: number | null): void {
     this.setMenuDates(id);
+    this.loadSiblings(id);
     // 商品屬於菜單，換菜單就清掉；修改/查看時菜單已鎖，下拉載入選項回寫值也會觸發這裡，不可清
     if (this.crudstatus === CRUDStatus.Create) this.products.set([]);
   }
@@ -163,6 +173,20 @@ export class TLS42030CRUComponent extends BasicCruPageComponent<TLS42030Data> im
       SBM_BegDate: menu ? formatDate(menu.SBM_BegDate) : '',
       SBM_EndDate: menu ? formatDate(menu.SBM_EndDate) : '',
     }, { emitEvent: false });
+  }
+
+  /** 載入同一張菜單的其他分類（修改時排除自己） */
+  private loadSiblings(id: number | null): void {
+    this.siblings = [];
+    const menu = this.menuOptions().find(o => o.value === id)?.menu;
+    if (!menu || this.isFormReadable) return;
+    // 不帶日期條件（日期經時區轉換後比對會失準），同菜單改在下面用 MID/分店/起日比對
+    this.service.queryTLS42030({ menuType: [menu.SBM_Type], TLT_No: [menu.TLT_No], pageSize: 1000, pageIndex: 1 }).pipe(takeUntilDestroyed(this.destroyRef)).subscribe(res => {
+      if (this.dataForm.getRawValue().MenuID !== id) return;
+      this.siblings = (res.Data ?? []).filter(c =>
+        c.MID === menu.MID && c.STO_No === menu.STO_No && formatDate(c.SBM_BegDate) === formatDate(menu.SBM_BegDate)
+        && c.ID !== this.detail?.ID);
+    });
   }
 
   get canEditProducts(): boolean {
@@ -230,11 +254,24 @@ export class TLS42030CRUComponent extends BasicCruPageComponent<TLS42030Data> im
         this.loading = false;
         return;
       }
+      const clsNo = (v.SBM_ClsNo ?? '').trim();
+      const sameCls = this.siblings.find(c => c.SBM_ClsNo?.trim() === clsNo);
+      if (this.crudstatus === CRUDStatus.Create && sameCls) {
+        this.messageService.errorBubble(`分類碼 ${clsNo} 已存在於這張菜單(分類名稱：${sameCls.SBM_ClsName})`);
+        this.loading = false;
+        return;
+      }
+      const sameBtn = this.siblings.find(c => Number(c.SBM_BtnNo) === Number(v.SBM_BtnNo));
+      if (sameBtn) {
+        this.messageService.errorBubble(`按鍵序號 ${v.SBM_BtnNo} 已被這張菜單的分類 ${sameBtn.SBM_ClsNo} ${sameBtn.SBM_ClsName} 使用`);
+        this.loading = false;
+        return;
+      }
       const seqNos = products.map(p => p.SBM_SeqNo);
       const req$ = this.crudstatus === CRUDStatus.Create
         ? this.service.insertTLS42030({
           MenuID: v.MenuID!,
-          SBM_ClsNo: (v.SBM_ClsNo ?? '').trim(),
+          SBM_ClsNo: clsNo,
           SBM_ClsName: (v.SBM_ClsName ?? '').trim(),
           SBM_BtnNo: v.SBM_BtnNo,
           SeqNos: seqNos,

@@ -9,7 +9,7 @@
       <h4 class="mt-0 mb-2">1. 選擇菜單</h4>
       <div class="grid p-fluid">
         <app-dropdown class="col-12 md:col-6 lg:col-4" label="菜單類別" controlName="SBM_Type"
-          [options]="menuTypeOptions" [control]="dataForm.controls.SBM_Type" [submitted]="submitted"
+          [options]="menuTypeOptions$ | async" [control]="dataForm.controls.SBM_Type" [submitted]="submitted"
           optionLabel="label" optionValue="value"></app-dropdown>
         <app-dropdown class="col-12 md:col-6 lg:col-4" label="專櫃編號/名稱" controlName="TLT_No"
           [options]="tltNoOptions | async" [control]="dataForm.controls.TLT_No" [submitted]="submitted"
@@ -35,7 +35,7 @@
         <app-input-text class="col-12 md:col-6 lg:col-4" label="分類名稱" controlName="SBM_ClsName"
           [control]="dataForm.controls.SBM_ClsName" [submitted]="submitted"></app-input-text>
         <app-input-number class="col-12 md:col-6 lg:col-4" label="按鍵序號" controlName="SBM_BtnNo"
-          [control]="dataForm.controls.SBM_BtnNo" [submitted]="submitted" [min]="1" [max]="999999"
+          [control]="dataForm.controls.SBM_BtnNo" [submitted]="submitted" [min]="1"
           [useGrouping]="false"></app-input-number>
       </div>
 

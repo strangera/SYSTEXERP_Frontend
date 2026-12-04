@@ -4,7 +4,7 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormGroup, ReactiveFormsModule } from '@angular/forms';
 import { TranslateModule } from '@ngx-translate/core';
 import { TLS42030Data, TLS42030QueryRequest, TLS42030Service } from '@service/api/tls/tls42030.service';
-import { getSYS1000, getSYS1000Options } from '@service/system/sys1000.service';
+import { getSYS1000, getSYS1000Options$ } from '@service/system/sys1000.service';
 import { Option } from '@service/utility/dropdown-api.model';
 import { DropdownApiService } from '@service/utility/dropdown-api.service';
 import { BasicQueryPageComponent } from '@shared/componentextends/basic-qpage/basic-query-page.component';
@@ -53,10 +53,11 @@ export class TLS42030Component extends BasicQueryPageComponent<TLS42030Data> imp
   selectedItems: TLS42030Data[] = [];
   lastQueryBody: TLS42030QueryRequest | null = null;
 
-  menuTypeOptions = getSYS1000Options('SBM_Type');
+  menuTypeOptions$ = getSYS1000Options$(this.systemDataService, 'SBM_Type');
   tltNoOptions = this.dropdown.queryTltTalent();
   /** 菜單分類選項：選了專櫃就只列該櫃有設的分類 */
   clsOptions = signal<Option[]>([]);
+  private clsReqSeq = 0;
 
   columns: ReportColumn[] = [
     { field: 'SBM_Type', header: '菜單類別', format: value => getSYS1000('SBM_Type', value) },
@@ -79,9 +80,11 @@ export class TLS42030Component extends BasicQueryPageComponent<TLS42030Data> imp
   }
 
   private loadClsOptions(tltNo: string[] | null): void {
+    const seq = ++this.clsReqSeq;
     this.service.queryClsDropDown(tltNo?.length ? tltNo : null)
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe(res => {
+        if (seq !== this.clsReqSeq) return; // 快速切換專櫃時只採用最後一次的回應
         const options = (res.Data ?? []).map(o => ({ label: `${o.SBM_ClsNo} ${o.SBM_ClsName}`, value: o.SBM_ClsNo }));
         this.clsOptions.set(options);
         // 換專櫃後，已選但不在新選項內的分類拿掉
