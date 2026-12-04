@@ -55,7 +55,7 @@
             controlName="COMM_YM" [control]="dataForm.controls.COMM_YM" [submitted]="submitted" />
 
           <app-calendar class="col-12 md:col-6 lg:col-4" calendarType="dateMonthOne" label="申報年月" controlName="DEC_YM"
-            [control]="dataForm.controls.DEC_YM" [submitted]="submitted" />
+            [evenMonthOnly]="true" [control]="dataForm.controls.DEC_YM" [submitted]="submitted" />
           <app-calendar class="col-12 md:col-6 lg:col-4" calendarType="dateOne" label="單據日期" controlName="PUR_GUIDate"
             [control]="dataForm.controls.PUR_GUIDate" [submitted]="submitted" />
           <div class="col-12 md:col-6 lg:col-4">

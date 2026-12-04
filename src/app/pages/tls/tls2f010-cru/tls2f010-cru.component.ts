@@ -72,7 +72,7 @@ export class TLS2F010CRUComponent extends BasicCruPageComponent<any> implements 
     ACP_GUIAmt: [null],
     CRT_Date: [null],
     ven_uniform: [''],
-    DEC_YM: [null],
+    DEC_YM: [null as Date | null],
     ACP_GUINet: [null],
     ACP_GUITax: [null],
     PUR_DiscNo: [''],
@@ -189,7 +189,7 @@ export class TLS2F010CRUComponent extends BasicCruPageComponent<any> implements 
     { field: 'VEN_No', header: '廠商編號', type: 'dropdown', width: '200px', options: () => this.vendorTLS2F010Options, optionLabel: 'label', optionValue: 'value', showClear: true },
     { field: 'PUR_GUINO', header: '發票/收據編號', type: 'input', width: '140px', required: true, validate: [validateRequired] },
     { field: 'PUR_GUIDate', header: '發票/收據日期', type: 'date', width: '120px', dateFormat: 'yy-mm-dd', view: 'date', required: true, validate: [validateRequired] },
-    { field: 'DEC_YM', header: '申報年月', type: 'date', width: '120px', dateFormat: 'yy-mm', view: 'month', required: true, validate: [validateRequired] },
+    { field: 'DEC_YM', header: '申報年月', type: 'date', width: '120px', dateFormat: 'yy-mm', view: 'month', evenMonthOnly: true, required: true, validate: [validateRequired] },
     { field: 'ven_uniform', header: '廠商統一編號', type: 'dropdown', width: '200px', options: () => this.ven_noOptions, optionLabel: 'label', optionValue: 'value', showClear: true, optionsAsync: true, required: true, validate: [validateRequired] },
     {
       field: 'TAX_TYPE', header: '課稅別', type: 'dropdown', width: '120px', options: this.taxTypeOptions, optionLabel: 'label', optionValue: 'value', showClear: true, required: true, validate: [validateRequired], disabled: (_v, _i, row) => {
@@ -337,6 +337,12 @@ export class TLS2F010CRUComponent extends BasicCruPageComponent<any> implements 
     if (this.isFormEditable) {
       this.applyEditModeReadonly();
     }
+
+    const decYmCtrl = this.dataForm.controls.DEC_YM;
+    decYmCtrl.valueChanges.pipe(untilDestroyed(this)).subscribe((v: unknown) => {
+      const even = this.toEvenMonth(v);
+      if (even && !(v instanceof Date && v.getTime() === even.getTime())) decYmCtrl.setValue(even, { emitEvent: false });
+    });
 
     const guinetCtrl = this.dataForm.controls.ACP_GUINet as any;
     const taxCtrl = this.dataForm.controls.ACP_GUITax as any;
@@ -666,8 +672,14 @@ export class TLS2F010CRUComponent extends BasicCruPageComponent<any> implements 
       this.loading = false; this.submitted = false; this.messageService.unblockUi(); return;
     }
 
-    const noTaxInvoices = allInvoices.filter(d => getTaxLabel(d).includes('免稅'));
-    const taxableInvoices = allInvoices.filter(d => getTaxLabel(d).includes('應稅'));
+    // 收據類合約(invoice_type=1)結帳 SP 將金額放在 sam_ap_namt 且稅額為 0，不會進 sam_ap_notaxamt，
+    // 故收據不參與「免稅/應稅」分桶檢核，只受下方總額檢核限制
+    const isReceiptRow = (d: { GUIType_desc?: string; PUR_GUIType?: string; GUIType?: string }): boolean => {
+      if (String(d?.GUIType_desc ?? '').includes('收據')) return true;
+      return (this.mapValueToLabel(this.invoiceTypeOptions, d?.PUR_GUIType ?? d?.GUIType) ?? '').includes('收據');
+    };
+    const noTaxInvoices = allInvoices.filter(d => !isReceiptRow(d) && getTaxLabel(d).includes('免稅'));
+    const taxableInvoices = allInvoices.filter(d => !isReceiptRow(d) && getTaxLabel(d).includes('應稅'));
 
     const sumNoTaxAmt = sumField(noTaxInvoices, 'ACP_GUIAmt');
     const sumTaxableNet = sumField(taxableInvoices, 'ACP_GUINet');
@@ -735,7 +747,7 @@ export class TLS2F010CRUComponent extends BasicCruPageComponent<any> implements 
         ven_uniform: m?.ven_uniform ?? this.detailDefaultInsert?.ven_uniform ?? '',
         GUIType: guiType,
         ...this.getReceiptTaxDefaults(guiType),
-        DEC_YM: this.dataForm.controls.COMM_YM.value || null,
+        DEC_YM: this.toEvenMonth(this.dataForm.controls.COMM_YM.value),
       };
     }
   }
@@ -815,6 +827,15 @@ export class TLS2F010CRUComponent extends BasicCruPageComponent<any> implements 
       }
     }
 
+    if (ev.field === 'DEC_YM') {
+      const row = ev.rowData ?? {};
+      const even = this.toEvenMonth(ev.value);
+      if (even && row.DEC_YM?.getTime?.() !== even.getTime()) {
+        row.DEC_YM = even;
+        this.cdr.markForCheck();
+      }
+    }
+
     if (ev.field === 'GUITax') {
       const row = ev.rowData ?? {};
       const net = Number(row.GUINet ?? 0);
@@ -823,6 +844,15 @@ export class TLS2F010CRUComponent extends BasicCruPageComponent<any> implements 
         row.GUIAmt = net + tax;
       }
     }
+  }
+
+  /** 申報年月只能是雙月：單數月自動進位到下一個月（1→2、3→4…11→12） */
+  private toEvenMonth(value: unknown): Date | null {
+    if (value == null || value === '') return null;
+    const d = value instanceof Date ? value : new Date(value as string);
+    if (Number.isNaN(d.getTime())) return null;
+    const m = d.getMonth(); // 0-based：0=1月
+    return new Date(d.getFullYear(), m % 2 === 0 ? m + 1 : m, 1);
   }
 
   /** 單據別為收據時，回傳課稅別/扣抵代號/發票格式預設值（免稅/不可扣抵/22）；非收據回傳空物件，不覆寫既有值 */

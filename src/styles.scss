@@ -185,7 +185,7 @@ input[disabled],
   }
 }
 
-// table-edit 日期欄 evenMonthOnly：月份選擇器隱藏單數月（1/3/5/7/9/11），僅留 2/4/6/8/10/12
+// table-edit 日期欄 / app-calendar 的 evenMonthOnly：月份選擇器隱藏單數月（1/3/5/7/9/11），僅留 2/4/6/8/10/12
 .p-datepicker.even-month-only .p-monthpicker .p-monthpicker-month:nth-child(odd) {
   display: none;
 }
