@@ -17,7 +17,8 @@ import { TableReportComponent } from '../../../shared/components/table-report/ta
 import { ReportColumn, formatAmount } from '../../../shared/components/table-report/table-report.model';
 import { CRUDStatus } from '../../../shared/models/system/CRUDstatus';
 import { ValidationService } from '../../../shared/service/validation.service';
-import { DetailASS13090DetailItem, DetailASS13090MasterInfo } from '../ass13090/ass13090.model';
+import { QueryStateService } from '../../../shared/service/query-state.service';
+import { ASS13090_RESULT_STATE_KEY, DetailASS13090DetailItem, DetailASS13090MasterInfo } from '../ass13090/ass13090.model';
 
 // 3.1.3.9 資產攤提作業 CRU
 @UntilDestroy()
@@ -42,6 +43,7 @@ import { DetailASS13090DetailItem, DetailASS13090MasterInfo } from '../ass13090/
   ],
 })
 export class ASS13090CRUComponent extends BasicCruPageComponent<DetailASS13090MasterInfo> implements OnInit {
+  private readonly queryStateService = inject(QueryStateService);
   private readonly validationService = inject(ValidationService);
   private readonly translate = inject(TranslateService);
   private readonly ass13090Service = inject(ASS13090Service);
@@ -288,6 +290,8 @@ export class ASS13090CRUComponent extends BasicCruPageComponent<DetailASS13090Ma
             return;
           }
           this.messageService.successBubble(res.Data?.ResultMsg || this.translate.instant('updated-successfully'));
+          // 資料已異動，清除查詢頁的結果快照，返回時重新查詢
+          this.queryStateService.clearQueryState(ASS13090_RESULT_STATE_KEY);
           this.onCancel();
         },
         error: () => this.messageService.warnBubble('續提失敗，請稍後再試'),
