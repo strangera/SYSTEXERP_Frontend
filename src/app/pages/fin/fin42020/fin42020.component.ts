@@ -29,10 +29,10 @@ export class FIN42020Component extends BasicQueryPageComponent<FIN42020Data> imp
   queryForm = this.formBuilder.group({
     YM: ['', Validators.required],
     Org_ID: [],
-    IsCludeDownOrg: ['N'], // 是否含以下部門(Y=是/N=否)
-    ReportType: ['', Validators.required],
-    AmtUnit: ['', Validators.required],
-    IsROC: ['N'], // 是否為ROC報表(Y=是/N=否)
+    IsCludeDownOrg: ['N'],
+    ReportType: [1, Validators.required], // 預設統制
+    AmtUnit: [1, Validators.required],    // 預設元
+    IsROC: ['N'],
   });
 
   // Dropdown options
