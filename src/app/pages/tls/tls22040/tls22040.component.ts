@@ -67,8 +67,9 @@ export class TLS22040Component extends BasicQueryPageComponent<any> implements O
     super();
   }
 
+  /** 差異筆數不為 0 才可查看明細（正數：少上送、負數：多上送） */
   canShowDetail = (rowData: any): boolean => {
-    return !!rowData.DiffNum && rowData.DiffNum > 0;
+    return !!rowData.DiffNum;
   };
 
   addButton: AddButton[] = [
@@ -118,7 +119,7 @@ export class TLS22040Component extends BasicQueryPageComponent<any> implements O
       ...x,
       TXN_Date: this.formatToYMD(x.TXN_Date),
       RowKey: `${this.formatToYMD(x.TXN_Date)}_${x.MIG_Type}`,
-      canDetail: !!x.DiffNum && x.DiffNum > 0,
+      canDetail: !!x.DiffNum,
     }));
   }
 
@@ -167,6 +168,8 @@ export class TLS22040Component extends BasicQueryPageComponent<any> implements O
       SortBy: [],
       TXN_Date: this.formatDate(row.TXN_Date),
       MIG_Type: row.MIG_Type,
+      // 差異類型：正數 '1' 少上送、負數 '2' 多上送
+      Diff_Type: row.DiffNum > 0 ? '1' : '2',
     };
 
     this.tls22040Service.queryTLS22040_Detail(payload).subscribe({
