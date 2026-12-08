@@ -99,8 +99,9 @@ export class ContractValidatorService {
       { field: 'bus_type', label: '大分類' },
       // { field: 'bus_class', label: '中分類' },
       // { field: 'bus_sclass', label: '小分類' },
-      { field: 'tlt_bdate', label: '契約起始日' },
-      { field: 'tlt_edate', label: '契約截止日' },
+      // 合約起始日／截止日改為非必填
+      // { field: 'tlt_bdate', label: '契約起始日' },
+      // { field: 'tlt_edate', label: '契約截止日' },
       // { field: 'org_id', label: '營運單位' },
       // { field: 'tlt_contract_bdate', label: '營運起始日' },
       // { field: 'tlt_contract_edate', label: '營運截止日' },
@@ -173,42 +174,43 @@ export class ContractValidatorService {
       errors.push({ field: 'location', message: '櫃位地點資訊至少需要填寫一筆' });
     }
 
-    // 地點起訖日必填卡控
-    const locationsWithMissingDates = validLocations.filter(
-      loc => !loc.tlt_bdate || !loc.tlt_edate
-    );
-    if (locationsWithMissingDates.length > 0) {
-      errors.push({ field: 'location_dates', message: '櫃位地點起訖日為必填' });
-    }
-
-    // 業績分攤合計必須等於 100%（依日期區間分組各自加總）
-    if (validLocations.length > 0) {
-      const groups = new Map<string, number>();
-      validLocations.forEach((r: any) => {
-        const key = `${r.tlt_bdate ?? ''}|${r.tlt_edate ?? ''}`;
-        groups.set(key, Math.round(((groups.get(key) ?? 0) + (Number(r.sale_rate) || 0)) * 100) / 100);
-      });
-      groups.forEach((total, key) => {
-        if (total !== 100) {
-          const [bdate, edate] = key.split('|');
-          errors.push({ field: 'sale_rate', message: `同一區間業績分攤(%) 合計須等於 100%（${bdate || '未填'}～${edate || '未填'}：${total}%）` });
-        }
-      });
-    }
-
-    // 有始有終：至少一筆地點起始日 = 營運起始日，至少一筆地點截止日 = 營運截止日
-    if (validLocations.length > 0 && contractBdate && contractEdate) {
-      const norm = (d: string | Date | null | undefined): string =>
-        d ? (d instanceof Date ? d.toLocaleDateString('sv-SE') : String(d).split('T')[0]) : '';
-      const operBdateStr = norm(contractBdate);
-      const operEdateStr = norm(contractEdate);
-      if (!validLocations.some(loc => norm(loc.tlt_bdate) === operBdateStr)) {
-        errors.push({ field: 'location_dates', message: `至少須有一筆地點起始日等於營運起始日（${operBdateStr}）` });
-      }
-      if (!validLocations.some(loc => norm(loc.tlt_edate) === operEdateStr)) {
-        errors.push({ field: 'location_dates', message: `至少須有一筆地點截止日等於營運截止日（${operEdateStr}）` });
-      }
-    }
+    // 櫃位地點的起始日／截止日／業績分攤欄位已從畫面移除，對應卡控一併註解（使用者無法在畫面上修正）
+    // // 地點起訖日必填卡控
+    // const locationsWithMissingDates = validLocations.filter(
+    //   loc => !loc.tlt_bdate || !loc.tlt_edate
+    // );
+    // if (locationsWithMissingDates.length > 0) {
+    //   errors.push({ field: 'location_dates', message: '櫃位地點起訖日為必填' });
+    // }
+    //
+    // // 業績分攤合計必須等於 100%（依日期區間分組各自加總）
+    // if (validLocations.length > 0) {
+    //   const groups = new Map<string, number>();
+    //   validLocations.forEach((r: any) => {
+    //     const key = `${r.tlt_bdate ?? ''}|${r.tlt_edate ?? ''}`;
+    //     groups.set(key, Math.round(((groups.get(key) ?? 0) + (Number(r.sale_rate) || 0)) * 100) / 100);
+    //   });
+    //   groups.forEach((total, key) => {
+    //     if (total !== 100) {
+    //       const [bdate, edate] = key.split('|');
+    //       errors.push({ field: 'sale_rate', message: `同一區間業績分攤(%) 合計須等於 100%（${bdate || '未填'}～${edate || '未填'}：${total}%）` });
+    //     }
+    //   });
+    // }
+    //
+    // // 有始有終：至少一筆地點起始日 = 營運起始日，至少一筆地點截止日 = 營運截止日
+    // if (validLocations.length > 0 && contractBdate && contractEdate) {
+    //   const norm = (d: string | Date | null | undefined): string =>
+    //     d ? (d instanceof Date ? d.toLocaleDateString('sv-SE') : String(d).split('T')[0]) : '';
+    //   const operBdateStr = norm(contractBdate);
+    //   const operEdateStr = norm(contractEdate);
+    //   if (!validLocations.some(loc => norm(loc.tlt_bdate) === operBdateStr)) {
+    //     errors.push({ field: 'location_dates', message: `至少須有一筆地點起始日等於營運起始日（${operBdateStr}）` });
+    //   }
+    //   if (!validLocations.some(loc => norm(loc.tlt_edate) === operEdateStr)) {
+    //     errors.push({ field: 'location_dates', message: `至少須有一筆地點截止日等於營運截止日（${operEdateStr}）` });
+    //   }
+    // }
 
     // Email 格式驗證
     const email = form.get('email')?.value;
