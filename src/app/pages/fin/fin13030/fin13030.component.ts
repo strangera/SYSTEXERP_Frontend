@@ -10,13 +10,13 @@ import { FIN13050Service } from '../../../service/api/fin/fin13050.service';
 import { ValidationService } from '../../../shared/service/validation.service';
 
 // Component imports
-import { MenubarComponent } from '../../../shared/components/menubar/menubar.component';
 import { BasicQueryPageComponent } from '../../../shared/componentextends/basic-qpage/basic-query-page.component';
 import { ButtonComponent } from '../../../shared/components/button/button.component';
 import { CalendarRangeComponent } from '../../../shared/components/calendar-range/calendar-range.component';
 import { InputNumberRangeComponent } from '../../../shared/components/input-number-range/input-number-range.component';
 import { InputTextRangeComponent } from '../../../shared/components/input-text-range/input-text-range.component';
 import { InputTextComponent } from '../../../shared/components/input-text/input-text.component';
+import { MenubarComponent } from '../../../shared/components/menubar/menubar.component';
 import { MultiSelectComponent } from '../../../shared/components/multi-select/multi-select.component';
 import { TableReportComponent } from '../../../shared/components/table-report/table-report.component';
 import { ReportColumn } from '../../../shared/components/table-report/table-report.model';
@@ -70,10 +70,10 @@ export const invoiceDate = invoiceYear.toString() + invoiceMonth.toString().padS
 })
 export class FIN13030Component extends BasicQueryPageComponent<FIN13030Data> implements OnInit {
   queryForm = this.formBuilder.group({
-    INV_GUINo_B: ['', [Validators.maxLength(10)]], // 發票號碼_起
-    INV_GUINo_E: ['', [Validators.maxLength(10)]], // 發票號碼_迄
-    INV_GUIDate_B: [null], // 發票日期_起
-    INV_GUIDate_E: [null], // 發票日期_迄
+    INV_GUINo_B: ['', [Validators.required, Validators.maxLength(10)]], // 發票號碼_起
+    INV_GUINo_E: ['', [Validators.required, Validators.maxLength(10)]], // 發票號碼_迄
+    INV_GUIDate_B: [null, [Validators.required]], // 發票日期_起
+    INV_GUIDate_E: [null, [Validators.required]], // 發票日期_迄
     INV_YM_B: [new Date()], // 資料所屬年月_起
     INV_YM_E: [new Date()], // 資料所屬年月_迄
     INV_DeclareYM_B: [invoiceDate, [Validators.required]], // 申報年月_起
