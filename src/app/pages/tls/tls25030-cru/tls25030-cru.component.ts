@@ -12,6 +12,7 @@ import { MenubarComponent } from '../../../shared/components/menubar/menubar.com
 import { ButtonComponent } from '../../../shared/components/button/button.component';
 import { DropdownComponent } from '../../../shared/components/dropdown/dropdown.component';
 import { InputTextComponent } from '../../../shared/components/input-text/input-text.component';
+import { InputTextareaComponent } from '../../../shared/components/input-textarea/input-textarea.component';
 
 import { BasicCruPageComponent } from '../../../shared/componentextends/basic-crupage/basic-cru-page.component';
 import { CRUDStatus } from '../../../shared/models/system/CRUDstatus';
@@ -38,6 +39,7 @@ import {
     FormsModule,
     ReactiveFormsModule,
     InputTextComponent,
+    InputTextareaComponent,
     DropdownComponent,
     ButtonComponent,
     NgIf,
@@ -53,11 +55,8 @@ export class TLS25030CRUComponent extends BasicCruPageComponent<any> implements 
   violationTypeOptions: OptionItem[] = getSYS1000Options('Violation_type') as any;
   capItemOptions: OptionItem[] = [];
   orgOptions: OptionItem[] = [];
-  payTypeOptions: OptionItem[] = [
-    { value: '1', label: '1-扣款' },
-    { value: '2', label: '2-現金' },
-    { value: '9', label: '9-其他' },
-  ];
+  // 繳款方式：SYS1000 SYS_Type = 'Fine_PayType'（於 ngOnInit 取，避免 class field 初始化時 SYS1000 尚未載入）
+  payTypeOptions: OptionItem[] = [];
 
   dataForm = this.formBuilder.group({
     fine_no: [{ value: '' as string, disabled: true }],
@@ -70,9 +69,10 @@ export class TLS25030CRUComponent extends BasicCruPageComponent<any> implements 
     fine_amount: [null as number | null, [Validators.required]],
     Violation_type: ['' as string, [Validators.required, Validators.maxLength(1)]],
     pay_type: ['' as string, [Validators.required, Validators.maxLength(1)]],
-    deduct_date: [null as Date | null, [Validators.required]],
+    deduct_date: [null as Date | null], // 扣款日期：非必填
 
     Violation_Facts: ['' as string],
+    Handling_Improvement: ['' as string, [Validators.maxLength(1000)]], // 處理及檢討改善(非必填)
     violation_otherdesc: ['' as string],
     pay_otherdesc: ['' as string],
   });
@@ -88,6 +88,10 @@ export class TLS25030CRUComponent extends BasicCruPageComponent<any> implements 
   ngOnInit(): void {
     this.initializePage('TLS25030', this.dataForm);
     this.updateDisabledState();
+    this.payTypeOptions = getSYS1000Options('Fine_PayType').map((x) => ({
+      value: x.value,
+      label: `${x.value}-${x.label.trim()}`,
+    }));
     // 2) Counter
     this.dropdown
       .queryTltTalentAllowed({ ProgNo: this.ProgNo })
@@ -198,6 +202,7 @@ export class TLS25030CRUComponent extends BasicCruPageComponent<any> implements 
               pay_type: d.pay_type ?? '',
               deduct_date: deductDate && !isNaN(deductDate.getTime()) ? deductDate : null,
               Violation_Facts: d.Violation_Facts ?? '',
+              Handling_Improvement: d.Handling_Improvement ?? '',
               violation_otherdesc: d.violation_otherdesc ?? '',
               pay_otherdesc: d.pay_otherdesc ?? '',
             },
@@ -223,14 +228,14 @@ export class TLS25030CRUComponent extends BasicCruPageComponent<any> implements 
 
         const payload = {
           tlt_no: this.trim(raw.tlt_no),
-          talent_id: Number(raw.talent_id ?? 0),
           org_id: this.trim(raw.org_id),
           fine_date: this.toIso(raw.fine_date),
           fine_amount: Number(raw.fine_amount ?? 0),
           Violation_type: this.trim(raw.Violation_type),
           pay_type: this.trim(raw.pay_type),
-          deduct_date: this.toIso(raw.deduct_date),
+          deduct_date: raw.deduct_date ? this.toIso(raw.deduct_date) : null, // 非必填：未填送 null，不可走 toIso 預設今天
           Violation_Facts: this.trim(raw.Violation_Facts) || undefined,
+          Handling_Improvement: this.trim(raw.Handling_Improvement) || undefined,
           violation_otherdesc: this.trim(raw.violation_otherdesc) || undefined,
           pay_otherdesc: this.trim(raw.pay_otherdesc) || undefined,
         };
@@ -263,10 +268,15 @@ export class TLS25030CRUComponent extends BasicCruPageComponent<any> implements 
 
         const payload = {
           fine_no: fineNo,
+          tlt_no: this.trim(raw.tlt_no),
+          org_id: this.trim(raw.org_id),
+          fine_date: this.toIso(raw.fine_date),
+          fine_amount: Number(raw.fine_amount ?? 0),
           Violation_type: this.trim(raw.Violation_type),
           pay_type: this.trim(raw.pay_type),
-          deduct_date: this.toIso(raw.deduct_date),
+          deduct_date: raw.deduct_date ? this.toIso(raw.deduct_date) : null, // 非必填：未填送 null，不可走 toIso 預設今天
           Violation_Facts: this.trim(raw.Violation_Facts) || undefined,
+          Handling_Improvement: this.trim(raw.Handling_Improvement) || undefined,
           violation_otherdesc: this.trim(raw.violation_otherdesc) || undefined,
           pay_otherdesc: this.trim(raw.pay_otherdesc) || undefined,
         };

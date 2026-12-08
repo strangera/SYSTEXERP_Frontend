@@ -1,7 +1,7 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import { CommonModule } from '@angular/common';
 import { ChangeDetectorRef, Component, OnInit, ViewChild } from '@angular/core';
-import { FormsModule, ReactiveFormsModule } from '@angular/forms';
+import { FormsModule, ReactiveFormsModule, Validators } from '@angular/forms';
 import { UntilDestroy, untilDestroyed } from '@ngneat/until-destroy';
 import { forkJoin, of } from 'rxjs';
 import { catchError, finalize, map, take } from 'rxjs/operators';
@@ -86,6 +86,7 @@ export class TLS25030Component extends BasicQueryPageComponent<any> implements O
 
   columns: ReportColumn[] = [
     { field: 'fine_no', header: '單據編號' },
+    { field: 'Org_Name', header: '權責單位' },
     { field: 'tlt_no', header: '專櫃編號' },
     { field: 'tlt_name', header: '專櫃名稱' },
     { field: 'fine_date', header: '違規日期', format: (v: string) => this.formatDate(v) },
@@ -93,11 +94,11 @@ export class TLS25030Component extends BasicQueryPageComponent<any> implements O
     { field: 'Violation_type_Name', header: '違規類別' },
     { field: 'CAP_Name', header: '扣款項目' },
     { field: 'fine_amount', header: '金額' },
-    { field: 'Org_Name', header: '開立單位' },
-    { field: 'CRT_USR_Name', header: '建立者' },
+    { field: 'CRT_Org_Name', header: '提報單位' },
+    { field: 'CRT_USR_Name', header: '提報人' },
     { field: 'UPD_Date', header: '維護日', format: (v: string) => this.formatDate(v) },
     { field: 'fine_status_Name', header: '狀態' },
-    { field: 'violation_otherdesc', header: '備註' },
+    { field: 'Violation_Facts', header: '違約事項說明' },
   ];
 
 
@@ -106,11 +107,6 @@ export class TLS25030Component extends BasicQueryPageComponent<any> implements O
   violationTypeOptions: OptionItem[] = getSYS1000Options('Violation_type') as any;
   capItemOptions: OptionItem[] = [];
   floorOptions: OptionItem[] = [];
-  payTypeOptions: OptionItem[] = [
-    { value: '1', label: '1-扣款' },
-    { value: '2', label: '2-現金' },
-    { value: '9', label: '9-其他' },
-  ];
   orgOptions = this.dropdown.querySys3100();
   CounterOptions: OptionItem[] = [];
 
@@ -135,6 +131,7 @@ export class TLS25030Component extends BasicQueryPageComponent<any> implements O
 
     floors: [[] as string[]], // 多選 => join CSV
     crt_usr_no: ['' as string],
+    violation_facts: ['' as string, [Validators.maxLength(200)]], // 違約事項說明(模糊)
 
     ...createPaginationConfig(this.defaultSort),
   });
@@ -235,6 +232,7 @@ export class TLS25030Component extends BasicQueryPageComponent<any> implements O
       fine_status: this.cleanStr(base?.fine_status),
       pay_type: this.cleanStr(base?.pay_type),
       crt_usr_no: this.cleanStr(base?.crt_usr_no),
+      violation_facts: this.cleanStr(base?.violation_facts),
 
       amount_s: this.cleanNum(base?.amount_s),
       amount_e: this.cleanNum(base?.amount_e),
@@ -288,6 +286,7 @@ export class TLS25030Component extends BasicQueryPageComponent<any> implements O
         pay_type: '',
         floors: [],
         crt_usr_no: '',
+        violation_facts: '',
 
         // ✅ 這三個要給「值」不是給 control config
         pageIndex: 1,
@@ -548,6 +547,7 @@ export class TLS25030Component extends BasicQueryPageComponent<any> implements O
       pay_type: '',
       floors: [],
       crt_usr_no: '',
+      violation_facts: '',
 
       ...createPaginationConfig(this.defaultSort),
     });
