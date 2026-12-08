@@ -66,7 +66,7 @@ export class SYSB200CRUComponent extends BasicCruPageComponent<Tlsb200Model> imp
     VEN_Address: ['', [Validators.required, Validators.maxLength(100)]],
     VEN_GUIAddr: ['', Validators.maxLength(100)],
     VEN_Tel: ['', Validators.maxLength(20)],
-    VEN_Fax: ['', Validators.maxLength(20)],
+    VEN_Fax: ['', Validators.maxLength(15)],
     VEN_Email: ['', Validators.maxLength(200)],
     VEN_GUIEmail: ['', Validators.maxLength(200)],
 
