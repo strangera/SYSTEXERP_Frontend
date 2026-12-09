@@ -64,6 +64,8 @@ export class TLS2D010CRUComponent extends BasicCruPageComponent<any> implements 
 
   currentCreateType: 'normal' | 'counter' = 'counter';
   isDetailMode = false;
+  // 編輯模式：後端 updateTLS2D010 一次只更新單筆扣款，明細表不開放新增/刪除列
+  isEditMode = false;
   // 當讀取後端資料時，若需要把 GUI_FLAG 設為唯讀，使用此旗標控制
   guiFlagReadonly = false;
   data: any[] = [];
@@ -384,6 +386,7 @@ export class TLS2D010CRUComponent extends BasicCruPageComponent<any> implements 
       if (this.crudstatus === CRUDStatus.Read) {
         this.isDetailMode = true;
       }
+      this.isEditMode = this.crudstatus === CRUDStatus.Edit;
       // 若有從 router 帶入的資料，視為已讀取後端資料，將 GUI_FLAG 設為唯讀
       this.guiFlagReadonly = true;
       try {
@@ -519,19 +522,27 @@ export class TLS2D010CRUComponent extends BasicCruPageComponent<any> implements 
           value: item.CAP_Item, label: `${item.CAP_Item}-${item.CAP_Name}`, data: item
         }));
 
-        const normalizeTltValue = (val: any) => {
+        const normalizeTltValue = (val: any, talentId?: string | number | null) => {
           if (!val) return val;
           if (typeof val === 'object') return val;
+          // 同一專櫃編號有多個版次，優先以 talent_id 精準比對，避免只比 tlt_no 抓到第一筆（版次 1）
+          if (talentId != null && talentId !== '') {
+            const exact = this.tlt_noOptions.find(opt => String(opt.talent_id) === String(talentId));
+            if (exact) return exact;
+          }
           // try to match by tlt_no or No
           const found = this.tlt_noOptions.find(opt => opt.tlt_no === val || opt.No === val || opt.value === val || opt.tlt_no === (val as any));
           return found || val;
         };
 
+        const stateRowdata = history.state?.rowdata;
+        const rowTalentId = (Array.isArray(stateRowdata) ? stateRowdata[0]?.talent_id : stateRowdata?.talent_id) ?? null;
+
         // counter form control
         const counterCtrl = this.dataFormCounter.get('tlt_no');
         if (counterCtrl) {
           const v = counterCtrl.value;
-          const n = normalizeTltValue(v);
+          const n = normalizeTltValue(v, rowTalentId);
           if (n !== v) {
             counterCtrl.setValue(n, { emitEvent: false });
           }
@@ -541,7 +552,7 @@ export class TLS2D010CRUComponent extends BasicCruPageComponent<any> implements 
         const normalCtrl = this.dataFormNormal.get('tlt_no');
         if (normalCtrl) {
           const v = normalCtrl.value;
-          const n = normalizeTltValue(v);
+          const n = normalizeTltValue(v, rowTalentId);
           if (n !== v) {
             normalCtrl.setValue(n, { emitEvent: false });
           }
@@ -549,7 +560,7 @@ export class TLS2D010CRUComponent extends BasicCruPageComponent<any> implements 
 
         if (this.data && Array.isArray(this.data) && this.data.length) {
           this.data = this.ensureRowIds(this.data.map(row => {
-            const n = normalizeTltValue(row.tlt_no);
+            const n = normalizeTltValue(row.tlt_no, row.talent_id);
             const orgFromTlt = (n && typeof n === 'object') ? (n.org_id ?? '') : row.org_id;
             return { ...row, tlt_no: n, org_id: row.org_id || orgFromTlt };
           }));

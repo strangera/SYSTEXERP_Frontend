@@ -117,12 +117,14 @@
       <app-table-edit #counterTable title="新增專櫃扣款" tableKey="TLSD010Detail" [data]="data" class="col-12" dataKey="rowId"
         [columns]="columnsCounter" (selectionChange)="counterSelectedItems = $event"
         [selectedItems]="counterSelectedItems" (dataChange)="onCounterDataChange($event)" dataStatusField="status"
-        [loading]="loading" [tableRequired]="true" [disabled]="isDetailMode" [showCheckBox]="!isDetailMode"
-        [showDelete]="!isDetailMode" [canInsert]="!isDetailMode" [showInsert]="false"></app-table-edit>
-      <div class="grid justify-content-end gap-2 m-0 mt-2 border-top-1 surface-border pt-3">
-        <app-button btnType="cancel" [form]="dataFormCounter" (clickEvent)="onLocalCancel('counter')" />
-        <app-button btnType="submit" [loading]="loading" />
-      </div>
+        [loading]="loading" [tableRequired]="true" [disabled]="isDetailMode" [showCheckBox]="!isDetailMode && !isEditMode"
+        [showDelete]="!isDetailMode && !isEditMode" [canInsert]="!isDetailMode && !isEditMode" [showInsert]="false"></app-table-edit>
+      @if (!isDetailMode) {
+        <div class="grid justify-content-end gap-2 m-0 mt-2 border-top-1 surface-border pt-3">
+          <app-button btnType="cancel" [form]="dataFormCounter" (clickEvent)="onLocalCancel('counter')" />
+          <app-button btnType="submit" [loading]="loading" />
+        </div>
+      }
     </form>
   </p-panel>
 </div>
