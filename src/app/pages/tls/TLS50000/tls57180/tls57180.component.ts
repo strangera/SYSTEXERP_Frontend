@@ -135,6 +135,7 @@ export class TLS57180Component extends BasicQueryPageComponent<IQueryData> imple
         VEN_No: item.VEN_No || '',
         TLT_No: item.TLT_No || '',
         VEN_Uniform: item.VEN_Uniform || undefined,
+        LOGO_CH_NAME: item.LOGO_CH_NAME || undefined,
       }))
     };
     this.btnLoading = true;
