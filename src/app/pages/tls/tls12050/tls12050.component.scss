@@ -11,11 +11,75 @@
 
 .image-container {
   position: relative;
-  overflow: visible; /* 讓圖片呈現原始大小 */
+  overflow: visible;
+  cursor: crosshair;
+  display: inline-block;
 }
 
-.image-container {
-  cursor: crosshair;
+:host ::ng-deep .image-container img {
+  display: block;
+  margin: 0 auto;
+  width: auto;
+  height: auto;
+  max-width: none;
+}
+
+:host ::ng-deep .image-container .p-image {
+  display: block;
+  position: relative;
+}
+
+.floor-svg {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;  /* SVG 本身不攔截，讓 <g> 內的 polygon 接事件 */
+
+  g { pointer-events: visiblePainted; }
+}
+
+/* Hover tooltip */
+.poly-tooltip {
+  position: fixed;
+  z-index: 9999;
+  background: rgba(15, 23, 42, 0.92);
+  color: #f1f5f9;
+  border-radius: 7px;
+  padding: 8px 12px;
+  font-size: 13px;
+  pointer-events: none;
+  box-shadow: 0 4px 16px rgba(0,0,0,0.3);
+  max-width: 280px;
+  backdrop-filter: blur(4px);
+}
+
+.pt-row {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 4px 0;
+
+  & + .pt-row { border-top: 1px solid rgba(255,255,255,0.1); }
+}
+
+.pt-no {
+  font-weight: 700;
+  font-size: 14px;
+  color: #93c5fd;
+  letter-spacing: 0.5px;
+}
+
+.pt-brand {
+  font-size: 13px;
+  color: #f8fafc;
+}
+
+.pt-status {
+  font-size: 11px;
+  color: #94a3b8;
+  font-style: italic;
 }
 
 .image-footer {
@@ -57,10 +121,26 @@
   pointer-events: none;
 }
 
-:host ::ng-deep .image-container img {
-  display: block;
-  margin: 0 auto;
-  width: auto;
-  height: auto;
-  max-width: none; /* 允許顯示原始寬度 */
+/* 統計表格共用樣式 */
+.stats-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 14px;
 }
+
+.stats-table td,
+.stats-table th {
+  padding: 8px 10px;
+}
+
+.stats-header td,
+.stats-table thead th {
+  background-color: rgb(185, 236, 219);
+  font-weight: 600;
+}
+
+.stat-icon {
+  text-align: center;
+  font-size: 16px;
+}
+

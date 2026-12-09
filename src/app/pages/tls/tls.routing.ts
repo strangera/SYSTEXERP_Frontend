@@ -5,6 +5,8 @@ export const tlsRoutes: Routes = [
   { path: 'tls11010', loadComponent: () => import('./tls11010/tls11010.component').then(m => m.TLS11010Component), data: { progNo: 'TLS11010' } },
   // 扣款項目維護作業
   { path: 'tls11020', loadComponent: () => import('./tls11020/tls11020.component').then(m => m.TLS11020Component), data: { progNo: 'TLS11020' } },
+  // 專櫃位置圖管理
+  { path: 'tls11030', loadComponent: () => import('./tls11030/tls11030.component').then(m => m.TLS11030Component), data: { progNo: 'TLS11030' } },
   // 潛在客戶資料維護
   { path: 'tls12010', loadComponent: () => import('./tls12010/tls12010.component').then(m => m.TLS12010Component), data: { progNo: 'TLS12010' } },
   // 專櫃訪談記錄維護
