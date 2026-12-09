@@ -238,14 +238,14 @@ export class ContractWizardComponent extends BasicCruPageComponent<any> implemen
     // 使用 BasicCruPageComponent 的 initializePage
     this.initializePage('TLS12080', this.dataForm, { useReadonly: true });
 
-    // 載入 Step 3 所需的折扣選項（需在 handleRouterState 之前載入）
-    await this.loadDiscountOptions();
-
     // 設定動態驗證監聽器
     this.setupDynamicValidators();
 
-    // 處理路由狀態（續約模式等特殊處理）
-    await this.handleRouterState();
+    // 折扣選項（Step 3 / 續約才用到）與合約明細並行載入，不再讓明細等折扣下拉回來
+    await Promise.all([
+      this.loadDiscountOptions(),
+      this.handleRouterState()
+    ]);
   }
 
   // ========== 表單初始化 ==========
@@ -277,8 +277,8 @@ export class ContractWizardComponent extends BasicCruPageComponent<any> implemen
       approve_status: ['1', [Validators.required]],
 
       // 日期資訊
-      tlt_bdate: ['', [Validators.required]],
-      tlt_edate: ['', [Validators.required]],
+      tlt_bdate: [''],  // 合約起始日：非必填
+      tlt_edate: [''],  // 合約截止日：非必填
       tlt_contract_bdate: [''],
       tlt_contract_edate: [''],
       feedback_date: [''],
@@ -1151,6 +1151,18 @@ export class ContractWizardComponent extends BasicCruPageComponent<any> implemen
   private assembleSubmitData(): any {
     const formValue = this.dataForm.getRawValue();
     const isNew = this.isFormCreateable || this.isRenewalMode;
+
+    // 日期欄位未填時送 null：後端為 DateTime?，System.Text.Json 無法把 "" 轉成 DateTime? 會整包 binding 失敗
+    // （合約起始日/截止日改非必填後，tlt_bdate/tlt_edate 及其同步的營運起訖日都可能是 ""）
+    const dateFields = [
+      'apply_date', 'tlt_bdate', 'tlt_edate',
+      'tlt_contract_bdate', 'tlt_contract_edate',
+      'feedback_date', 'due_date', 'contact_Date'
+    ];
+    dateFields.forEach(field => {
+      const v = formValue[field];
+      if (v === '' || v === undefined) formValue[field] = null;
+    });
 
     const locations = this.wizardState.locationData
       .filter((loc: any) => loc._status !== 'deleted')

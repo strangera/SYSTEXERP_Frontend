@@ -38,7 +38,7 @@ import { BusinessClassificationService } from '@pages/tls/shared/services/busine
 import { DateValidationService } from '@pages/tls/shared/services/date-validation.service';
 import { TLS12040ValidationService } from '@pages/tls/shared/services/tls12040-validation.service';
 import { TlsContractBaseService } from '@others/services/tls/tls-contract-base.service';
-import { debounceTime, distinctUntilChanged, forkJoin, Subscription, merge } from 'rxjs';
+import { debounceTime, distinctUntilChanged, forkJoin, merge, Observable, Subscription } from 'rxjs';
 import { LocationItem } from '../../../../core/models/contract/location-item.interface';
 
 interface DropdownOption {
@@ -103,6 +103,7 @@ export class Step1ContractInfoComponent implements OnInit, OnChanges, OnDestroy 
   private readonly dateValidationService = inject(DateValidationService);
   private readonly tlsBaseService = inject(TlsContractBaseService);
   private readonly cdr = inject(ChangeDetectorRef);
+  private readonly destroyRef = inject(DestroyRef);
 
   // 載入狀態旗標
   private isLoadingExistingData = false;
@@ -116,35 +117,36 @@ export class Step1ContractInfoComponent implements OnInit, OnChanges, OnDestroy 
     { field: 'floor_desc', header: '樓層', minWidth: '100px' },
     { field: 'area_desc', header: '區域', minWidth: '100px' },
     { field: 'tlt_space', header: '營業坪數', minWidth: '120px' },
-    { field: 'tlt_bdate', header: '起始日', type: 'date', dateFormat: 'yy/mm/dd', minWidth: '130px' },
-    { field: 'tlt_edate', header: '截止日', type: 'date', dateFormat: 'yy/mm/dd', minWidth: '130px' },
-    {
-      field: 'sale_rate', header: '業績分攤(%)', type: 'inputNumber',
-      min: 0, max: 100, maxFractionDigits: 2, suffix: '%', minWidth: '130px',
-      validate: [
-        (_value: unknown, _rowData: unknown, data: unknown[]) => {
-          const active = (data as LocationItem[]).filter(
-            r => !(r as LocationItem & { _isAutoInsertCandidate?: boolean })._isAutoInsertCandidate &&
-                 r._status !== 'deleted' && String(r.location_no || '').trim()
-          );
-          const groups = new Map<string, number>();
-          active.forEach(r => {
-            const key = `${r.tlt_bdate ?? ''}|${r.tlt_edate ?? ''}`;
-            groups.set(key, Math.round(((groups.get(key) ?? 0) + (Number(r.sale_rate) || 0)) * 100) / 100);
-          });
-          const invalidGroups: string[] = [];
-          groups.forEach((total, key) => {
-            if (total !== 100) {
-              const [bdate, edate] = key.split('|');
-              invalidGroups.push(`${bdate || '未填'}～${edate || '未填'}：${total}%`);
-            }
-          });
-          const ok = invalidGroups.length === 0;
-          return { isValid: ok, errorMessage: ok ? [] : [`同一區間業績分攤(%) 合計須等於 100%（${invalidGroups.join('、')}）`] };
-        }
-      ],
-      onBlur: () => setTimeout(() => this.locationTableRef?.revalidateField('sale_rate'), 0),
-    },
+    // 起始日／截止日／業績分攤欄位依需求移除（先註解保留）
+    // { field: 'tlt_bdate', header: '起始日', type: 'date', dateFormat: 'yy/mm/dd', minWidth: '130px' },
+    // { field: 'tlt_edate', header: '截止日', type: 'date', dateFormat: 'yy/mm/dd', minWidth: '130px' },
+    // {
+    //   field: 'sale_rate', header: '業績分攤(%)', type: 'inputNumber',
+    //   min: 0, max: 100, maxFractionDigits: 2, suffix: '%', minWidth: '130px',
+    //   validate: [
+    //     (_value: unknown, _rowData: unknown, data: unknown[]) => {
+    //       const active = (data as LocationItem[]).filter(
+    //         r => !(r as LocationItem & { _isAutoInsertCandidate?: boolean })._isAutoInsertCandidate &&
+    //              r._status !== 'deleted' && String(r.location_no || '').trim()
+    //       );
+    //       const groups = new Map<string, number>();
+    //       active.forEach(r => {
+    //         const key = `${r.tlt_bdate ?? ''}|${r.tlt_edate ?? ''}`;
+    //         groups.set(key, Math.round(((groups.get(key) ?? 0) + (Number(r.sale_rate) || 0)) * 100) / 100);
+    //       });
+    //       const invalidGroups: string[] = [];
+    //       groups.forEach((total, key) => {
+    //         if (total !== 100) {
+    //           const [bdate, edate] = key.split('|');
+    //           invalidGroups.push(`${bdate || '未填'}～${edate || '未填'}：${total}%`);
+    //         }
+    //       });
+    //       const ok = invalidGroups.length === 0;
+    //       return { isValid: ok, errorMessage: ok ? [] : [`同一區間業績分攤(%) 合計須等於 100%（${invalidGroups.join('、')}）`] };
+    //     }
+    //   ],
+    //   onBlur: () => setTimeout(() => this.locationTableRef?.revalidateField('sale_rate'), 0),
+    // },
   ];
 
   selectedLocationRows: LocationItem[] = [];
@@ -196,11 +198,10 @@ export class Step1ContractInfoComponent implements OnInit, OnChanges, OnDestroy 
   bustypeOptions: DropdownOption[] = [];
   busClassOptions: DropdownOption[] = [];
   busSClassOptions: DropdownOption[] = [];
-  orgOptions: DropdownOption[] = [];
   paperTypeOptions: DropdownOption[] = [];
   pos2013Options: any[] = [];
   negotiatorOptions: DropdownOption[] = [];
-  bankDropdownOptions: DropdownOption[] = [];
+  private pickerFilterOptionsLoaded = false;
   potentialCustomerDialogVisible = false;
   potentialCustomerList: any[] = [];
   buildingOptions: DropdownOption[] = [];
@@ -224,7 +225,6 @@ export class Step1ContractInfoComponent implements OnInit, OnChanges, OnDestroy 
   pickerAreaFilter = new FormControl(null);
   pickerLocationNoFilter = new FormControl(null);
   private pickerLoadSub?: Subscription;
-  private readonly destroyRef = inject(DestroyRef);
 
   locationPickerColumns: Column[] = [
     { field: 'value', header: '位置編號', showSort: true },
@@ -310,35 +310,19 @@ export class Step1ContractInfoComponent implements OnInit, OnChanges, OnDestroy 
    * 初始化下拉選項
    */
   private initializeDropdownOptions(): void {
-    // 載入 API 選項
-    forkJoin({
-      busTypes: this.sharedDropdownService.getBustypeOptions(),
-      orgs: this.locationOptionsService.getOrgOptions(),
-      paperTypes: this.sharedDropdownService.getPaperTypeOptions('T101'),
-      vendors: this.vendorCategoryService.getPotentialCustomerVendorOptions(),
-      banks: this.sharedDropdownService.getBankOptions(),
-      negotiators: this.sharedDropdownService.getNegotiatorOptions(),
-      buildings: this.locationOptionsService.getBuildingOptions(),
-      floors: this.locationOptionsService.getFloorOptions(),
-      regions: this.sharedDropdownService.getRegionOptions()
-    }).subscribe({
-      next: (results: any) => {
-        this.bustypeOptions = results.busTypes || [];
-        this.orgOptions = results.orgs || [];
-        this.paperTypeOptions = results.paperTypes || [];
-        this.pos2013Options = results.vendors || [];
-        this.bankDropdownOptions = results.banks || [];
-        this.negotiatorOptions = results.negotiators || [];
-        this.buildingOptions = results.buildings || [];
-        this.floorOptions = results.floors || [];
-        this.regionOptions = results.regions || [];
+    // 各下拉獨立訂閱，誰先回來誰先顯示（原 forkJoin 會被最慢的一支卡住全部）
+    // 未使用的組織/銀行下拉已移除；館別/樓層/區域只有位置選擇器用，改為開啟時才載入（loadPickerFilterOptions）
+    const bind = <T>(source$: Observable<T[]>, setter: (v: T[]) => void): void => {
+      source$.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(options => {
+        setter(options || []);
         // options 載入完成後強制重繪，確保 readonly dropdown 能正確顯示 label
         this.cdr.detectChanges();
-      },
-      error: (err: unknown) => {
-        console.error('初始化下拉選項失敗:', err);
-      }
-    });
+      });
+    };
+    bind(this.sharedDropdownService.getBustypeOptions(), v => this.bustypeOptions = v);
+    bind(this.sharedDropdownService.getPaperTypeOptions('T101'), v => this.paperTypeOptions = v);
+    bind(this.vendorCategoryService.getPotentialCustomerVendorOptions(), v => this.pos2013Options = v);
+    bind(this.sharedDropdownService.getNegotiatorOptions(), v => this.negotiatorOptions = v);
 
     // 如果有大分類值，載入中分類選項
     const busType = this.form?.get('bus_type')?.value;
@@ -1266,11 +1250,15 @@ export class Step1ContractInfoComponent implements OnInit, OnChanges, OnDestroy 
     const reqEnd = this.currentPickerRow?.tlt_edate ? new Date(this.currentPickerRow.tlt_edate as string) : null;
     const occStart = row.occ_bdate ? new Date(row.occ_bdate) : null;
     const occEnd = row.occ_edate ? new Date(row.occ_edate) : null;
-    if (!reqStart || !reqEnd || !occStart || !occEnd) return true;
+    // 未指定期間（合約起訖日非必填）：只要有佔用紀錄就視為使用中
+    if (!reqStart || !reqEnd) return true;
+    if (!occStart || !occEnd) return true;
     return reqStart <= occEnd && reqEnd >= occStart;
   }
 
-  isLocationSelectable = (rowData: unknown): boolean => !this.isOccupiedInPickerRange(rowData);
+  // 意向書階段：所有狀態（使用中／未使用）的位置都可選，狀態欄僅供參考
+  // isLocationSelectable = (rowData: unknown): boolean => !this.isOccupiedInPickerRange(rowData);
+  isLocationSelectable = (_rowData: unknown): boolean => true;
 
   private formatDateParam(d: string | Date | undefined | null): string | null {
     if (!d) return null;
@@ -1282,10 +1270,12 @@ export class Step1ContractInfoComponent implements OnInit, OnChanges, OnDestroy 
     const row = rowData as LocationItem;
     if (!row.tlt_bdate) row.tlt_bdate = this.form.get('tlt_bdate')?.value || null;
     if (!row.tlt_edate) row.tlt_edate = this.form.get('tlt_edate')?.value || null;
-    if (!row.tlt_bdate || !row.tlt_edate) {
-      this.messageService.warnBubble('請先填寫位置的起始日與截止日');
-      return;
-    }
+    // 合約起訖日已改非必填、地點起訖日欄位已隱藏，未填日期時不阻擋開啟選擇器
+    // if (!row.tlt_bdate || !row.tlt_edate) {
+    //   this.messageService.warnBubble('請先填寫位置的起始日與截止日');
+    //   return;
+    // }
+    this.loadPickerFilterOptions();
     this.currentPickerRow = row;
     this.locationPickerSelectedRow = null;
     this.locationPickerData = [];
@@ -1296,6 +1286,24 @@ export class Step1ContractInfoComponent implements OnInit, OnChanges, OnDestroy 
     this.pickerLocationNoFilter.setValue(null, { emitEvent: false });
     this.locationPickerVisible = true;
     this.loadLocationPickerData(row);
+  }
+
+  /** 位置選擇器的館別/樓層/區域篩選下拉，第一次開啟時才載入 */
+  private loadPickerFilterOptions(): void {
+    if (this.pickerFilterOptionsLoaded) return;
+    this.pickerFilterOptionsLoaded = true;
+    forkJoin({
+      buildings: this.locationOptionsService.getBuildingOptions(),
+      floors: this.locationOptionsService.getFloorOptions(),
+      regions: this.sharedDropdownService.getRegionOptions()
+    }).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+      next: ({ buildings, floors, regions }) => {
+        this.buildingOptions = buildings || [];
+        this.floorOptions = floors || [];
+        this.regionOptions = regions || [];
+      },
+      error: () => { this.pickerFilterOptionsLoaded = false; }
+    });
   }
 
   private loadLocationPickerData(row: LocationItem, filters?: { building_code?: string; floor_code?: string; area_code?: string; location_no?: string }): void {
