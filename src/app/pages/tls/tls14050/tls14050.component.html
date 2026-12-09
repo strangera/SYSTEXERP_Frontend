@@ -2,189 +2,252 @@
   <app-menubar [ProgNo]="ProgNo" class="flex-1"></app-menubar>
 </div>
 
+<!-- ═══════════════ 契約書模板 ═══════════════ -->
 <div class="card">
-  <div class="grid" [class.opacity-50]="loading">
-    @for (slot of slots; track slot.label) {
-      <div class="col-12 md:col-6 lg:col-4 flex">
-        <div class="border-round border-1 surface-border p-3 w-full flex flex-column gap-2">
+  <div class="section-head">
+    <div>
+      <div class="section-title"><i class="pi pi-folder-open"></i>契約書模板</div>
+      <div class="section-sub">TLS14020 列印時依「櫃別 / 配合方式 / 版次」自動挑選對應模板</div>
+    </div>
+    <div class="progress-pill" [class.is-done]="uploadedCount() >= requiredCount">
+      <i class="pi" [class.pi-check-circle]="uploadedCount() >= requiredCount" [class.pi-clock]="uploadedCount() < requiredCount"></i>
+      已上傳 {{ uploadedCount() }} / {{ requiredCount }}
+    </div>
+  </div>
 
-          <!-- 標題 -->
-          <div class="font-bold text-primary">{{ slot.label }}</div>
-
-          <!-- Word 區塊 -->
-          <div>
-            <div class="text-xs font-semibold text-500 mb-1 uppercase">Word 模板</div>
-            @if (slot.wordItem) {
-              <div class="text-sm text-900 mb-1 white-space-nowrap overflow-hidden text-overflow-ellipsis"
-                   [title]="slot.wordItem.file_name">{{ slot.wordItem.file_name }}</div>
-              <div class="text-xs text-400 mb-2">
-                {{ slot.wordItem.upd_date | date:'yyyy/MM/dd' }} &nbsp;·&nbsp; {{ slot.wordItem.upd_usr }}
-              </div>
-              <div class="flex gap-1">
-                <app-button label="下載" icon="pi pi-download" (click)="onDownload(slot, 'W')" />
-                <app-button label="更換" icon="pi pi-upload" (click)="onUpload(slot, 'W')" />
-              </div>
-            } @else {
-              <div class="flex align-items-center gap-2">
-                <p-tag severity="warning" value="尚未上傳" />
-                <app-button label="上傳" icon="pi pi-upload" (click)="onUpload(slot, 'W')" />
-              </div>
-            }
+  <div class="grid" [class.opacity-60]="loading">
+    @for (g of templateGroups; track g.store_type) {
+      <div class="col-12 lg:col-4">
+        <div class="tpl-card">
+          <div class="tpl-card__head">
+            <div class="tpl-card__title">{{ g.title }}</div>
+            <div class="tpl-card__sub">{{ g.subtitle }}</div>
           </div>
 
-          <!-- PDF 區塊 -->
-          @if (slot.hasPdf) {
-            <div class="border-top-1 surface-border my-2"></div>
-            <div>
-              <div class="text-xs font-semibold text-500 mb-1 uppercase">
-                PDF 附件
-                <span class="font-normal normal-case">（{{ slot.pdfLabel }}）</span>
-              </div>
-              @if (slot.pdfItem) {
-                <div class="text-sm text-900 mb-1 white-space-nowrap overflow-hidden text-overflow-ellipsis"
-                     [title]="slot.pdfItem.file_name">{{ slot.pdfItem.file_name }}</div>
-                <div class="text-xs text-400 mb-2">
-                  {{ slot.pdfItem.upd_date | date:'yyyy/MM/dd' }} &nbsp;·&nbsp; {{ slot.pdfItem.upd_usr }}
-                </div>
-                <div class="flex gap-1">
-                  <app-button label="下載" icon="pi pi-download" (click)="onDownload(slot, 'P')" />
-                  <app-button label="更換" icon="pi pi-upload" (click)="onUpload(slot, 'P')" />
-                </div>
+          @for (r of renewals; track r.key) {
+            <div class="tpl-card__section">
+              <span class="renewal-chip" [class.is-renewal]="r.key === 'R'">{{ r.label }}</span>
+
+              <ng-container *ngTemplateOutlet="fileRow; context: { $implicit: fileOf(g.store_type, r.key, 'W'), storeType: g.store_type, renewal: r.key, fileType: 'W', label: 'Word 模板' }"></ng-container>
+
+              @if (g.pdfFor.includes(r.key)) {
+                <ng-container *ngTemplateOutlet="fileRow; context: { $implicit: fileOf(g.store_type, r.key, 'P'), storeType: g.store_type, renewal: r.key, fileType: 'P', label: g.pdfLabel }"></ng-container>
               } @else {
-                <div class="flex align-items-center gap-2">
-                  <p-tag severity="warning" value="尚未上傳" />
-                  <app-button label="上傳" icon="pi pi-upload" (click)="onUpload(slot, 'P')" />
+                <div class="file-row is-na">
+                  <i class="pi pi-minus-circle file-icon"></i>
+                  <span class="file-meta">此版本不需 PDF 附件</span>
                 </div>
               }
             </div>
-          } @else {
-            <div class="mt-auto border-top-1 surface-border pt-2">
-              <span class="text-xs text-400">— 此類型不需要 PDF 附件</span>
-            </div>
           }
-
         </div>
       </div>
     }
   </div>
 </div>
 
-<div class="card">
-  <p-accordion>
+<ng-template #fileRow let-item let-storeType="storeType" let-renewal="renewal" let-fileType="fileType" let-label="label">
+  <div class="file-row" [class.is-missing]="!item">
+    <i class="pi file-icon"
+       [class.pi-file-word]="fileType === 'W'"
+       [class.pi-file-pdf]="fileType === 'P'"
+       [class.is-word]="fileType === 'W'"
+       [class.is-pdf]="fileType === 'P'"></i>
+    <div class="file-body">
+      <div class="file-label">{{ label }}</div>
+      @if (item) {
+        <div class="file-name" [pTooltip]="item.file_name" tooltipPosition="top">{{ item.file_name }}</div>
+        <div class="file-meta">{{ item.upd_date | date: 'yyyy/MM/dd HH:mm' }} · {{ item.upd_usr }}</div>
+      } @else {
+        <div class="file-missing"><i class="pi pi-exclamation-triangle"></i>尚未上傳</div>
+      }
+    </div>
+    <div class="file-actions">
+      @if (item) {
+        <app-button label="下載" icon="pi pi-download" [text]="true" (click)="onDownload(storeType, renewal, fileType)" />
+        <app-button label="更換" icon="pi pi-sync" [text]="true" (click)="onUpload(storeType, renewal, fileType)" />
+      } @else {
+        <app-button label="上傳" icon="pi pi-upload" [outlined]="true" (click)="onUpload(storeType, renewal, fileType)" />
+      }
+    </div>
+  </div>
+</ng-template>
 
-    <!-- 書籤預覽：搜尋合約看實際值 -->
-    <p-accordionTab header="書籤預覽（輸入合約查詢實際值）" headerStyleClass="query-accordionTab">
-      <form [formGroup]="searchForm" (ngSubmit)="onSearchContracts()" class="grid p-fluid mb-3">
-        <div class="col-12 md:col-4">
-          <label class="block mb-1 font-semibold">櫃位名稱</label>
-          <input pInputText formControlName="tlt_name" placeholder="模糊搜尋" />
+<!-- ═══════════════ 書籤字典 ═══════════════ -->
+<div class="card">
+  <div class="section-head">
+    <div>
+      <div class="section-title"><i class="pi pi-book"></i>書籤字典</div>
+      <div class="section-sub">
+        在 Word 模板中輸入 <code class="inline-tag">{{ L }}書籤名稱{{ R }}</code>，列印時自動替換；點書籤可直接複製。選擇合約可預覽實際列印值。
+      </div>
+    </div>
+  </div>
+
+  <!-- 合約選擇 -->
+  @if (selectedContract(); as c) {
+    <div class="contract-banner">
+      <div class="contract-banner__icon"><i class="pi pi-file-edit"></i></div>
+      <div class="contract-banner__body">
+        <div class="contract-banner__title">{{ c.tlt_no }}　{{ c.tlt_name }}</div>
+        <div class="contract-banner__meta">
+          合約 {{ c.contract_no }} · 版次 {{ c.contract_subno }} · 招募 {{ c.apply_no }}
+          @if (!bookmarkLoading()) { · 有值書籤 <b>{{ filledCount() }}</b> / {{ allRows().length }} }
         </div>
-        <div class="col-12 md:col-4">
-          <label class="block mb-1 font-semibold">專櫃編號</label>
-          <input pInputText formControlName="tlt_no" placeholder="模糊搜尋" />
+      </div>
+      <app-button label="更換合約" icon="pi pi-replay" [outlined]="true" (click)="onClearContract()" />
+    </div>
+  } @else {
+    <div class="contract-picker">
+      <form [formGroup]="searchForm" (ngSubmit)="onSearchContracts()" class="contract-picker__form">
+        <div class="picker-field">
+          <label for="tls14050-tlt-no">專櫃編號</label>
+          <input id="tls14050-tlt-no" pInputText formControlName="tlt_no" placeholder="例：000240" />
         </div>
-        <div class="col-12 md:col-4">
-          <label class="block mb-1 font-semibold">招募編號</label>
-          <input pInputText formControlName="apply_no" placeholder="模糊搜尋" />
+        <div class="picker-field">
+          <label for="tls14050-tlt-name">櫃位名稱</label>
+          <input id="tls14050-tlt-name" pInputText formControlName="tlt_name" placeholder="模糊搜尋" />
         </div>
-        <div class="col-12 flex justify-content-end mt-2">
-          <app-button btnType="query" [loading]="searchLoading" (click)="onSearchContracts()" />
+        <div class="picker-field">
+          <label for="tls14050-apply-no">招募編號</label>
+          <input id="tls14050-apply-no" pInputText formControlName="apply_no" placeholder="模糊搜尋" />
+        </div>
+        <div class="picker-action">
+          <app-button btnType="query" label="找合約" [loading]="searchLoading()" />
         </div>
       </form>
 
-      @if (searchResults.length > 0) {
-        <p-table [value]="searchResults" [loading]="searchLoading"
-                 styleClass="p-datatable-sm p-datatable-gridlines mb-3">
-          <ng-template pTemplate="header">
-            <tr>
-              <th>專櫃編號</th>
-              <th>櫃位名稱</th>
-              <th>招募編號</th>
-              <th>合約編號</th>
-              <th>版次</th>
-              <th style="width:80px"></th>
-            </tr>
-          </ng-template>
-          <ng-template pTemplate="body" let-row>
-            <tr [class.bg-blue-50]="selectedContract?.talent_id === row.talent_id">
-              <td>{{ row.tlt_no }}</td>
-              <td>{{ row.tlt_name }}</td>
-              <td>{{ row.apply_no }}</td>
-              <td>{{ row.contract_no }}</td>
-              <td>{{ row.contract_subno }}</td>
-              <td><app-button label="預覽" icon="pi pi-eye" (click)="onSelectContract(row)" /></td>
-            </tr>
-          </ng-template>
-        </p-table>
-      }
-
-      @if (selectedContract) {
-        <div class="mb-2 flex justify-content-between align-items-center flex-wrap gap-2">
-          <span class="font-semibold text-primary">
-            {{ selectedContract.tlt_name }}（{{ selectedContract.contract_no }}）書籤實際值
-          </span>
-          <div class="flex align-items-center gap-3 flex-wrap">
-            <input pInputText
-                   [value]="bookmarkFilter"
-                   (input)="bookmarkFilter = $any($event.target).value"
-                   placeholder="搜尋欄位或值..."
-                   style="width:180px; height:32px; font-size:0.85rem" />
-            <label class="flex align-items-center gap-2 cursor-pointer text-sm">
-              <input type="checkbox" [checked]="showOnlyFilled" (change)="showOnlyFilled = !showOnlyFilled" />
-              只顯示有值
-            </label>
-          </div>
+      @if (searchResults().length > 0) {
+        <div class="result-list">
+          @for (row of searchResults(); track row.talent_id) {
+            <button type="button" class="result-item" (click)="onSelectContract(row)">
+              <div class="result-item__main">
+                <span class="result-item__no">{{ row.tlt_no }}</span>
+                <span class="result-item__name">{{ row.tlt_name }}</span>
+              </div>
+              <div class="result-item__meta">
+                合約 {{ row.contract_no }} · 招募 {{ row.apply_no }}
+                <span class="renewal-chip is-small">版次 {{ row.contract_subno }}</span>
+              </div>
+              <i class="pi pi-angle-right result-item__arrow"></i>
+            </button>
+          }
         </div>
-        <p-table [value]="displayedBookmarkItems" [loading]="bookmarkLoading"
-                 styleClass="p-datatable-sm p-datatable-gridlines">
-          <ng-template pTemplate="header">
-            <tr>
-              <th style="width:200px">中文名稱</th>
-              <th style="width:200px">書籤名稱</th>
-              <th>實際值</th>
-            </tr>
-          </ng-template>
-          <ng-template pTemplate="body" let-b>
-            <tr [style.color]="b.value ? '' : '#aaa'">
-              <td>{{ b.label }}</td>
-              <td><code style="font-size:0.9rem">{{ b.bookmarkName }}</code></td>
-              <td>{{ b.value || '—' }}</td>
-            </tr>
-          </ng-template>
-        </p-table>
+      } @else if (searched() && !searchLoading()) {
+        <div class="empty-hint"><i class="pi pi-inbox"></i>查無符合的合約</div>
+      } @else {
+        <div class="empty-hint"><i class="pi pi-lightbulb"></i>未選合約時僅顯示書籤說明；選擇合約後可看到每個書籤的實際列印值</div>
       }
-    </p-accordionTab>
+    </div>
+  }
 
-    <!-- 靜態書籤對照表 -->
-    <p-accordionTab header="Word 模板可用書籤對照表" headerStyleClass="query-accordionTab">
-      <div class="mb-2 text-sm text-500">
-        ※ 以下為系統計算後填入的特殊書籤。此外，TLTTALENT 所有欄位名稱（如
-        <code>tlt_name</code>、<code>contract_no</code>、<code>base_rent</code> 等）也可直接作為書籤使用，
-        詳細值可在上方「書籤預覽」查閱。
+  <!-- 字典本體 -->
+  <div class="dict">
+    <nav class="dict-nav">
+      <button type="button" class="dict-nav__item" [class.is-active]="activeCategory() === '全部'" (click)="activeCategory.set('全部')">
+        <i class="pi pi-th-large"></i><span>全部</span>
+        <span class="dict-nav__count">{{ allRows().length }}</span>
+      </button>
+      @for (cat of categories; track cat.key) {
+        <button type="button" class="dict-nav__item"
+                [class.is-active]="activeCategory() === cat.key"
+                [class.is-empty]="!categoryCounts().get(cat.key)"
+                (click)="activeCategory.set(cat.key)">
+          <i [class]="cat.icon"></i><span>{{ cat.key }}</span>
+          <span class="dict-nav__count">{{ categoryCounts().get(cat.key) ?? 0 }}</span>
+        </button>
+      }
+    </nav>
+
+    <div class="dict-main">
+      <div class="dict-toolbar">
+        <input pInputText class="dict-search" [value]="keyword()" (input)="keyword.set($any($event.target).value)" placeholder="搜尋書籤、說明或值…" />
+        @if (selectedContract()) {
+          <label class="toggle">
+            <input type="checkbox" [checked]="onlyFilled()" (change)="onlyFilled.set(!onlyFilled())" />
+            <span>只顯示有值</span>
+          </label>
+        }
+        <span class="dict-toolbar__count">{{ displayedRows().length }} 筆</span>
       </div>
-      <p-table [value]="bookmarks" styleClass="p-datatable-gridlines"
-               rowGroupMode="subheader" groupRowsBy="category">
+
+      @if (activeCategory() !== '全部' && categoryHint(activeCategory()); as hint) {
+        <div class="cat-hint"><i class="pi pi-info-circle"></i>{{ hint }}</div>
+      }
+
+      <p-table [value]="displayedRows()" [loading]="bookmarkLoading()"
+               [scrollable]="true" scrollHeight="560px"
+               rowGroupMode="subheader" groupRowsBy="category"
+               styleClass="p-datatable-sm dict-table">
         <ng-template pTemplate="header">
           <tr>
-            <th style="width:360px">書籤名稱（在 Word 中插入 → 書籤 → 貼上名稱）</th>
-            <th>填入內容</th>
+            <th style="width: 260px">書籤</th>
+            <th>說明</th>
+            @if (selectedContract()) { <th style="width: 34%">實際值</th> }
           </tr>
         </ng-template>
-        <ng-template pTemplate="rowgroupheader" let-b>
+        <ng-template pTemplate="groupheader" let-r>
+          @if (activeCategory() === '全部') {
+            <tr pRowGroupHeader>
+              <td [attr.colspan]="selectedContract() ? 3 : 2" class="group-row">{{ r.category }}</td>
+            </tr>
+          }
+        </ng-template>
+        <ng-template pTemplate="body" let-r>
+          <tr [class.is-blank]="selectedContract() && !r.value" [class.is-unassigned]="r.kind === 'unassigned'">
+            <td>
+              @if (r.kind === 'unassigned') {
+                <span class="tag-chip is-disabled" pTooltip="未設定 Print_Area，沒有可用書籤" tooltipPosition="top">
+                  <i class="pi pi-exclamation-triangle"></i>{{ r.name }}
+                </span>
+              } @else {
+                <button type="button" class="tag-chip" (click)="onCopyTag(r.name)" pTooltip="點擊複製" tooltipPosition="top">
+                  <span class="tag-chip__brace">{{ L }}</span>{{ r.name }}<span class="tag-chip__brace">{{ R }}</span>
+                  <i class="pi pi-copy"></i>
+                </button>
+              }
+            </td>
+            <td class="desc-cell">
+              {{ r.desc }}
+              @if (r.kind === 'unassigned') {
+                <span class="warn-badge">不會列印</span>
+              }
+            </td>
+            @if (selectedContract()) {
+              <td class="value-cell">
+                @if (!r.value) {
+                  <span class="value-empty">{{ r.kind === 'table' ? '（此合約不產生表格）' : '（空白）' }}</span>
+                } @else if (r.kind === 'table') {
+                  <div class="mini-table">
+                    @for (cell of tableCells(r.value); track $index) {
+                      <div class="mini-table__name">{{ cell.name }}</div>
+                      <div class="mini-table__value">{{ cell.value }}</div>
+                    }
+                  </div>
+                } @else if (isCheckValue(r.value)) {
+                  <span class="value-check" [class.is-on]="r.value === '■'">
+                    <i class="pi" [class.pi-check-square]="r.value === '■'" [class.pi-stop]="r.value !== '■'"></i>
+                    {{ r.value === '■' ? '勾選' : '未勾選' }}
+                  </span>
+                } @else {
+                  <span class="value-text">{{ r.value }}</span>
+                }
+              </td>
+            }
+          </tr>
+        </ng-template>
+        <ng-template pTemplate="emptymessage">
           <tr>
-            <td colspan="2" class="surface-100">
-              <span class="font-semibold text-primary">{{ b.category }}</span>
+            <td [attr.colspan]="selectedContract() ? 3 : 2" class="empty-row">
+              @if (activeCategory() === '費用明細' || activeCategory() === '合約主檔欄位') {
+                請先選擇合約
+              } @else {
+                沒有符合的書籤
+              }
             </td>
           </tr>
         </ng-template>
-        <ng-template pTemplate="body" let-b>
-          <tr>
-            <td><code style="font-size:1rem">{{ b.name }}</code></td>
-            <td style="font-size:1rem">{{ b.desc }}</td>
-          </tr>
-        </ng-template>
       </p-table>
-    </p-accordionTab>
-
-  </p-accordion>
+    </div>
+  </div>
 </div>

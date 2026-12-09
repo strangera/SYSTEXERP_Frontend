@@ -117,6 +117,7 @@ export interface CleanContractData {
   contact_addr?: string;
   company_addr?: string;
   tlt_remark?: string;
+  tlt_print_remark?: string;
   ticket_remarks?: string;
   total_amt_unit?: string;
   total_amt_vendor_unit?: string;
