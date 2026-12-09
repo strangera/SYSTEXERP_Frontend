@@ -406,8 +406,8 @@ export class TableReportComponent implements OnChanges, AfterViewInit, OnDestroy
   loadMoreData() {
     if (this._loading || !this.queryFunction || !this.lastQueryBody) return;
     const currentSort = this.dt?.multiSortMeta;
-    // 就地寫回呼叫端的查詢條件物件（不換參照），頁面自帶的匯出鈕才會拿到畫面當下的排序
-    if (currentSort) this.lastQueryBody.SortBy = currentSort;
+    // 就地寫回呼叫端的查詢條件物件（不換參照），頁面自帶的匯出鈕才會拿到畫面當下的排序；寫副本，避免 PrimeNG 之後改到同一個陣列
+    if (currentSort?.length) this.lastQueryBody.SortBy = [...currentSort];
     const query = this.dataFlowService.normalizeQueryBody(this.lastQueryBody);
     const { pageSize } = query;
 
@@ -488,8 +488,8 @@ export class TableReportComponent implements OnChanges, AfterViewInit, OnDestroy
 
     // --- 以下後端 API 調配與視圖配給完全不變，100% 穩定對接 ---
     if (!this.queryFunction || !this.lastQueryBody || !this.showSort) return;
-    // 就地寫回呼叫端的查詢條件物件（不換參照），頁面自帶的匯出鈕才會拿到畫面當下的排序
-    this.lastQueryBody.SortBy = this.dt.multiSortMeta;
+    // 同 loadMoreData：就地寫回副本
+    this.lastQueryBody.SortBy = this.dt.multiSortMeta ? [...this.dt.multiSortMeta] : this.dt.multiSortMeta;
     const { pageSize } = this.dataFlowService.normalizeQueryBody(this.lastQueryBody);
     const body = { ...this.lastQueryBody, pageIndex: 1, pageSize, PageIndex: 1, PageSize: pageSize, SortBy: this.dt.multiSortMeta ?? undefined };
     this.loading = true;

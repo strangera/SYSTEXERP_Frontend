@@ -424,7 +424,8 @@ export class TLS23020Component extends BasicQueryPageComponent<any> implements O
   // ========= 匯出報表最佳實踐 =========
   private buildExportBody(): any {
     const { pageIndex, pageSize, ...body } = this.historyRequestBody ?? {};
-    return body;
+    // 表格排序會把 groupKey（前端分組欄）寫進 SortBy，匯出跟查詢一樣先轉成後端欄位
+    return { ...body, SortBy: this.toBackendSort(body.SortBy) };
   }
 
   // ========= 匯出報表最佳實踐 =========
@@ -432,6 +433,7 @@ export class TLS23020Component extends BasicQueryPageComponent<any> implements O
     const { pageIndex, pageSize, ...body } = this.historyRequestBody ?? {};
     return {
       ...body,
+      SortBy: this.toBackendSort(body.SortBy),
       TXN_TaxType: body.PLU_TaxType ?? null,
     };
   }
