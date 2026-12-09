@@ -1,5 +1,6 @@
 ﻿import { CommonModule } from '@angular/common';
-import { ChangeDetectorRef, Component, EventEmitter, inject, Input, OnChanges, OnDestroy, OnInit, Output, SimpleChanges, ViewChild } from '@angular/core';
+import { ChangeDetectorRef, Component, DestroyRef, EventEmitter, inject, Input, OnChanges, OnDestroy, OnInit, Output, SimpleChanges, ViewChild } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormControl, FormGroup, FormsModule, ReactiveFormsModule, Validators } from '@angular/forms';
 import { TranslateModule } from '@ngx-translate/core';
 import { AccordionModule } from 'primeng/accordion';
@@ -36,7 +37,7 @@ import { BusinessClassificationService } from '@pages/tls/shared/services/busine
 import { DateValidationService } from '@pages/tls/shared/services/date-validation.service';
 import { TLS12040ValidationService } from '@pages/tls/shared/services/tls12040-validation.service';
 import { TlsContractBaseService } from '@others/services/tls/tls-contract-base.service';
-import { debounceTime, distinctUntilChanged, forkJoin, Subscription } from 'rxjs';
+import { debounceTime, distinctUntilChanged, forkJoin, Subscription, merge } from 'rxjs';
 import { LocationItem } from '../../../../core/models/contract/location-item.interface';
 
 interface DropdownOption {
@@ -220,6 +221,8 @@ export class Step1ContractInfoComponent implements OnInit, OnChanges, OnDestroy 
   pickerFloorFilter = new FormControl(null);
   pickerAreaFilter = new FormControl(null);
   pickerLocationNoFilter = new FormControl(null);
+  private pickerLoadSub?: Subscription;
+  private readonly destroyRef = inject(DestroyRef);
 
   locationPickerColumns: Column[] = [
     { field: 'value', header: '位置編號', showSort: true },
@@ -302,6 +305,7 @@ export class Step1ContractInfoComponent implements OnInit, OnChanges, OnDestroy 
   }
 
   ngOnInit(): void {
+    this.setupPickerAutoSearch();
     this.initializeDropdownOptions();
     this.updateDisplayLocationData();
     this.setupFormListeners();
@@ -1630,10 +1634,10 @@ export class Step1ContractInfoComponent implements OnInit, OnChanges, OnDestroy 
     this.locationPickerSelectedRow = null;
     this.locationPickerData = [];
     this.locationStatusFilter.setValue('all');
-    this.pickerBuildingFilter.setValue(null);
-    this.pickerFloorFilter.setValue(null);
-    this.pickerAreaFilter.setValue(null);
-    this.pickerLocationNoFilter.setValue(null);
+    this.pickerBuildingFilter.setValue(null, { emitEvent: false });
+    this.pickerFloorFilter.setValue(null, { emitEvent: false });
+    this.pickerAreaFilter.setValue(null, { emitEvent: false });
+    this.pickerLocationNoFilter.setValue(null, { emitEvent: false });
     this.locationPickerVisible = true;
     this.loadLocationPickerData(row);
   }
@@ -1653,13 +1657,25 @@ export class Step1ContractInfoComponent implements OnInit, OnChanges, OnDestroy 
     if (filters?.area_code) params.area_code = filters.area_code;
     if (filters?.location_no) params.location_no = filters.location_no;
 
-    this.locationOptionsService.getLocationWithDetailsOptions(params).subscribe({
+    this.pickerLoadSub?.unsubscribe();
+    this.pickerLoadSub = this.locationOptionsService.getLocationWithDetailsOptions(params).subscribe({
       next: (data) => {
         this.locationPickerData = data;
         this.locationPickerLoading = false;
       },
       error: () => { this.locationPickerLoading = false; }
     });
+  }
+
+  /** 位置選擇 Dialog：篩選欄位一變動即自動重新查詢（位置編號打字停 400ms 後觸發），不需按「查詢」 */
+  private setupPickerAutoSearch(): void {
+    merge(
+      this.pickerLocationNoFilter.valueChanges.pipe(debounceTime(400)),
+      this.pickerBuildingFilter.valueChanges,
+      this.pickerFloorFilter.valueChanges,
+      this.pickerAreaFilter.valueChanges,
+    ).pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe(() => this.onPickerSearch());
   }
 
   onPickerSearch(): void {
