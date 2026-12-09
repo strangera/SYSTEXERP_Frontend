@@ -425,7 +425,8 @@ export class TLS23030Component extends BasicQueryPageComponent<any> implements O
   private buildExportBody() {
     if (!this.historyRequestBody) return null;
     const { pageIndex, pageSize, ...rest } = this.historyRequestBody;
-    return rest;
+    // 表格排序會把 groupKey（前端分組欄）寫進 SortBy，匯出跟查詢一樣先展開成後端欄位
+    return { ...rest, SortBy: this.sanitizeSort(Array.isArray(rest.SortBy) ? rest.SortBy : []) };
   }
 
   onExportPDF(): void {
