@@ -2,6 +2,8 @@
   <div class="flex gap-2 mb-2">
     <app-menubar [ProgNo]="ProgNo" class="flex-1"></app-menubar>
     <app-button btnType="create" (click)="onCreate()" label="{{ 'create' | translate }}"></app-button>
+    <app-button label="網路對帳" icon="pi pi-cloud-upload" [permissionCode]="Actions.Edit"
+      [disabled]="selectedItems.length === 0" [loading]="wrsSyncing" (clickEvent)="onSyncWrs()"></app-button>
   </div>
   <p-accordion>
     <p-accordionTab header="{{ 'query-conditions' | translate }}" [selected]="true" class="line-height-3 m-0"
@@ -67,3 +69,23 @@
     [totalRecords]="totalRecords" [loading]="loading" deleteIcon="pi pi-ban" deletepTooltip="停用"
     [lastQueryBody]="lastQueryBody" [queryFunction]="sys0110Service.queryUser.bind(sys0110Service)"></app-table-report>
 </div>
+<p-dialog header="網路對帳結果" [(visible)]="wrsResultVisible" [modal]="true" [style]="{ width: '40rem' }"
+  [breakpoints]="{ '640px': '95vw' }">
+  <p class="mt-0">成功 {{ wrsSuccessCount }} 筆，失敗 {{ wrsResults.length - wrsSuccessCount }} 筆</p>
+  <p-table [value]="wrsResults" [scrollable]="true" scrollHeight="50vh" styleClass="p-datatable-sm">
+    <ng-template pTemplate="header">
+      <tr>
+        <th>使用者編號</th>
+        <th>結果</th>
+        <th>訊息</th>
+      </tr>
+    </ng-template>
+    <ng-template pTemplate="body" let-row>
+      <tr>
+        <td>{{ row.user_No }}</td>
+        <td [class.text-green-600]="row.success" [class.text-red-600]="!row.success">{{ row.success ? '成功' : '失敗' }}</td>
+        <td>{{ row.message }}</td>
+      </tr>
+    </ng-template>
+  </p-table>
+</p-dialog>

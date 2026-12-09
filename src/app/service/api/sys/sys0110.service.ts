@@ -69,6 +69,12 @@ export interface IUserResponse {
   // 對應 USER_PwdExpireDate (datetime)。如果資料庫欄位可能為 null，則需用 union type 處理。
   USER_PwdExpireDate: string | null;
 }
+export interface SyncWrsUserResult {
+  user_No: string;
+  success: boolean;
+  message: string | null;
+}
+
 @Injectable({
   providedIn: 'root'
 })
@@ -103,6 +109,11 @@ export class Sys0110Service {
   // 刪除 tblUser 資料表
   deleteUser(body: any): Observable<any> {
     return this.http.post<any>(`${this.apiUrl}/DeleteUser`, body);
+  }
+
+  // 網路對帳：同步勾選帳號到網路對帳平台
+  syncUsersToWrs(body: { user_Nos: string[] }): Observable<ApiResponse<SyncWrsUserResult[]>> {
+    return this.http.post<ApiResponse<SyncWrsUserResult[]>>(`${this.apiUrl}/syncUsersToWrs`, body);
   }
 
   // 查詢 SYS1000 資料表
