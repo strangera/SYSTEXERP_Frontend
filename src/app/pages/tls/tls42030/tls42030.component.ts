@@ -66,9 +66,9 @@ export class TLS42030Component extends BasicQueryPageComponent<TLS42030Data> imp
     { field: 'SBM_BegDate', header: '起始日期', format: formatDate },
     { field: 'SBM_EndDate', header: '結束日期', format: formatDate },
     { field: 'SBM_BtnNo', header: '按鍵序號' },
-    { field: 'SBM_ClsNo', header: '分類碼' },
+    { field: 'SBM_ClsNo', header: '分類代碼' },
     { field: 'SBM_ClsName', header: '分類名稱' },
-    { field: 'ProductCount', header: '商品數' },
+    { field: 'ProductCount', header: '商品筆數' },
   ];
 
   ngOnInit(): void {
@@ -114,11 +114,11 @@ export class TLS42030Component extends BasicQueryPageComponent<TLS42030Data> imp
 
   onDelete(items: TLS42030Data[]): void {
     if (!items.length) {
-      this.messageService.warnBubble('請先勾選要刪除的分類');
+      this.messageService.warnBubble('請先勾選要刪除的資料');
       return;
     }
     this.messageService.confirm({
-      header: `是否確認刪除 ${items.length} 個分類（連同分類商品）？`,
+      header: `是否確認刪除 ${items.length} 筆資料（連同分類商品）？`,
       accept: () => {
         this.service.deleteTLS42030(items.map(i => i.ID))
           .pipe(takeUntilDestroyed(this.destroyRef))

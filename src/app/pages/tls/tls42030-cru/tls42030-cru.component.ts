@@ -30,6 +30,10 @@ interface MenuOption {
   menu: TLS42030Menu;
 }
 
+/** 依商品管理碼排序，相同再依菜單序號 */
+const sortByMagNo = (list: TLS42030Product[]): TLS42030Product[] =>
+  [...list].sort((a, b) => (a.PLU_MagNo ?? '').localeCompare(b.PLU_MagNo ?? '') || a.SBM_SeqNo - b.SBM_SeqNo);
+
 @Component({
   selector: 'app-tls42030-cru',
   templateUrl: './tls42030-cru.component.html',
@@ -120,7 +124,7 @@ export class TLS42030CRUComponent extends BasicCruPageComponent<TLS42030Data> im
         SBM_BtnNo: d.SBM_BtnNo,
       }, { emitEvent: false });
       this.loadMenus(d.MenuID);
-      this.products.set(d.Products ?? []);
+      this.products.set(sortByMagNo(d.Products ?? []));
       // 菜單與分類碼存檔後不可改；查看模式整張鎖住（不發 valueChanges，免得觸發換菜單）
       const quiet = { emitEvent: false };
       this.dataForm.controls.SBM_Type.disable(quiet);
@@ -206,7 +210,7 @@ export class TLS42030CRUComponent extends BasicCruPageComponent<TLS42030Data> im
     this.pickerLoading = true;
     this.service.queryProduct(menuId, clsNo).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
       next: res => {
-        this.pickerRows = res.Data ?? [];
+        this.pickerRows = sortByMagNo(res.Data ?? []);
         this.pickerLoading = false;
       },
       error: () => (this.pickerLoading = false),
@@ -224,7 +228,7 @@ export class TLS42030CRUComponent extends BasicCruPageComponent<TLS42030Data> im
       this.messageService.warnBubble('請勾選要加入的商品');
       return;
     }
-    this.products.update(list => [...list, ...picked].sort((a, b) => a.SBM_SeqNo - b.SBM_SeqNo));
+    this.products.update(list => sortByMagNo([...list, ...picked]));
     this.pickerVisible = false;
   }
 
@@ -244,7 +248,7 @@ export class TLS42030CRUComponent extends BasicCruPageComponent<TLS42030Data> im
         .map(p => p.PLU_MagNo?.trim())
         .find((m, i, arr) => !!m && arr.indexOf(m) !== i);
       if (dupMag) {
-        this.messageService.errorBubble(`貨號 ${dupMag} 在本分類重複`);
+        this.messageService.errorBubble(`商品管理碼 ${dupMag} 在本分類重複`);
         this.loading = false;
         return;
       }
@@ -257,13 +261,13 @@ export class TLS42030CRUComponent extends BasicCruPageComponent<TLS42030Data> im
       const clsNo = (v.SBM_ClsNo ?? '').trim();
       const sameCls = this.siblings.find(c => c.SBM_ClsNo?.trim().toUpperCase() === clsNo.toUpperCase());
       if (this.crudstatus === CRUDStatus.Create && sameCls) {
-        this.messageService.errorBubble(`分類碼 ${clsNo} 已存在於這張菜單(分類名稱：${sameCls.SBM_ClsName})`);
+        this.messageService.errorBubble(`分類代碼 ${clsNo} 已存在於此菜單(分類名稱：${sameCls.SBM_ClsName})`);
         this.loading = false;
         return;
       }
       const sameBtn = this.siblings.find(c => Number(c.SBM_BtnNo) === Number(v.SBM_BtnNo));
       if (sameBtn) {
-        this.messageService.errorBubble(`按鍵序號 ${v.SBM_BtnNo} 已被這張菜單的分類 ${sameBtn.SBM_ClsNo} ${sameBtn.SBM_ClsName} 使用`);
+        this.messageService.errorBubble(`按鍵序號 ${v.SBM_BtnNo} 已被此菜單的分類 ${sameBtn.SBM_ClsNo} ${sameBtn.SBM_ClsName} 使用`);
         this.loading = false;
         return;
       }
