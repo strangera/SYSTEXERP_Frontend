@@ -387,7 +387,7 @@ export class TLS23090Component extends BasicQueryPageComponent<CreditCardRow | C
   onExportCreditPDF(): void {
     if (!this.historyRequestBody) return this.showExportWarn();
     this.btnLoading = true;
-    this.tls23090Service.exporttls23090CreditPDF({ ...this.historyRequestBody })
+    this.tls23090Service.exporttls23090CreditPDF({ ...this.historyRequestBody, SortBy: this.mapSortFields(this.historyRequestBody.SortBy) })
       .pipe(takeUntilDestroyed(this.destroyRef), finalize(() => (this.btnLoading = false)))
       .subscribe({
         next: (resp) => this.handleFileExport(resp, '.pdf'),
@@ -398,7 +398,7 @@ export class TLS23090Component extends BasicQueryPageComponent<CreditCardRow | C
   onExportCounterPDF(): void {
     if (!this.historyRequestBody) return this.showExportWarn();
     this.btnLoading = true;
-    this.tls23090Service.exporttls23090CounterPDF({ ...this.historyRequestBody })
+    this.tls23090Service.exporttls23090CounterPDF({ ...this.historyRequestBody, SortBy: this.mapSortFields(this.historyRequestBody.SortBy) })
       .pipe(takeUntilDestroyed(this.destroyRef), finalize(() => (this.btnLoading = false)))
       .subscribe({
         next: (resp) => this.handleFileExport(resp, '.pdf'),

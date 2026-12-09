@@ -405,20 +405,21 @@ export class TableReportComponent implements OnChanges, AfterViewInit, OnDestroy
 
   loadMoreData() {
     if (this._loading || !this.queryFunction || !this.lastQueryBody) return;
-    this.lastQueryBody = this.dataFlowService.normalizeQueryBody(this.lastQueryBody);
-    const { pageSize } = this.lastQueryBody;
     const currentSort = this.dt?.multiSortMeta;
-    if (currentSort) this.lastQueryBody.SortBy = currentSort;
+    // 就地寫回呼叫端的查詢條件物件（不換參照），頁面自帶的匯出鈕才會拿到畫面當下的排序；寫副本，避免 PrimeNG 之後改到同一個陣列
+    if (currentSort?.length) this.lastQueryBody.SortBy = currentSort.map(m => ({ field: m.field, order: m.order }));
+    const query = this.dataFlowService.normalizeQueryBody(this.lastQueryBody);
+    const { pageSize } = query;
 
     const nextPageIndex = Math.floor(this.data.length / pageSize) + 1;
     const body = {
-      ...this.lastQueryBody,
+      ...query,
       pageIndex: nextPageIndex,
       pageSize,
       // 呼叫端可能只認大寫欄位（見 ASS13070 等頁面的 queryFunction），兩種大小寫都要同步更新，否則會一直打回第一頁
       PageIndex: nextPageIndex,
       PageSize: pageSize,
-      SortBy: currentSort && currentSort.length > 0 ? currentSort : (this.lastQueryBody.SortBy || undefined)
+      SortBy: currentSort && currentSort.length > 0 ? currentSort : (query.SortBy || undefined)
     };
     this._loading = true;
     this.loadMoreSub = this.queryFunction(body)
@@ -486,11 +487,10 @@ export class TableReportComponent implements OnChanges, AfterViewInit, OnDestroy
     }
 
     // --- 以下後端 API 調配與視圖配給完全不變，100% 穩定對接 ---
-    this.lastQueryBody = this.dataFlowService.normalizeQueryBody(this.lastQueryBody);
-    const { pageSize } = this.lastQueryBody;
     if (!this.queryFunction || !this.lastQueryBody || !this.showSort) return;
-
-    this.lastQueryBody = { ...this.lastQueryBody, pageIndex: 1, pageSize, PageIndex: 1, PageSize: pageSize, SortBy: this.dt.multiSortMeta };
+    // 同 loadMoreData：就地寫回副本
+    this.lastQueryBody.SortBy = this.dt.multiSortMeta?.map(m => ({ field: m.field, order: m.order }));
+    const { pageSize } = this.dataFlowService.normalizeQueryBody(this.lastQueryBody);
     const body = { ...this.lastQueryBody, pageIndex: 1, pageSize, PageIndex: 1, PageSize: pageSize, SortBy: this.dt.multiSortMeta ?? undefined };
     this.loading = true;
     this.isNextPagePreloaded = true; // 排序期間防止 scroll 觸發 loadMore
