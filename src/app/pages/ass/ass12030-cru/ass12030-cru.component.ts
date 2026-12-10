@@ -102,8 +102,7 @@ export class ASS12030CRUComponent extends BasicCruPageComponent<ASS12030Detail> 
   /** 支出類型下拉選項 */
   subPayTypeOptions: { value: string; label: string }[] = getSYS1000Options('SUB_PAY_TYPE');
 
-  /** 商品類型下拉選項 */
-  prodTypeOptions: { value: string; label: string }[] = getSYS1000Options('PROD_TYPE');
+
 
   /** 品項編號下拉選項：包含 PROD_TYPE */
   goodsIdOptions: GoodsOption[] = [];
@@ -171,15 +170,6 @@ export class ASS12030CRUComponent extends BasicCruPageComponent<ASS12030Detail> 
       optionValue: 'value',
       options: () => this.whIdOptions,
       validate: [validateRequired],
-    },
-    {
-      field: 'PROD_TYPE',
-      header: '商品類型',
-      type: 'dropdown',
-      optionLabel: 'label',
-      optionValue: 'value',
-      options: () => this.prodTypeOptions,
-      // 【需求2】已移除 validate: [validateRequired]，免除必填檢查
     },
     { field: 'NOTES', header: '說明', type: 'input' },
   ];
@@ -399,9 +389,8 @@ export class ASS12030CRUComponent extends BasicCruPageComponent<ASS12030Detail> 
             // 避免停用部門不在下拉選項中，導致畫面無法顯示名稱
             this.ensureEntrustOrgOption(orgId, orgName);
 
-            // 【需求1】移除 EMP_ID 的自動帶入，保留表單現有選取的採購申請人
+            // 【需求1】移除 EMP_ID、表頭 ORG_ID 的自動帶入，保留表單現有選取值
             this.dataForm.patchValue({
-              ORG_ID: orgId || this.dataForm.get('ORG_ID')?.value || '',
               APPLY_DATE: d?.Header?.APPLY_DATE ? new Date(String(d.Header.APPLY_DATE)) : this.dataForm.get('APPLY_DATE')?.value,
               NOTES: d?.Header?.NOTE ?? this.dataForm.get('NOTES')?.value ?? '',
             });
