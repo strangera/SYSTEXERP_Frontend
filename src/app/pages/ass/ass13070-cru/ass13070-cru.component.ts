@@ -64,7 +64,7 @@ export class ASS13070CRUComponent extends BasicCruPageComponent<ASS13070Handover
 
   public readonly dataForm = this.formBuilder.group({
     NEW_HOLD_ORG_ID: new FormControl<string | null>(null, [Validators.required]),
-    NEW_HOLD_EMP_ID: new FormControl<string | null>(null, [Validators.required]),
+    NEW_HOLD_EMP_ID: new FormControl<string | null>(null),
     NEW_USE_ORG_ID: new FormControl<string | null>(null, [Validators.required]),
     NEW_USE_EMP_ID: new FormControl<string | null>(null),
     TRANSFER_DATE: new FormControl<Date | null>(null, [Validators.required]),
