@@ -46,6 +46,7 @@ export interface QueryTLS25030Request {
   floors?: string;
   upd_date?: string;
   fine_status?: string;
+  violation_facts?: string; // 違約事項說明(模糊)
 
   pay_type?: string;
 
@@ -78,6 +79,8 @@ export interface QueryTLS25030Row {
 
   CRT_USR_No?: string;
   CRT_USR_Name?: string;
+  CRT_Org_ID?: string;   // 提報單位代碼
+  CRT_Org_Name?: string; // 提報單位名稱
 
   UPD_Date?: string;
 
@@ -85,6 +88,7 @@ export interface QueryTLS25030Row {
   payment_status_Name?: string;
 
   violation_otherdesc?: string;
+  Violation_Facts?: string; // 違約事項說明
 
   fine_status?: string;
 
@@ -108,6 +112,7 @@ export interface QueryTLS25030DetailResponse {
 
   fine_amount?: string;
   Violation_Facts?: string;
+  Handling_Improvement?: string; // 處理及檢討改善
   Violation_type?: string;
 
   violation_otherdesc?: string;
@@ -133,26 +138,31 @@ export interface QueryTLS25030DetailResponse {
 
 export interface InsertTLS25030Request {
   tlt_no: string;
-  talent_id: number;
   org_id: string;
   fine_date: string;
   fine_amount: number;
   Violation_type: string;
   pay_type: string;
-  deduct_date: string;
+  deduct_date: string | null; // 扣款日期(非必填)
 
   Violation_Facts?: string;
+  Handling_Improvement?: string; // 處理及檢討改善
   violation_otherdesc?: string;
   pay_otherdesc?: string;
 }
 
 export interface UpdateTLS25030Request {
   fine_no: string;
+  tlt_no: string;
+  org_id: string;
+  fine_date: string;
+  fine_amount: number;
   Violation_type: string;
   pay_type: string;
-  deduct_date: string;
+  deduct_date: string | null; // 扣款日期(非必填)
 
   Violation_Facts?: string;
+  Handling_Improvement?: string; // 處理及檢討改善
   violation_otherdesc?: string;
   pay_otherdesc?: string;
 }

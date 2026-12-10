@@ -92,10 +92,10 @@
           ></app-calendar>
         </div>
 
-        <!-- 開立單位 -->
+        <!-- 權責單位 -->
         <div class="col-12 md:col-6 lg:col-4">
           <app-dropdown
-            label="開立單位"
+            label="權責單位"
             controlName="org_id"
             [options]="orgOptions"
             optionLabel="label"
@@ -135,6 +135,17 @@
             [control]="dataForm.controls.pay_otherdesc"
             [submitted]="submitted"
           ></app-input-text>
+        </div>
+
+        <!-- 處理及檢討改善（非必填） -->
+        <div class="col-12">
+          <app-input-textarea
+            label="處理及檢討改善"
+            controlName="Handling_Improvement"
+            [control]="dataForm.controls.Handling_Improvement"
+            [submitted]="submitted"
+            [rows]="3"
+          ></app-input-textarea>
         </div>
       </div>
 

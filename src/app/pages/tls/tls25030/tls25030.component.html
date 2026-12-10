@@ -70,7 +70,7 @@
 
           <div class="col-12 md:col-6 lg:col-4">
             <app-dropdown
-              label="開立單位"
+              label="權責單位"
               controlName="org_id"
               [options]="orgOptions | async"
               optionLabel="label"
@@ -132,9 +132,18 @@
 
           <div class="col-12 md:col-6 lg:col-4">
             <app-input-text
-              label="建立者(工號)"
+              label="提報人(工號)"
               controlName="crt_usr_no"
               [control]="queryForm.controls.crt_usr_no"
+              [submitted]="submitted"
+            ></app-input-text>
+          </div>
+
+          <div class="col-12 md:col-6 lg:col-4">
+            <app-input-text
+              label="違約事項說明"
+              controlName="violation_facts"
+              [control]="queryForm.controls.violation_facts"
               [submitted]="submitted"
             ></app-input-text>
           </div>
@@ -172,7 +181,7 @@
     [queryFunction]="queryTLS25030ForReport"
     [lastQueryBody]="lastQueryBody"
     [showDelete]="false"
-    [showReportMode]="false"
+    [showReportMode]="true"
     [showCheckBox]="false"
     [selectedItems]="selectedItems"
     [editDisabled]="isEditDisabled"
