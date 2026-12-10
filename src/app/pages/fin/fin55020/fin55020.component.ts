@@ -44,8 +44,8 @@ export class FIN55020Component extends BasicQueryPageComponent<FIN55020Data> imp
   historyRequestBody: any;
   data: FIN55020Data[] = [];
   columns: ReportColumn[] = [
-    { field: 'VouDate', header: '傳票日期', format: formatDate, rowgroup: true },
-    { field: 'VouNo', header: '傳票號碼', rowgroup: true },
+    { field: 'VouDate', header: '傳票日期', format: formatDate },
+{ field: 'VouNo', header: '傳票號碼' },
     { field: 'PostFlag', header: '狀態', format: (value: string) => getSYS1000('PostFlag', value) },
     { field: 'AccCName', header: '科目名稱', align: 'left' },
     { field: 'ORG_ID', header: '部門' },
