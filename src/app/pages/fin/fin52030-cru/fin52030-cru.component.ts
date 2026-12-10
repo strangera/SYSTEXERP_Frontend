@@ -222,9 +222,9 @@ export class FIN52030CRUComponent extends BasicCruPageComponent<FIN52030Data> im
       {
         field: 'AccNo',
         header: '科目代號',
-        type: 'dropdown',
+        // 可直接輸入代號或名稱片段過濾（如「庫存現金-其他收入」），顯示「代號 - 名稱」
+        type: 'autoComplete',
         required: !0,
-        showClear: !1,
         disabled: () => this.service.accLoading(),
         options: () => this.service.accNoOptions(),
         optionLabel: 'label',
