@@ -149,15 +149,10 @@ export class TLS11010CRUComponent extends BasicCruPageComponent<any> implements 
 
     // --- 使用狀態選單邏輯 ---
     if (this.crudstatus === CRUDStatus.Create) {
-      // 新增畫面：固定四個選項，預設「未使用」
-      this.LOCATION_Status_Options = [
-        { value: '0', label: '未使用' },
-        { value: '2', label: '保留中' },
-        { value: '1', label: '使用中' },
-        { value: '3', label: '停用' },
-      ];
+      // 新增畫面：固定「未使用」且唯讀
+      this.LOCATION_Status_Options = [{ value: '0', label: '未使用' }];
       this.dataForm.patchValue({ LOCATION_Status: '0' });
-      this.dataForm.get('LOCATION_Status')?.enable();
+      this.dataForm.get('LOCATION_Status')?.disable();
     }
 
     if (this.crudstatus === CRUDStatus.Edit) {
@@ -178,6 +173,10 @@ export class TLS11010CRUComponent extends BasicCruPageComponent<any> implements 
             { value: '3', label: '停用' },
             { value: '0', label: '未使用' },
           ];
+          break;
+        case '3': // 停用：維持停用
+          this.LOCATION_Status_Options = [{ value: '3', label: '停用' }];
+          this.dataForm.get('LOCATION_Status')?.disable();
           break;
         case '1': // 使用中
         default:
