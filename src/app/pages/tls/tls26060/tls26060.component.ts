@@ -68,6 +68,7 @@ export class TLS26060Component extends BasicQueryPageComponent<TLS26060Data> imp
 
   queryForm = this.formBuilder.group({
     reportType: ['1'], // 報表類型
+    tlt_building: [null], // 館別 string[]
     floor: [null], // 樓層 string[]
     region: [null], // 區域 string[]
     bus_type: [null],//大分類
@@ -162,6 +163,10 @@ export class TLS26060Component extends BasicQueryPageComponent<TLS26060Data> imp
     { value: true, label: '含稅' },
     { value: false, label: '未稅' }
   ];
+  tlt_building_Options: any[] = [
+    { No: "A1", Name: "A1館" },
+    { No: "A2", Name: "A2館" }
+  ]; // 館別
   //#endregion
 
   constructor(

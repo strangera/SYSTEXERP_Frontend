@@ -364,6 +364,17 @@
             </span>
           </div>
           <div class="col-12 md:col-6 lg:col-4">
+            <app-multi-select
+              label="館別"
+              [control]="queryForm.controls.tlt_building"
+              [options]="tlt_building_Options"
+              optionLabel="Name"
+              optionValue="No"
+              [submitted]="submitted"
+            ></app-multi-select>
+          </div>
+
+          <div class="col-12 md:col-6 lg:col-4">
             <!-- 樓層 -->
             <app-multi-select
               label="樓層"

@@ -1,6 +1,6 @@
-import { ApiRequest } from '@shared/utils/rxjs-operators/validate-api-response';
 import { HttpClient } from '@angular/common/http';
 import { Injectable } from '@angular/core';
+import { ApiRequest } from '@shared/utils/rxjs-operators/validate-api-response';
 import { Observable } from 'rxjs';
 import { environment } from '../../../../environments/environment';
 // 查詢參數 Model
@@ -39,6 +39,7 @@ export interface TLS26060QueryRequest extends ApiRequest {
   event_enddate_c?: string; // 比較活動結束日期 - ISO 格式
 
   // 合約查詢條件
+  tlt_building?: string[]; // 館別
   floor?: string[]; // 樓層
   region?: string[]; // 區域
   bus_type?: string[]; // 大分類

@@ -1,9 +1,9 @@
 ﻿import { DatePipe, NgIf } from '@angular/common';
-import { isMonthlyReportType } from '@pages/tls/TLS30000/common/report-date-range.util';
 import { Component, OnInit } from '@angular/core';
 import { FormGroup, FormsModule, ReactiveFormsModule, Validators } from '@angular/forms';
 import { untilDestroyed } from '@ngneat/until-destroy';
 import { TranslateModule } from '@ngx-translate/core';
+import { isMonthlyReportType } from '@pages/tls/TLS30000/common/report-date-range.util';
 import { formatReportInt, formatReportRate } from '@pages/tls/TLS30000/common/report-number-format.util';
 import { DropDownListService, IDropdownItem } from '@service/utility/dropDownList.service';
 import { CalendarRangeComponent } from '@shared/components/calendar-range/calendar-range.component';
@@ -25,8 +25,8 @@ import { BasicQueryPageComponent } from '../../../shared/componentextends/basic-
 import { ButtonComponent } from '../../../shared/components/button/button.component';
 import { InputTextComponent } from '../../../shared/components/input-text/input-text.component';
 import { MenubarComponent } from '../../../shared/components/menubar/menubar.component';
-import { Tls26050CRUComponent } from './tls26050-cru/tls26050-cru.component';
 import { withFooterLabel } from './footer-label.util';
+import { Tls26050CRUComponent } from './tls26050-cru/tls26050-cru.component';
 
 @Component({
   selector: 'app-tls26050',
@@ -68,6 +68,7 @@ export class TLS26050Component extends BasicQueryPageComponent<TLS26050Data> imp
 
   queryForm = this.formBuilder.group({
     reportType: ['1'], // 報表類型
+    tlt_building: [null], // 館別 string[]
     floor: [null], // 樓層 string[]
     region: [null], // 區域 string[]
     bus_type: [null],//大分類
@@ -156,6 +157,10 @@ export class TLS26050Component extends BasicQueryPageComponent<TLS26050Data> imp
   bus_type_Option: IDropdownItem[] = []; // 大分類
   bus_class_Option: IDropdownItem[] = []; // 中分類
   org_id_Option: IDropdownItem[] = []; // 組織
+  tlt_building_Options: any[] = [
+    { No: "A1", Name: "A1館" },
+    { No: "A2", Name: "A2館" }
+  ]; // 館別
   // 稅別選項（含稅/未稅）
   taxOptions: any[] = [
     { value: true, label: '含稅' },
