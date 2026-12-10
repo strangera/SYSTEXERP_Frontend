@@ -1,4 +1,7 @@
 import { ApiRequest } from '@shared/utils/rxjs-operators/validate-api-response';
+/** QueryState key：進入 CRU 前的結果快照（返回時還原，不重打 API；CRU 儲存成功時清除） */
+export const ASS13090_RESULT_STATE_KEY = 'ASS13090_RESULT';
+
 export enum ResultLayoutMode {
   /** 攤提設定 */
   AmortizationSetting = 'setting',

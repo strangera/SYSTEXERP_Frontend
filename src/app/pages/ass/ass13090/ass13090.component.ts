@@ -1,6 +1,6 @@
 import { DatePipe, NgIf } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
-import { Component, OnInit, signal } from '@angular/core';
+import { Component, OnInit, ViewChild, signal } from '@angular/core';
 import { FormGroup, FormsModule, ReactiveFormsModule } from '@angular/forms';
 import { UntilDestroy, untilDestroyed } from '@ngneat/until-destroy';
 import { TranslateModule } from '@ngx-translate/core';
@@ -26,6 +26,7 @@ import { CRUDStatus } from '../../../shared/models/system/CRUDstatus';
 import { removeEmptyValues } from '../../../shared/utils/object-utils';
 import { ApiResponse } from '../../../shared/utils/rxjs-operators/validate-api-response';
 import {
+  ASS13090_RESULT_STATE_KEY,
   AmorASS13090Request,
   AmorASS13090Response,
   AmortizeASS13090Request,
@@ -73,6 +74,15 @@ const ASS13090_COLUMNS_UNAMORTIZED: ReportColumn[] = [
 
 type DateOrString = Date | string | null;
 
+/** 進入 CRU 前的結果快照 */
+interface ResultSnapshot {
+  layoutMode: ResultLayoutMode;
+  data: QueryASS13090QueryDataRow[];
+  totalRecords: number;
+  lastQueryBody: Record<string, unknown>;
+  selectedRows: QueryASS13090QueryDataRow[];
+}
+
 //3.1.3.9 資產攤提作業
 @UntilDestroy()
 @Component({
@@ -115,6 +125,11 @@ export class ASS13090Component extends BasicQueryPageComponent<QueryASS13090Quer
     pageSize: [1000],
     pageIndex: [1],
   });
+
+  /** 記錄上次結果版型的 QueryState key（獨立於查詢條件，供返回時還原） */
+  private readonly LAYOUT_STATE_KEY = 'ASS13090_LAYOUT';
+
+  @ViewChild(TableReportComponent) private readonly tableReport?: TableReportComponent;
 
   data: QueryASS13090QueryDataRow[] | AmorASS13090Response[] = [];
   totalRecords = 0;
@@ -206,7 +221,21 @@ export class ASS13090Component extends BasicQueryPageComponent<QueryASS13090Quer
   }
 
   ngOnInit(): void {
-    this.initializePage('ASS13090', 'ass/ass13090cru', this.queryForm, frm => this.onSubmit(frm));
+    // 從 CRU 返回時，依上次的結果版型（查詢／攤提設定）還原，而非一律回查詢版型
+    this.initializePage('ASS13090', 'ass/ass13090cru', this.queryForm, frm => {
+      // 有進入 CRU 前存下的快照就直接還原（不打 API），否則依上次版型重查
+      const snapshot = this.queryStateService.getQueryStateValue(ASS13090_RESULT_STATE_KEY) as ResultSnapshot | null | undefined;
+      if (snapshot) {
+        this.restoreResultSnapshot(snapshot);
+        return;
+      }
+      this.submitByLayoutMode(
+        frm,
+        this.queryStateService.getQueryStateValue(this.LAYOUT_STATE_KEY) === ResultLayoutMode.AmortizationSetting
+          ? ResultLayoutMode.AmortizationSetting
+          : ResultLayoutMode.Query,
+      );
+    });
     this.loadDropdownOptions();
   }
 
@@ -234,6 +263,8 @@ export class ASS13090Component extends BasicQueryPageComponent<QueryASS13090Quer
         this.resultLayoutMode = layoutMode;
         this.applyResultTableLayout(layoutMode);
         this.selectedRows = [];
+        this.queryStateService.clearQueryState(ASS13090_RESULT_STATE_KEY); // 重新查詢，舊快照作廢
+        this.queryStateService.setQueryState(this.LAYOUT_STATE_KEY, layoutMode);
         this.queryStateService.setQueryState(this.ProgNo, raw);
         this.tableLoading.set(true);
         this.queryASS13090ForReport(this.lastQueryBody)
@@ -365,14 +396,44 @@ export class ASS13090Component extends BasicQueryPageComponent<QueryASS13090Quer
 
   override onEdit(data: QueryASS13090QueryDataRow): void {
     if (this.hasPermission(this.Actions.Edit)) {
+      this.saveResultSnapshot();
       this.navigateWithState(CRUDStatus.Edit, data);
     }
   }
 
   override onDetail(data: QueryASS13090QueryDataRow): void {
     if (this.hasPermission(this.Actions.Query)) {
+      this.saveResultSnapshot();
       this.navigateWithState(CRUDStatus.Read, data);
     }
+  }
+
+  /** 進入 CRU 前存下結果（含捲動載入／排序後的資料），返回時還原而不重打 API */
+  private saveResultSnapshot(): void {
+    const table = this.tableReport;
+    const rows = (table?.data ?? this.data) as QueryASS13090QueryDataRow[];
+    // 表格內部排序不會回報給父層，這裡讀出目前排序，讓還原後排序箭頭與後續載入更多的排序一致
+    const sort = table?.multiSortMeta;
+    const body: Record<string, unknown> = { ...(table?.lastQueryBody ?? this.lastQueryBody ?? {}) };
+    if (sort?.length) body['SortBy'] = sort.map(s => ({ field: s.field, order: s.order }));
+    this.queryStateService.setQueryState(ASS13090_RESULT_STATE_KEY, {
+      layoutMode: this.resultLayoutMode,
+      data: [...rows],
+      totalRecords: table?.totalRecords ?? this.totalRecords,
+      lastQueryBody: body,
+      selectedRows: [...this.selectedRows],
+    } satisfies ResultSnapshot);
+  }
+
+  private restoreResultSnapshot(s: ResultSnapshot): void {
+    this.resultLayoutMode = s.layoutMode;
+    this.applyResultTableLayout(s.layoutMode);
+    this.lastQueryBody = s.lastQueryBody;
+    this.data = s.data;
+    this.totalRecords = s.totalRecords;
+    this.selectedRows = [];
+    // table-report 在資料變動時會重置勾選，需等資料套用後再還原
+    setTimeout(() => (this.selectedRows = s.selectedRows));
   }
 
   /** 將 table 傳入的 body（分頁／排序）與目前表單合併成 API request */
