@@ -26,6 +26,7 @@ import { ButtonComponent } from '../../../shared/components/button/button.compon
 import { InputTextComponent } from '../../../shared/components/input-text/input-text.component';
 import { MenubarComponent } from '../../../shared/components/menubar/menubar.component';
 import { Tls26050CRUComponent } from './tls26050-cru/tls26050-cru.component';
+import { withFooterLabel } from './footer-label.util';
 
 @Component({
   selector: 'app-tls26050',
@@ -532,6 +533,6 @@ export class TLS26050Component extends BasicQueryPageComponent<TLS26050Data> imp
       team_name: `${i.team_name ?? ''}`,
       division_name: `${i.division_name ?? ''}`
     }));
-    return [...transform(sumData), ...transform(allData)];
+    return [...transform(sumData), ...transform(allData)].map(withFooterLabel); // 匯出 footer 標籤：A1總計/A2總計/總計
   }
 }
