@@ -261,8 +261,8 @@ export class FIN52030CRUComponent extends BasicCruPageComponent<FIN52030Data> im
       {
         field: 'ORG_ID',
         header: '組織代號',
-        type: 'dropdown',
-        showClear: !1,
+        // 同科目代號：可直接輸入代號或名稱片段過濾
+        type: 'autoComplete',
         options: () => this.service.orgNoOptions(),
         optionLabel: 'label',
         optionValue: 'value',
@@ -377,7 +377,8 @@ export class FIN52030CRUComponent extends BasicCruPageComponent<FIN52030Data> im
 
         case 'ORG_ID':
           // 設定目前選擇的組織代號
-          this.selectedOrgId.set(String(event.value));
+          // 輸入對不到選項時會被清成 null，不要把 "null" 寫進新增列預設值
+          if (event.value) this.selectedOrgId.set(String(event.value));
           result[index].SubDetailNo = '';
           break;
         case 'NoteDesc':
