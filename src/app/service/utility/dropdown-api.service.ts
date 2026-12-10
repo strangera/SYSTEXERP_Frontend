@@ -272,6 +272,13 @@ export class DropdownApiService {
     );
   }
 
+  /** 依登入使用者權限回傳可選組織清單 */
+  queryPermittedOrg(): Observable<Option[] | null> {
+    return this.queryAndMapDropdown<IDropdownItem>('/queryPermittedOrg_DropDownList', 'No', 'Name').pipe(
+      shareReplay({ bufferSize: 1, refCount: true })
+    );
+  }
+
   /** 查詢資產大分類(FACLASSM)資料表下拉選單 - 回傳 B_CLASS_ID / B_CLASS_NAME */
   queryFaClassM(body: FaClassMQuery = {}): Observable<Option[] | null> {
     const endpoint = '/ASS0000/ASS1000/queryFACLASSM_DropDownList';
@@ -1126,6 +1133,13 @@ export class DropdownApiService {
   queryTltTalent(): Observable<Option[] | null> {
     return this.queryAndMapDropdown<IDropdownItem>('/queryTLTTALENT_DropDownList', 'No', 'Name').pipe(
       shareReplay({ bufferSize: 1, refCount: true }) // 避免重複查詢;
+    );
+  }
+
+  /** 依登入使用者權限回傳可選專櫃編號清單 */
+  queryPermittedTltNo(): Observable<Option[] | null> {
+    return this.queryAndMapDropdown<IDropdownItem>('/queryPermittedTltNo_DropDownList', 'No', 'Name').pipe(
+      shareReplay({ bufferSize: 1, refCount: true })
     );
   }
 

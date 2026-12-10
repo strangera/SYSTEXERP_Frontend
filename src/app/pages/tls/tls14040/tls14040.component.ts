@@ -265,7 +265,7 @@ export class Tls14040Component extends BasicQueryPageComponent<Garantee_Ticket> 
 
     // 組織 下拉
     this.tls14030Service
-      .querySYS3100_DropDownList({})
+      .queryPermittedOrg()
       .subscribe((response) => {
         this.orgOption = response.Data.map((item: apiOption) => ({
           No: item.No,
@@ -278,7 +278,7 @@ export class Tls14040Component extends BasicQueryPageComponent<Garantee_Ticket> 
 
     /// 專櫃編號 下拉
     this.tls14030Service
-      .queryTLTTALENT_DropDownList({})
+      .queryPermittedTltNo()
       .subscribe((response) => {
         this.tlt_noListOption = response.Data.map((item: apiOption) => ({
           No: item.No,

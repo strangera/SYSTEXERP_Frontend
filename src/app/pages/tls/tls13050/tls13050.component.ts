@@ -119,7 +119,7 @@ export class TLS13050Component extends BasicQueryPageComponent<TLS13050QueryItem
         }));
       });
     // 組織代碼/名稱
-    this.dropDownListService.querySYS3100_DropDownList()
+    this.dropDownListService.queryPermittedOrg_DropDownList()
       .pipe(untilDestroyed(this))
       .subscribe(res => {
         this.organizationCodeOptions = (res.Data || []).map(item => ({
@@ -129,7 +129,7 @@ export class TLS13050Component extends BasicQueryPageComponent<TLS13050QueryItem
         }));
       });
     // 專櫃編號
-    this.dropDown.queryTLTTALENTDropDownList()
+    this.dropDown.queryPermittedTltNo()
       .pipe(untilDestroyed(this))
       .subscribe(res => {
         this.tltNoOptions = (res ?? []).map(item => ({

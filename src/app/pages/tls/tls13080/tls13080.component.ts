@@ -56,11 +56,11 @@ export class TLS13080Component extends BasicQueryPageComponent<Tls13080Response>
     PageIndex: [1],
   });
 
-  tlt_noListOptions = this.dropdown.queryTltTalent();
+  tlt_noListOptions = this.dropdown.queryPermittedTltNo();
   bus_typeOptions = this.dropdown.queryTltBusType();
   tlt_term_typeOptions = getSYS1000Options('tlt_term_type');
   ven_uniform_noOptions = this.dropdown.queryPos2013({ VEN_Flag: '' });
-  org_idOptions = this.dropdown.querySys3100();
+  org_idOptions = this.dropdown.queryPermittedOrg();
   capItemDetails: IAPS1003Item[] = [];
 
   isAllSelected = false;

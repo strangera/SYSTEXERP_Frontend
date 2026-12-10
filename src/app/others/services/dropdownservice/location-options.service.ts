@@ -60,6 +60,19 @@ export class LocationOptionsService {
       );
   }
 
+  //組織代碼（依使用者權限）
+  getPermittedOrgOptions(): Observable<any[]> {
+    return this.http
+      .post<any>(`${this.apiUrl}/queryPermittedOrg_DropDownList`, {})
+      .pipe(
+        map((res) => res?.Data?.map((x: any) =>
+        ({
+          label: `${x.No} - ${x.Name}`,
+          value: x.No
+        })) ?? [])
+      );
+  }
+
   //營業型態 - 接受 SYS_Type 參數
   getPaperTypeOptions(sysType: string): Observable<any[]> {
     const requestBody = {

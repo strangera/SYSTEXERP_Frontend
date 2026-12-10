@@ -350,7 +350,7 @@ export class QueryComponent extends BasicQueryPageComponent<ContractItem> implem
     });
 
     // 載入組織
-    this.sharedDropdownService.getOrgOptions().subscribe({
+    this.sharedDropdownService.getPermittedOrgOptions().subscribe({
       next: (options) => this.organizationCodeOptions = options,
       error: () => this.organizationCodeOptions = []
     });

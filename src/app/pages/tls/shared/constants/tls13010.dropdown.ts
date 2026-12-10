@@ -312,7 +312,7 @@ export class TLS13010DropdownService {
       building: this.locationService.getBuildingOptions(),
       floor: this.locationService.getFloorOptions(),
       region: this.locationService.getRegionOptions(),
-      org: this.locationService.getOrgOptions(),
+      org: this.locationService.getPermittedOrgOptions(),
       location: this.locationService.getLocationOptions(),
       paperType: this.locationService.getPaperTypeOptions('T101')
     }).pipe(

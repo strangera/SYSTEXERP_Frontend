@@ -73,10 +73,10 @@ export class TLS13060Component extends BasicQueryPageComponent<TLS13060ResponseI
   columnGroup = TLS13060_columnGroup;
   lastQueryBody: TLS13060QueryRequest | null = null;
   vandorCategoryOptions = this.dropdown.queryPos2013({ VEN_Flag: '' });
-  tlt_nocationOptions = this.dropdown.queryTltTalent();
+  tlt_nocationOptions = this.dropdown.queryPermittedTltNo();
   locationOptions = this.dropdown.queryPos2002();
   building_noList = this.dropdown.querySys3800();
-  org_idList = this.dropdown.querySys3100();
+  org_idList = this.dropdown.queryPermittedOrg();
   tlt_openflagOptions = getSYS1000Options('tlt_openflag');
   tlt_term_typeOptions = getSYS1000Options('tlt_term_type');
   paytypeOptions = getSYS1000Options('paytype');

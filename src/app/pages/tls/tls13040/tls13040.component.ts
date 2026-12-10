@@ -214,7 +214,7 @@ export class TLS13040Component extends BasicQueryPageComponent<any> implements O
       .subscribe((data) => (this.bus_typeOptions = data));
 
     this.dropdownApiService
-      .queryTltTalent()
+      .queryPermittedTltNo()
       .pipe(untilDestroyed(this))
       .subscribe((v) => {
         this.CounterOptions = (v || []).map((x: any) => ({
@@ -240,7 +240,7 @@ export class TLS13040Component extends BasicQueryPageComponent<any> implements O
       .subscribe((res) => (this.BUILDING_NO_Options = res));
 
     this.tls11010Service
-      .getOrgOptions()
+      .getPermittedOrgOptions()
       .pipe(untilDestroyed(this))
       .subscribe((res) => {
         this.OrganizationCodeOptions = (res ?? []).map((x: any) => ({

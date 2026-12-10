@@ -475,7 +475,7 @@ export class Step2DeductionComponent implements OnInit, OnChanges, OnDestroy {
 
   // ========== 選項載入 ==========
   private loadOrgOptions(): void {
-    const sub = this.locationOptionsService.getOrgOptions().subscribe({
+    const sub = this.locationOptionsService.getPermittedOrgOptions().subscribe({
       next: (options) => {
         this.orgOptions = options;
         this.clearColumnCache();

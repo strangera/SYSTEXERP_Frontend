@@ -71,6 +71,11 @@ export class Tls12060Service {
     return this.http.post<any>(`${environment.ApiUrl}/queryTLTTALENT_DropDownList`, body);
   }
 
+  //依使用者權限回傳可選專櫃編號清單
+  queryPermittedTltNo(body: any = {}): Observable<any> {
+    return this.http.post<any>(`${environment.ApiUrl}/queryPermittedTltNo_DropDownList`, body);
+  }
+
   //查詢 館別(SYS3800)
   querySYS3800_DropDownList(body: any): Observable<any> {
     return this.http.post<any>(`${environment.ApiUrl}/querySYS3800_DropDownList`, body);

@@ -187,7 +187,7 @@ export class TLS13030Component extends BasicQueryPageComponent<any> implements O
       .subscribe((res) => (this.BUILDING_NO_Options = res));
 
     this.tls13030Service
-      .getSYS3100DropDownList()
+      .getPermittedOrgDropDownList()
       .pipe(
         map(opts => opts.map(o => ({
           value: o.value,
@@ -197,7 +197,7 @@ export class TLS13030Component extends BasicQueryPageComponent<any> implements O
       )
       .subscribe(opts => (this.organizationOptions = opts));
 
-    this.dropdownApiService.queryTltTalent()
+    this.dropdownApiService.queryPermittedTltNo()
       .pipe(untilDestroyed(this))
       .subscribe(v => {
         this.CounterOptions = (v || []).map((x) => ({

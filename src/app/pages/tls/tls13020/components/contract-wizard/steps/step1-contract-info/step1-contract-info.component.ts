@@ -326,7 +326,7 @@ export class Step1ContractInfoComponent implements OnInit, OnChanges, OnDestroy 
     // 載入 API 選項
     forkJoin({
       busTypes: this.sharedDropdownService.getBustypeOptions(),
-      orgs: this.locationOptionsService.getOrgOptions(),
+      orgs: this.locationOptionsService.getPermittedOrgOptions(),
       paperTypes: this.sharedDropdownService.getPaperTypeOptions('T101'),
       vendors: this.vendorCategoryService.getVendorCategoryNoNameOptionsForCru(),
       banks: this.sharedDropdownService.getBankOptions(),

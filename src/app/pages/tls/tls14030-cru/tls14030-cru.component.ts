@@ -314,7 +314,7 @@ export class Tls14030CRUComponent extends BasicCruPageComponent<Garantee_Ticket>
       }));
     });
 
-    this.tls14030Service.queryTLTTALENT_DropDownList({}).subscribe((response) => {
+    this.tls14030Service.queryPermittedTltNo().subscribe((response) => {
       this.tlt_noListOption = response.Data.map((item: apiOption) => ({
         No: item.No,
         Label: `${item.No}-${item.Name}`,

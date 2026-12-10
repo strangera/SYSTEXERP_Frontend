@@ -91,7 +91,7 @@ export class TLS14020Component extends BasicQueryPageComponent<ContractItem> imp
     { field: 'template_name', header: '合約書版號', visible: true, width: '70px' },
   ];
   // 下拉選單選項
-  tlt_noListOptions = this.dropdown.queryTltTalent();
+  tlt_noListOptions = this.dropdown.queryPermittedTltNo();
   businessTypeOptions: any[] = [];
   vendorOptions: any[] = [];
   locationOptions: any[] = [];
@@ -210,7 +210,7 @@ export class TLS14020Component extends BasicQueryPageComponent<ContractItem> imp
       building: this.locationService.getBuildingOptions(),
       floor: this.locationService.getFloorOptions(),
       region: this.locationService.getRegionOptions(),
-      org: this.locationService.getOrgOptions(),
+      org: this.locationService.getPermittedOrgOptions(),
       location: this.locationService.getLocationOptions(),
       paperType: this.locationService.getPaperTypeOptions('T101')
     }).subscribe({

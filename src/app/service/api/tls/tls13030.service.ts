@@ -104,4 +104,18 @@ getAPS1003DropDownList(): Observable<Array<{ label: string; value: string }>> {
         catchError(this.errorHandler.handleError)
       );
   }
+
+  getPermittedOrgDropDownList(): Observable<Array<{ label: string; value: string }>> {
+    return this.http
+      .post<ApiResponse<DropDownItem[]>>(`${this.apiUrl}/queryPermittedOrg_DropDownList`, {})
+      .pipe(
+        map((res) =>
+          (res?.Data ?? []).map((x) => ({
+            label: x?.Name ?? '',
+            value: x?.No ?? ''
+          }))
+        ),
+        catchError(this.errorHandler.handleError)
+      );
+  }
 }
