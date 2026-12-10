@@ -1,4 +1,7 @@
-import { Component, OnInit } from '@angular/core';
+import { Component, DestroyRef, OnInit, inject } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { DialogModule } from 'primeng/dialog';
+import { TableModule } from 'primeng/table';
 import { FormGroup, FormsModule, ReactiveFormsModule, Validators } from '@angular/forms';
 import { untilDestroyed } from '@ngneat/until-destroy';
 import { TranslateModule } from '@ngx-translate/core';
@@ -17,7 +20,7 @@ import { MultiSelectComponent } from '../../../shared/components/multi-select/mu
 import { formatDate, formatDateTime } from '../../../others/component/table/table.model';
 import { apiOption, option, tblUser } from '../../../shared/models/sys/sysb000.model';
 import { UserData } from '../../../shared/models/sys/user.model';
-import { Sys0110Service } from './../../../service/api/sys/sys0110.service';
+import { Sys0110Service, SyncWrsUserResult } from './../../../service/api/sys/sys0110.service';
 import { user_priorityOptions } from './sys0110.model';
 
 // 4-2-1-1 使用者基本資料維護
@@ -36,6 +39,8 @@ import { user_priorityOptions } from './sys0110.model';
     CalendarRangeComponent,
     TableReportComponent,
     TranslateModule,
+    DialogModule,
+    TableModule,
   ],
 })
 
@@ -106,6 +111,15 @@ export class SYS0110Component extends BasicQueryPageComponent<UserData> implemen
   userStatusOptions: option[] = [];
   userTypeOptions: option[] = [];
 
+  // 網路對帳
+  private readonly destroyRef = inject(DestroyRef);
+  wrsSyncing = false;
+  wrsResultVisible = false;
+  wrsResults: SyncWrsUserResult[] = [];
+  get wrsSuccessCount(): number {
+    return this.wrsResults.filter((r) => r.success).length;
+  }
+
   constructor(
     private readonly sysb400Service: Sysb400Service,
     public readonly sys0110Service: Sys0110Service,
@@ -143,6 +157,26 @@ export class SYS0110Component extends BasicQueryPageComponent<UserData> implemen
       });
     });
   }
+  // 網路對帳：把勾選帳號同步到網路對帳平台
+  onSyncWrs(): void {
+    const userNos = this.selectedItems.map((item) => item.user_No).filter((no) => !!no);
+    if (userNos.length === 0 || !this.hasPermission(this.Actions.Edit)) return;
+    this.messageService.confirm({
+      header: '網路對帳',
+      message: `確定要將選取的 ${userNos.length} 筆帳號同步到網路對帳平台嗎？`,
+      accept: () => {
+        this.wrsSyncing = true;
+        this.sys0110Service.syncUsersToWrs({ user_Nos: userNos }).pipe(
+          finalize(() => this.wrsSyncing = false),
+          takeUntilDestroyed(this.destroyRef),
+        ).subscribe((res) => {
+          this.wrsResults = res.Data || [];
+          this.wrsResultVisible = true;
+        });
+      },
+    });
+  }
+
   // 刪除項目
   onDelete(data: tblUser | tblUser[]): void {
     this.messageService.confirm({
