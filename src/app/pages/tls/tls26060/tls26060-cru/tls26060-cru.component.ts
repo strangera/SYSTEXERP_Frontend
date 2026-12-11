@@ -14,15 +14,8 @@ import { getSYS1000Options } from 'src/app/service/system/sys1000.service';
 // 新增各櫃層級明細 Modal，比照 TLS32040/32050、TLS26050 的做法（Dialog + app-table-report）：
 // 內容改呼叫 TLS26070Service.queryTLS26070，欄位比照 TLS26070 現有 columns 定義。
 //
-// ⚠️ 查詢條件疊加限制（跟 TLS26050 同一個已知風險，這裡更明顯）：TLS26070QueryRequest 沒有
-// team_name/division_name 篩選參數（跟 TLS26060Request 欄位一致：floor/region/bus_type/bus_class/
-// tlt_kind/tlt_term_type/org_id/tlt_no/tax）。TLS26060Response（已讀後端模型確認）比 TLS26050Response
-// 還少：連 bus_type/bus_type_name 代碼欄位都沒有（TLS26060 本來就是「中分類」層級報表，只有
-// bus_class_name 名稱、沒有中分類代碼），所以這裡唯一能疊加、且在 TLS26070QueryRequest 有對應篩選
-// 參數的欄位只剩 tlt_kind（櫃別代碼）。team_name/division_name/bus_class_name 都只能當 Modal 標題
-// 顯示脈絡，無法送進查詢條件——這是已跟需求方確認過的已知精準度落差（見 SPEC-業績報表各櫃層級下鑽
-// 的「已知風險」段落），使用時 Modal 顯示的會是「主查詢條件 + 該列櫃別」範圍內的各櫃明細，不會精準
-// 縮到單一 TEAM/組別/中分類。
+// 查詢條件疊加：TLS26070QueryRequest 沒有 team_name/division_name 篩選參數，這兩個只能當 Modal 標題脈絡；
+// 可疊加的列欄位為 bus_type/bus_class（大/中分類代碼）與 tlt_kind（櫃別）。
 @Component({
   selector: 'app-tls26060-cru',
   standalone: true,
@@ -63,7 +56,7 @@ export class Tls26060CRUComponent implements OnChanges {
   }
 
   // 沿用主查詢頁的 lastQueryBody，疊加被點擊列可用且真的對得上 TLS26070QueryRequest 篩選參數的欄位
-  // （TLS26060Data 沒有 bus_type/org_id 這類代碼欄位，只有 tlt_kind 可用）
+  // （bus_type/bus_class 大/中分類代碼、tlt_kind 櫃別）
   private buildRequest(): TLS26070QueryRequest {
     const q = this.queryConditions ?? {};
     const row = this.rowData!;
@@ -73,6 +66,8 @@ export class Tls26060CRUComponent implements OnChanges {
       : undefined;
     return {
       ...q,
+      bus_type: row.bus_type ? [row.bus_type] : q.bus_type,
+      bus_class: row.bus_type && row.bus_class ? [[row.bus_type, row.bus_class]] : q.bus_class,
       tlt_kind: kindCode ? [kindCode] : (q.tlt_kind ?? null),
     } as TLS26070QueryRequest;
   }

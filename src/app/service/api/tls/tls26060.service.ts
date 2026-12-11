@@ -61,6 +61,8 @@ export interface TLS26060Data {
   division_no?: string; // 組別編號（後端回傳可能包含）
   division_name: string; // 部門名稱
   tlt_kind: string; // 櫃別
+  bus_type?: string; // 大分類代碼
+  bus_class?: string; // 中分類代碼
   bus_class_name: string; // 大分類名稱
   preorder_amt_now: number; // 當期預售金額(含稅)
   preorder_namt_now: number; // 當期預售金額(未稅)
