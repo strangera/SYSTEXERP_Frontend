@@ -25,7 +25,7 @@ import { ReportSignatureComponent } from '@shared/biz-components/report-signatur
   selector: 'app-fin55100',
   templateUrl: './fin55100.component.html',
   standalone: true,
-  imports: [ReportSignatureComponent, 
+  imports: [ReportSignatureComponent,
     TableSubheaderGroupingComponent,
     ButtonModule, MenubarComponent, AccordionModule, AsyncPipe,
     FormsModule, ReactiveFormsModule, RadiobuttonComponent,
@@ -92,18 +92,39 @@ export class FIN55100Component extends BasicQueryPageComponent<QueryFIN55100Resp
 
       this.fin55100Service.queryFIN55100(requestBody).pipe(finalize(() => this.loading = false), untilDestroyed(this)).subscribe(response => {
         // 資料處理邏輯與 FIN55100 相同
-        this.data = response.Data.slice(0, response.Data.length - 1).map((item: QueryFIN55100Response) => ({
-          ...item,
-          STYPE_NAME: (item.STYPE_ID || '') + ' ' + item.STYPE_NAME,
-        }))
-          // 幫我把LTYPE_NAME為營業費用的LTYPE_ID改為null 還有STYPE_NAME為"營業毛利 合計"的LTYPE_NAME改為"營業毛利"和LTYPE_ID改為null
+        this.data = response.Data
+          .slice(0, response.Data.length - 1)
+          .map((item: QueryFIN55100Response) => ({
+            ...item,
+            STYPE_NAME: (item.STYPE_ID || '') + ' ' + item.STYPE_NAME,
+          }))
           .map((item: QueryFIN55100Response) => {
+
             if (item.STYPE_NAME?.trim() === '營業損益 合計') {
-              return { ...item, LTYPE_NAME: '營業損益', LTYPE_ID: null };
+              return {
+                ...item,
+                LTYPE_NAME: '營業損益',
+                LTYPE_ID: null
+              };
             }
+
             if (item.STYPE_NAME?.trim() === '營業毛利 合計') {
-              return { ...item, LTYPE_NAME: '營業毛利', LTYPE_ID: null };
+              return {
+                ...item,
+                LTYPE_NAME: '營業毛利',
+                LTYPE_ID: null
+              };
             }
+
+            // 新增：稅前損益獨立顯示
+            if (item.STYPE_NAME?.trim() === '稅前損益') {
+              return {
+                ...item,
+                LTYPE_NAME: '稅前損益',
+                LTYPE_ID: null
+              };
+            }
+
             return item;
           });
         this.totalRecords = response.TotalCount - 1;
