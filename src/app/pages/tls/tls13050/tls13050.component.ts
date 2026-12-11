@@ -57,7 +57,7 @@ export class TLS13050Component extends BasicQueryPageComponent<TLS13050QueryItem
     perf_edate: [null as Date | null],
     pageSize: [1000],
     pageIndex: [1], // 你將初始頁碼改為 1
-    SortBy: [[{ field: 'check_day', order: 0 }]]
+    SortBy: [[{ field: 'check_day', order: 0 },{ field: 'cag_bdate', order: 1 },{ field: 'cag_edate', order: 1 }]]
   });
 
   floorOptions: any = [];
@@ -132,10 +132,7 @@ export class TLS13050Component extends BasicQueryPageComponent<TLS13050QueryItem
     this.dropDown.queryPermittedTltNo()
       .pipe(untilDestroyed(this))
       .subscribe(res => {
-        this.tltNoOptions = (res ?? []).map(item => ({
-          ...item,
-          label: `${item.value} - ${item.label}`
-        }));
+        this.tltNoOptions = res ?? [];
       });
   }
 
@@ -173,7 +170,7 @@ export class TLS13050Component extends BasicQueryPageComponent<TLS13050QueryItem
       Offset: 0,
       SortBy: Array.isArray(formValue.SortBy) && formValue.SortBy.length > 0
         ? formValue.SortBy
-        : [{ field: 'check_day', order: 0 }],
+        : [{ field: 'check_day', order: 0 },{ field: 'cag_bdate', order: 1 },{ field: 'cag_edate', order: 1 }],
       tlt_floorList: formValue.tlt_floorList ?? [],
       tlt_bdate_start: this.formatQueryDate(formValue.tlt_bdate_start),
       tlt_bdate_end: this.formatQueryDate(formValue.tlt_bdate_end),
