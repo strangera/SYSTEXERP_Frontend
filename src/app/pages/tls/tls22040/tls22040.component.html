@@ -29,7 +29,7 @@
 
 <div class="card">
   <app-table-report tableKey="TLS22040" dataKey="RowKey" [data]="data" [columns]="columns" [showCheckBox]="false"
-    [totalRecords]="totalRecords" [loading]="loading" [columnGroup]="columnGroup4" [showManage]="true"
-    [showDelete]="false" [showDetail]="false" [showEdit]="false" [addButton]="addButton" [lastQueryBody]="lastQueryBody"
-    [queryFunction]="tableQueryFunction"></app-table-report>
+    [totalRecords]="totalRecords" [loading]="loading" [columnGroup]="columnGroup4" [showManage]="false"
+    [showDelete]="false" [showDetail]="false" [showEdit]="false" [lastQueryBody]="lastQueryBody"
+    [queryFunction]="tableQueryFunction" (linkClick)="onLinkClick($event)"></app-table-report>
 </div>

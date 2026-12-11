@@ -13,8 +13,17 @@ import { ButtonComponent } from '../../../shared/components/button/button.compon
 import { CalendarRangeComponent } from '../../../shared/components/calendar-range/calendar-range.component';
 import { MultiSelectComponent } from '../../../shared/components/multi-select/multi-select.component';
 import { TableReportComponent } from '../../../shared/components/table-report/table-report.component';
-import { AddButton, formatDate, ReportColumn } from '../../../shared/components/table-report/table-report.model';
+import { formatDate, ReportColumn } from '../../../shared/components/table-report/table-report.model';
 import { createPaginationConfig } from '../../../others/component/table/table.model';
+
+/** 列表一列（只列明細導頁用到的欄位） */
+interface Tls22040ListRow {
+  TXN_Date: string;
+  MIG_Type: string;
+  MissCount?: number | null;
+  ExtraCount?: number | null;
+  [key: string]: unknown;
+}
 
 @Component({
   selector: 'app-tls22040',
@@ -61,25 +70,13 @@ export class TLS22040Component extends BasicQueryPageComponent<any> implements O
     { field: 'UpMaxNum', header: '上傳大平台筆數', visible: true, groupField: 'Tumkey DB 回覆時間' },
     { field: 'LastUpTime', header: '最後上傳大平台時間', visible: true, groupField: 'Tumkey DB 回覆時間' },
     { field: 'DiffNum', header: '差異筆數', visible: true },
+    { field: 'MissCount', header: '少上送筆數', visible: true, type: 'link', linkDisabled: (row: Tls22040ListRow) => !row?.MissCount },
+    { field: 'ExtraCount', header: '多上送筆數', visible: true, type: 'link', linkDisabled: (row: Tls22040ListRow) => !row?.ExtraCount },
   ];
 
   constructor(private tls22040Service: Tls22040Service) {
     super();
   }
-
-  /** 差異筆數不為 0 才可查看明細（正數：少上送、負數：多上送） */
-  canShowDetail = (rowData: any): boolean => {
-    return !!rowData.DiffNum;
-  };
-
-  addButton: AddButton[] = [
-    {
-      label: '查看明細',
-      icon: 'pi pi-eye',
-      action: (rowData: any) => this.onDetail(rowData),
-      disabled: (rowData: any) => !this.canShowDetail(rowData)
-    }
-  ];
 
   /** table-report 滾動載入/排序用：補上與 onSubmit 相同的資料整形 */
   tableQueryFunction = (body: any): Observable<any> =>
@@ -119,7 +116,6 @@ export class TLS22040Component extends BasicQueryPageComponent<any> implements O
       ...x,
       TXN_Date: this.formatToYMD(x.TXN_Date),
       RowKey: `${this.formatToYMD(x.TXN_Date)}_${x.MIG_Type}`,
-      canDetail: !!x.DiffNum,
     }));
   }
 
@@ -154,12 +150,14 @@ export class TLS22040Component extends BasicQueryPageComponent<any> implements O
     });
   }
 
-  override onDetail(row: any): void {
-    if (!row.canDetail) {
-      this.messageService?.warnBubble?.('此筆差異為 0，無法查看明細');
-      return;
-    }
+  /** 點少上送／多上送筆數：少上送帶 '1'、多上送帶 '2' 查明細 */
+  onLinkClick(event: { rowData: Tls22040ListRow; field: string }): void {
+    const diffType = event.field === 'MissCount' ? '1' : event.field === 'ExtraCount' ? '2' : null;
+    if (!diffType) return;
+    this.openDetail(event.rowData, diffType);
+  }
 
+  private openDetail(row: Tls22040ListRow, diffType: '1' | '2'): void {
     const payload = {
       PageSize: 0,
       PageIndex: 0,
@@ -168,14 +166,14 @@ export class TLS22040Component extends BasicQueryPageComponent<any> implements O
       SortBy: [],
       TXN_Date: this.formatDate(row.TXN_Date),
       MIG_Type: row.MIG_Type,
-      // 差異類型：正數 '1' 少上送、負數 '2' 多上送
-      Diff_Type: row.DiffNum > 0 ? '1' : '2',
+      Diff_Type: diffType,
     };
 
     this.tls22040Service.queryTLS22040_Detail(payload).subscribe({
       next: (res) => {
         const detailData = res?.Data ?? [];
-        const rowdataWithDetail = { ...row, details: detailData };
+        // Diff_Type 給明細頁判斷能不能重送（只有少上送可以）
+        const rowdataWithDetail = { ...row, Diff_Type: diffType, details: detailData };
         this.navigateWithState(CRUDStatus.Edit, rowdataWithDetail, this.queryForm.getRawValue());
       },
     });

@@ -58,7 +58,7 @@ export class TLS22040CRUComponent extends BasicCruPageComponent<any> implements 
     { field: 'Diff_Reason', header: '差異原因' },
   ];
 
-  /** 只有少上送（差異筆數為正）才可重送；多上送是已上送成功的發票，不提供重送 */
+  /** 只有從少上送（Diff_Type '1'）進來才可重送；多上送是已上送成功的發票，不提供重送 */
   canResend = false;
 
   constructor(
@@ -73,7 +73,7 @@ export class TLS22040CRUComponent extends BasicCruPageComponent<any> implements 
     this.dataForm = this.fb.group({});
     this.initializePage('TLS22040', this.dataForm);
     const stateData = history.state as any;
-    this.canResend = stateData.rowdata?.DiffNum > 0;
+    this.canResend = stateData.rowdata?.Diff_Type === '1';
     if (stateData.rowdata?.details) {
 
       this.data = stateData.rowdata.details.map((item: any, index: number) => ({
