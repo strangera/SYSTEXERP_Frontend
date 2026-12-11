@@ -412,6 +412,16 @@ export class FIN53010CRUComponent extends BasicCruPageComponent<QueryFIN53010Det
     return [...base, ...extra];
   });
 
+  /** 匯款銀行代號顯示 7 碼（銀行 3 碼 + 分行 4 碼）+ 銀行分行名稱；查無分行時退回銀行名稱 */
+  private formatFullBankNo(bnkNo: unknown, branchNo: unknown): string {
+    const bnk = String(bnkNo ?? '').trim();
+    if (!bnk) return '';
+    const full = bnk + String(branchNo ?? '').trim();
+    const name = this.service.bankBranchNameMap().get(full)
+      || this.bankNoOptionsForStep().find(o => String(o.value) === bnk)?.['Name'];
+    return name ? `${full} - ${name}` : full;
+  }
+
   /** 應付帳款「廠商/員工代號」顯示用選項：合併廠商 + 員工（欄位唯讀，僅供顯示名稱，員工付款時才對得上 label） */
   public readonly apVenOptions = computed(() => [...this.service.vendorOptions(), ...this.service.usrOptions()]);
 
@@ -528,7 +538,7 @@ export class FIN53010CRUComponent extends BasicCruPageComponent<QueryFIN53010Det
     { field: 'ACP_Amt', header: '金額', visible: true, format: v => reportFormatAmount(v), align: 'right', width: '100px' },
     { field: 'ACP_ExpectPayDate', header: '預計付款日', visible: true, format: v => (v ? reportFormatDate(String(v)) : ''), align: 'left', width: '100px' },
     { field: 'ACP_Date', header: '立帳日期', visible: true, format: v => (v ? reportFormatDate(String(v)) : ''), align: 'left', width: '100px' },
-    { field: 'VEN_BNK_No', header: '匯款銀行代號', visible: true, align: 'left', width: '100px' },
+    { field: 'VEN_BNK_No', header: '匯款銀行代號', visible: true, format: (v, _i, row) => this.formatFullBankNo(v, (row as FIN53010Aps3001Row)?.VEN_BNK_BranchNo), align: 'left', width: '100px' },
     { field: 'VEN_BankAccountNo', header: '銀行帳號', visible: true, align: 'left', width: '100px' },
     { field: 'VEN_AccountName', header: '帳號名稱', visible: true, align: 'left', width: '150px' },
     { field: 'VEN_CTRLYN', header: '票據禁止背書轉讓', visible: true, align: 'left', width: '100px' },
@@ -1006,7 +1016,7 @@ export class FIN53010CRUComponent extends BasicCruPageComponent<QueryFIN53010Det
     { field: 'acp_amt', header: '金額', textAlign: 'right', width: '7rem', type: 'inputNumber', disabled: () => true, format: (v) => (v !== null && v !== undefined) ? formatAmount(v) : '', validate: [this.validateRequired] },
     { field: 'acp_expect_pay_date', header: '預計付款日', textAlign: 'left', width: '9rem', type: 'date', validate: [this.validateRequired] },
     { field: 'acp_date', header: '立帳日期', textAlign: 'left', width: '9rem', type: 'date', disabled: () => true, validate: [this.validateRequired] },
-    { field: 'ven_bnk_no', header: '匯款銀行代號', textAlign: 'left', type: 'dropdown', options: () => this.bankNoOptionsForStep(), optionLabel: 'label', optionValue: 'value', disabled: () => true },
+    { field: 'ven_bnk_no', header: '匯款銀行代號', textAlign: 'left', type: 'dropdown', options: () => this.bankNoOptionsForStep(), optionLabel: 'label', optionValue: 'value', disabled: () => true, format: (v, _i, row) => this.formatFullBankNo(v, row?.ven_bnk_branch_no) },
     { field: 'ven_bank_account', header: '銀行帳號/帳戶名稱', textAlign: 'left', type: 'input', disabled: () => true },
     { field: 'ven_ctrlyn', header: '票據禁止背書轉讓', textAlign: 'left', width: '8rem', type: 'dropdown', options: () => this.service.yesNoOptions(), optionLabel: 'label', optionValue: 'value' },
     { field: 'ven_check_title', header: '票據抬頭', textAlign: 'left', type: 'input', disabled: () => true },
