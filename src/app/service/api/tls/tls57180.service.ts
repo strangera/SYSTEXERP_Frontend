@@ -9,6 +9,8 @@ export interface IExportPDFItem {
   VEN_No: string;
   TLT_No: string;
   VEN_Uniform?: string;
+  /** 品牌名稱 */
+  LOGO_CH_NAME?: string;
 }
 
 export interface IExportPDFRequest {
