@@ -84,6 +84,8 @@ export class FIN53010Service {
   /** APS1001 銀行代號（無分行），與 fin32010 匯款銀行代號來源一致 */
   public readonly bankNoLoading = signal<boolean>(!1);
   public readonly bankNoOptions = signal<Option[]>([]);
+  /** APS1001 JOIN APS1004：7 碼（銀行+分行）→ 銀行分行名稱 */
+  public readonly bankBranchNameMap = signal<Map<string, string>>(new Map());
   public readonly ptaOptions = signal<Map<string, Option[]>>(new Map());
 
   /** 傳票種類 */
@@ -712,6 +714,11 @@ export class FIN53010Service {
         this.logger.debug('查詢BankNoOptions(APS1001)結果:', [res]);
       }),
       finalize(() => this.bankNoLoading.set(!1)),
+    ).subscribe();
+    this.dropdownApi.queryAps1001_DropDownList().pipe(
+      take(1),
+      map(res => res ?? []),
+      tap(res => this.bankBranchNameMap.set(new Map(res.map(o => [String(o.value), String(o['Name'] ?? '')])))),
     ).subscribe();
   }
 

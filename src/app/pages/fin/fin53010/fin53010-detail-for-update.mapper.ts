@@ -58,6 +58,7 @@ export function mapAps3001RowToStepAP(row: APS3001): FIN53010StepAP {
     acp_expect_pay_date: parseYmdToDate(row.ACP_ExpectPayDate ?? undefined),
     acp_date: parseYmdToDate(row.ACP_Date ?? undefined),
     ven_bnk_no: row.VEN_BNK_No ?? undefined,
+    ven_bnk_branch_no: row.VEN_BNK_BranchNo ?? undefined,
     ven_bank_account: formatVenBankAccountFromApi(row),
     ven_ctrlyn: mapVenCtrlynForStep(row.VEN_CTRLYN ?? undefined),
     ven_check_title: row.VEN_CheckTitle ?? undefined,
