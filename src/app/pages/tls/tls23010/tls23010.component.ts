@@ -1095,40 +1095,39 @@ export class TLS23010Component extends BasicQueryPageComponent<any> implements O
       isTotal: true
     },
 
-    {
-      field: 'TXN_VIP',
-      header: '外交官零稅',
-      format: formatYN
-    },
-
-    {
-      field: 'TXN_Mode',
-      header: '事後登錄',
-
-      format: (val) =>
-        String(val ?? '')
-          .trim()
-          .toUpperCase() === 'P'
-          ? '是'
-          : '否',
-
-      showSort: false
-    },
-
-    {
-      field: 'TXN_PreOrder',
-      header: '預售',
-
-      format: (val) =>
-        String(val ?? '')
-          .trim()
-          .toUpperCase() === 'N'
-          ? '否'
-          : '是',
-
-      showSort: false
-    },
-
+{
+  field: 'TXN_VIP',
+  header: '外交官零稅',
+  isTotal: false,
+  format: (val) =>
+    val == null || val === ''
+      ? ''
+      : formatYN(val)
+},
+{
+  field: 'TXN_Mode',
+  header: '事後登錄',
+  isTotal: false,
+  format: (val) =>
+    val == null || val === ''
+      ? ''
+      : String(val).trim().toUpperCase() === 'P'
+        ? '是'
+        : '否',
+  showSort: false
+},
+{
+  field: 'TXN_PreOrder',
+  header: '預售',
+  isTotal: false,
+  format: (val) =>
+    val == null || val === ''
+      ? ''
+      : String(val).trim().toUpperCase() === 'N'
+        ? '否'
+        : '是',
+  showSort: false
+},
     {
       field: 'TXN_StatusName',
       header: '交易型態'
