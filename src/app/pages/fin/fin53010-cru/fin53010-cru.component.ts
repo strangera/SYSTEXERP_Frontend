@@ -471,6 +471,18 @@ export class FIN53010CRUComponent extends BasicCruPageComponent<QueryFIN53010Det
     return this.isFormEditable && this.dataForm.controls.PostFlag.value === '3';
   }
 
+  /** 供 computed 追蹤傳票狀態（表單非 signal，需轉成 signal） */
+  private readonly postFlagSignal = toSignal(
+    this.dataForm.controls.PostFlag.valueChanges.pipe(
+      startWith(this.dataForm.controls.PostFlag.value),
+    ),
+    { initialValue: this.dataForm.controls.PostFlag.value },
+  );
+
+  /** 表身(GLS3002)只能改摘要：非 GL 傳票，或過帳後編輯 */
+  readonly isDetailSummaryOnly = computed(() =>
+    this.isSummaryOnlyVoucher() || (this.isFormEditable && this.postFlagSignal() === '3'));
+
   /** 補發票欄位可編輯條件：狀態=建立(1) */
   get isInvYnEditable(): boolean {
     if (this.isFormReadable) return false;
@@ -996,10 +1008,10 @@ export class FIN53010CRUComponent extends BasicCruPageComponent<QueryFIN53010Det
     ];
   });
 
-  /** 非 GL 傳票：除摘要外其餘欄位全部鎖定 */
+  /** 非 GL 傳票、過帳後編輯：除摘要外其餘欄位全部鎖定 */
   public readonly effectiveColumns = computed(() => {
     const cols = this.columns();
-    if (!this.isSummaryOnlyVoucher()) return cols;
+    if (!this.isDetailSummaryOnly()) return cols;
     return cols.map(col => col.field === 'NoteDesc' ? col : { ...col, disabled: () => true });
   });
 
