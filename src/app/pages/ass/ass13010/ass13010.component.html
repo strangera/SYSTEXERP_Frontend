@@ -171,8 +171,9 @@
   <div class="col-12">
     <app-table-report [data]="tableData()" dataKey="ASSET_ID" tableKey="ASS13010" [columns]="columns"
       [totalRecords]="totalRecords()" [loading]="tableLoading()" [queryFunction]="queryFunction"
-      [lastQueryBody]="lastQueryBody" [showCheckBox]="true" [showDelete]="false" [showReportMode]="false"
-      [selectedItems]="selectedItems" (selectionChange)="onSelectionChange($event)" (edit)="onEdit($event)"
+      [lastQueryBody]="lastQueryBody" [showCheckBox]="true" [showDelete]="true" [showReportMode]="false"
+      [selectedItems]="selectedItems" (selectionChange)="onSelectionChange($event)" (delete)="onDelete($event)"
+      (edit)="onEdit($event)"
       (detail)="onDetail($event)">
       <header>
         <div class="flex justify-content-end gap-2">

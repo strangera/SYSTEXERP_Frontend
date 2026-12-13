@@ -330,7 +330,15 @@ export class ASS13010Component extends BasicQueryPageComponent<QueryASS13010Resp
                 return;
               }
 
-              this.messageService.successBubble('刪除成功');
+              // Partial success still returns HTTP 200 / Status 0000;
+              // show the backend message as-is so the user can see which rows were not deleted.
+              const successCount = res.Data?.SuccessCount ?? 0;
+              const resultMessage = res.Message || res.Data?.Message || `成功刪除 ${successCount} 筆`;
+              if (successCount < ids.length) {
+                this.messageService.warnBubble(resultMessage);
+              } else {
+                this.messageService.successBubble(resultMessage);
+              }
               this.selectedItems = [];
 
               if (this.lastQueryBody) {
