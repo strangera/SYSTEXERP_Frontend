@@ -15,6 +15,7 @@ export interface IDropdownItem {
   Display?: string; // 額外顯示欄位，例如 "No-Name"
   ShortName?: string; // 用於顯示的簡稱
   VEN_No?: string;  // 廠商編號
+  VEN_PayConditionDay?: number | null; // 廠商月結天數 (queryPOS2013_DropDownList)
   HOS_No?: string; // 品牌編號
   store_way?: string;
   talent_id?: number;
