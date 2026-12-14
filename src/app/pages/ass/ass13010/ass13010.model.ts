@@ -333,6 +333,9 @@ export interface DeleteASS13010Request {
 export interface DeleteASS13010ResultApiResponse {
   Status?: string;
   Data?: {
+    /** Number of rows actually deleted */
+    SuccessCount?: number;
+    /** Same as top-level Message; includes partial-failure detail, e.g. "成功刪除 2 筆；失敗：A0105(已攤提)" */
     Message?: string | null;
   } | null;
   Error?: {
