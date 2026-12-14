@@ -259,6 +259,7 @@ export class TLS32050Component extends BasicQueryPageComponent<TLS32050Response>
 
   ngOnInit(): void {
     this.initializePage('TLS32050', 'TLS/TLS32050cru', this.queryForm, (frm) => this.onSubmit(frm));
+    this.conditionRegistry.addScope(this.dateForm, this.c_dateForm); // 日期條件在獨立表單，需納入匯出條件
     this.columns = this.columns.map((col): ReportColumn => ({
       ...col,
       cellClass: () => {
