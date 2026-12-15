@@ -1,9 +1,9 @@
 ﻿import { DatePipe, NgIf } from '@angular/common';
-import { isMonthlyReportType } from '@pages/tls/TLS30000/common/report-date-range.util';
 import { Component, OnInit } from '@angular/core';
 import { FormGroup, FormsModule, ReactiveFormsModule, Validators } from '@angular/forms';
 import { untilDestroyed } from '@ngneat/until-destroy';
 import { TranslateModule } from '@ngx-translate/core';
+import { isMonthlyReportType } from '@pages/tls/TLS30000/common/report-date-range.util';
 import { formatReportInt, formatReportRate } from '@pages/tls/TLS30000/common/report-number-format.util';
 import { DropDownListService, IDropdownItem } from '@service/utility/dropDownList.service';
 import { CalendarRangeComponent } from '@shared/components/calendar-range/calendar-range.component';
@@ -349,7 +349,6 @@ export class TLS26050Component extends BasicQueryPageComponent<TLS26050Data> imp
     this.columns = [
       { field: 'talent_id', header: '專櫃編號', visible: false, align: 'left' },
       { field: 'tlt_building', header: '館別', visible: true, align: 'left' },
-      { field: 'bus_type_name', header: '大分類', align: 'left' },
       { field: 'team_name', header: 'TEAM', visible: true, align: 'left' },
       { field: 'division_name', header: '組別', visible: true, align: 'left' },
       { field: 'tlt_kind', header: '櫃別', visible: false, align: 'left' },

@@ -131,7 +131,7 @@ export class Tls26050CRUComponent implements OnChanges {
       floor: q?.floor,
       region: q?.region,
 
-      bus_type: row.bus_type ? [row.bus_type] : q?.bus_type,
+      bus_type: q?.bus_type,
       bus_class: q?.bus_class,
       tlt_kind: row.tlt_kind ? [row.tlt_kind] : q?.tlt_kind,
       tlt_term_type: q?.tlt_term_type,
