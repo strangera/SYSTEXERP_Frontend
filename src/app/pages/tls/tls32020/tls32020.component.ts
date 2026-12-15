@@ -113,6 +113,11 @@ export class TLS32020Component extends BasicQueryPageComponent<TLS32020Data> imp
     BaseDateTo: [null as Date | null, [Validators.required]],
     CompareDateFrom: [null as Date | null, [Validators.required]],
     CompareDateTo: [null as Date | null, [Validators.required]],
+    // 週/月/半年/年營業報表：唯讀顯示實際查詢日期，值與 CompareDate*/BaseDate* 同源；disabled 故不參與驗證與 form.value
+    ViewCompareFrom: [{ value: null as Date | null, disabled: true }],
+    ViewCompareTo: [{ value: null as Date | null, disabled: true }],
+    ViewBaseFrom: [{ value: null as Date | null, disabled: true }],
+    ViewBaseTo: [{ value: null as Date | null, disabled: true }],
 
     // 合約查詢條件
     FloorList: [null],
@@ -599,7 +604,11 @@ export class TLS32020Component extends BasicQueryPageComponent<TLS32020Data> imp
       BaseDateFrom: baseRange?.from || null,
       BaseDateTo: baseRange?.to || null,
       CompareDateFrom: compareRange?.from || null,
-      CompareDateTo: compareRange?.to || null
+      CompareDateTo: compareRange?.to || null,
+      ViewBaseFrom: baseRange?.from || null,
+      ViewBaseTo: baseRange?.to || null,
+      ViewCompareFrom: compareRange?.from || null,
+      ViewCompareTo: compareRange?.to || null
     }, { emitEvent: false });
 
     // 依剛寫入的實際日期刷新年度標頭；尚未選日期時標頭不帶年度。
