@@ -68,8 +68,8 @@ export class ASS13010CRUComponent extends BasicCruPageComponent<any> implements 
     totalDepreciation: [],
     depreciationLife: [, [Validators.maxLength(8)]],
     changeExpYear: [{ value: null, disabled: true }],
-    residual: [, [Validators.maxLength(8)]],
-    depreciationLifeMM: [, [Validators.maxLength(8)]],
+    residual: [null as number | null, [Validators.maxLength(8)]],
+    depreciationLifeMM: [null as number | null, [Validators.maxLength(8)]],
     amortizedAmount: [, [Validators.maxLength(8)]],
     amortizedMonth: [, [Validators.maxLength(8)]],
     //---
@@ -194,6 +194,11 @@ export class ASS13010CRUComponent extends BasicCruPageComponent<any> implements 
     });
 
     if (this.crudstatus === CRUDStatus.Create) {
+      this.dataForm.patchValue({
+        depreciationLifeMM: 0, // 原折舊年限(月)
+        residual: 0,          // 預留殘值
+      }, { emitEvent: false });
+
       queueMicrotask(() => this.captureFormBaseline());
     }
 
