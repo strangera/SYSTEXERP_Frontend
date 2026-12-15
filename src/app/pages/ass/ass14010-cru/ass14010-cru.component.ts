@@ -93,7 +93,7 @@ export class ASS14010CRUComponent extends BasicCruPageComponent<ass14010detailDa
     'RECEIPT_NO': null, // 發票號碼
     'RECEIPT_DATE': null, // 發票日期
     'TICKET_DATE': null, // 付款日期
-    'DEC_YM': null, // 申報年月(YYYYMM)
+    'DEC_YM': this.calcDecYm(new Date()), // 申報年月 = 新增當下日期所屬期別（雙數月）
     'INV_FORMAT': null, // 發票格式
     'TAX_CODE': null, // 稅別(選單據種類後自動帶入)
     'REDU_CODE': null, // 扣抵別(選單據種類後自動帶入)
@@ -162,7 +162,7 @@ export class ASS14010CRUComponent extends BasicCruPageComponent<ass14010detailDa
       .subscribe(() => {
         this.supplierData = this.supplierData.map(item => {
           const ticketDate = this.calcTicketDate(item.RECEIPT_DATE);
-          return { ...item, TICKET_DATE: ticketDate, DEC_YM: this.calcDecYm(ticketDate) ?? item.DEC_YM };
+          return { ...item, TICKET_DATE: ticketDate };
         });
       });
   }
@@ -276,6 +276,7 @@ export class ASS14010CRUComponent extends BasicCruPageComponent<ass14010detailDa
             const ticketBe = res.Data.Supplier?.TICKET_BE ?? 0;
             this.dataForm.controls.TICKET_BE.setValue(ticketBe, { emitEvent: false }); // 不觸發重算，保留 DB 既有付款日期
 
+            this.syncDefaultDecYm(); // 修改模式新增列：申報年月比照第一筆
             this.orgsupplierData = JSON.parse(JSON.stringify(this.supplierData));
             this.orgitemData = JSON.parse(JSON.stringify(this.itemData));
             this.orgTicketBe = ticketBe;
@@ -400,9 +401,11 @@ export class ASS14010CRUComponent extends BasicCruPageComponent<ass14010detailDa
     return isNaN(date.getTime()) ? null : date;
   }
   /**
-   * 付款日期 = 發票日期次月1號 + 付款天數(預設帶廠商月結天數 VEN_PayConditionDay)
-   * 例：發票 9/10、月結 45 天 → 10/1 起算 45 天 = 11/15
-   * 付款天數 0 天 → 發票日期隔月月底，例：發票 9/10 → 10/31
+   * 付款日期：以發票當月月底為基準，每 30 天加一個月（落在該月月底），餘數天再往後加
+   * 例：發票 2026/12/10
+   *   0 天  → 當月月底 2026/12/31
+   *   30 天 → 隔月月底 2027/01/31
+   *   45 天 → 隔月月底 + 15 天 = 2027/02/15
    * 尚無發票日期或付款天數時回傳 null
    */
   private calcTicketDate(receiptDate: Date | string | null | undefined): Date | null {
@@ -413,13 +416,11 @@ export class ASS14010CRUComponent extends BasicCruPageComponent<ass14010detailDa
     const payDays = this.dataForm.controls.TICKET_BE.value;
     if (payDays === null || payDays === undefined || isNaN(Number(payDays))) return null;
 
-    // 0 天：隔月月底（day 傳 0 = 前一個月的最後一天，所以月份 +2）
-    if (Number(payDays) === 0) {
-      return new Date(date.getFullYear(), date.getMonth() + 2, 0);
-    }
-
-    // new Date 的日期溢位會自動進位到下個月，例：new Date(2026, 9, 46) = 2026/11/15
-    return new Date(date.getFullYear(), date.getMonth() + 1, 1 + Number(payDays));
+    const days = Math.max(0, Math.floor(Number(payDays)));
+    const months = Math.floor(days / 30);
+    const remain = days % 30;
+    // day 傳 0 = 前一個月最後一天；remain > 0 即月底再往後加 remain 天
+    return new Date(date.getFullYear(), date.getMonth() + months + 1, remain);
   }
 
   /** Date 轉 yyyy-MM-dd（用本地時區，避免 JSON 序列化成 UTC 少一天） */
@@ -528,11 +529,25 @@ export class ASS14010CRUComponent extends BasicCruPageComponent<ass14010detailDa
     return { isValid: true, errorMessage: '' };
   }
 
-  /** 申報年月僅限雙數月：選單已隱藏單數月，此處為手動輸入單數月的保險，自動進位到下一個雙數月（1→2、3→4…） */
-  /** 申報年月 = 付款日期所在月份，單數月進位到下一個雙數月（1→2、3→4…11→12），雙數月不變 */
-  private calcDecYm(ticketDate: Date | string | null | undefined): Date | null {
-    if (!ticketDate) return null;
-    const date = new Date(ticketDate);
+  /** 新增列的申報年月預設值：修改模式比照第一筆（第一筆未填則用當下期別），新增模式用當下日期期別 */
+  private getDefaultDecYm(): Date | null {
+    const first = this.crudstatus === CRUDStatus.Edit ? this.supplierData[0]?.DEC_YM : null;
+    return first instanceof Date && !isNaN(first.getTime()) ? new Date(first) : this.calcDecYm(new Date());
+  }
+
+  /** 將申報年月預設值同步到 defaultsupplier（值有變才換參考，避免 table-edit 反覆觸發 ngOnChanges） */
+  private syncDefaultDecYm(): void {
+    if (this.crudstatus !== CRUDStatus.Edit) return;
+    const next = this.getDefaultDecYm();
+    const cur = this.defaultsupplier.DEC_YM;
+    if (cur?.getTime() === next?.getTime()) return;
+    this.defaultsupplier = { ...this.defaultsupplier, DEC_YM: next };
+  }
+
+  /** 申報年月 = 指定日期所屬期別，單數月進位到下一個雙數月（1→2、3→4…11→12），雙數月不變 */
+  private calcDecYm(baseDate: Date | string | null | undefined): Date | null {
+    if (!baseDate) return null;
+    const date = new Date(baseDate);
     if (isNaN(date.getTime())) return null;
     const month = date.getMonth() + 1;
     const evenMonth = month % 2 === 0 ? month : month + 1; // 最大 11→12，不會跨年
@@ -582,11 +597,17 @@ export class ASS14010CRUComponent extends BasicCruPageComponent<ass14010detailDa
         }
       },
       { field: 'RECEIPT_NO', header: '發票/收據號碼', type: 'input' },
-      // 發票日期變更 -> 自動帶入付款日期（發票日期次月1號 + 供應商月結天數）
-      // 發票日期變更 -> 付款日期 -> 申報年月 連動
-      { field: 'RECEIPT_DATE', header: '發票日期', type: 'date', calculate: (_row, value) => { const d = this.calcTicketDate(value); return d ? { TICKET_DATE: d, DEC_YM: this.calcDecYm(d) } : {}; } },
-      // 手動改付款日期 -> 申報年月跟著改
-      { field: 'TICKET_DATE', header: '付款日期', type: 'date', calculate: (_row, value) => { const ym = this.calcDecYm(value); return ym ? { DEC_YM: ym } : {}; } },
+      // 發票日期變更 -> 自動帶入付款日期（見 calcTicketDate）；申報年月未填時補當下日期期別
+      {
+        field: 'RECEIPT_DATE', header: '發票日期', type: 'date', calculate: (row: Ass14010Supplier, value: Date | null) => {
+          const d = this.calcTicketDate(value);
+          return {
+            ...(d ? { TICKET_DATE: d } : {}),
+            ...(row.DEC_YM ? {} : { DEC_YM: this.getDefaultDecYm() }),
+          };
+        }
+      },
+      { field: 'TICKET_DATE', header: '付款日期', type: 'date' },
       // --- 申報年月：月份選擇器只顯示雙數月（#1324）；手動輸入單數月仍由 calculate 自動進位（比照 FIN72010 #1042）、存檔另有驗證 ---
       { field: 'DEC_YM', header: '申報年月', type: 'date', width: '120px', dateFormat: 'yy-mm', view: 'month', evenMonthOnly: true, calculate: this.toEvenMonth },
       { field: 'INV_FORMAT', header: '發票格式', type: 'dropdown', options: [...this.INV_FORMAT_Options], optionLabel: 'label', optionValue: 'value' },
@@ -635,6 +656,7 @@ export class ASS14010CRUComponent extends BasicCruPageComponent<ass14010detailDa
 
     // 1. 變更後的資料同步回 supplierData
     this.supplierData = eventData;
+    this.syncDefaultDecYm(); // 第一筆申報年月變更時，新增列預設值跟著變
 
     // 2. 只有當整筆發票列都被刪除（supplierData 為空）時才清空單據資料
     // 避免使用者還沒填發票號碼、但先切換單據種類時誤將驗收單清空
@@ -766,6 +788,7 @@ export class ASS14010CRUComponent extends BasicCruPageComponent<ass14010detailDa
       TICKET_DATE: item.TICKET_DATE ? new Date(item.TICKET_DATE) : null,
       DEC_YM: this.parseDecYm(item.DEC_YM)
     }));
+    this.syncDefaultDecYm();
     this.itemData = JSON.parse(JSON.stringify(this.orgitemData));
     this.dataForm.controls.TICKET_BE.setValue(this.orgTicketBe, { emitEvent: false }); // 還原付款天數(不重算付款日期)
   }
