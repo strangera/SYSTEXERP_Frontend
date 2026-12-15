@@ -298,6 +298,9 @@ export class TLS32070Component extends BasicQueryPageComponent<TLS32070Response>
     this.syncDateToQueryForm();
     this.dateForm.valueChanges.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(() => this.syncDateToQueryForm());
     this.c_dateForm.valueChanges.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(() => this.syncCDateToQueryForm());
+    // 週報：修改年度後依現有週數重新帶出日期範圍
+    this.dateForm.controls.onedateyy.valueChanges.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(() => this.queryWeek('base'));
+    this.c_dateForm.controls.onedateyy.valueChanges.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(() => this.queryWeek('compare'));
     this.queryForm.get('PreSale')?.valueChanges.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(() => { this.setColumns(); });
     this.queryForm.get('ConsumerNum')?.valueChanges.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(() => { this.setColumns(); });
   }
@@ -450,16 +453,20 @@ export class TLS32070Component extends BasicQueryPageComponent<TLS32070Response>
     this.dateForm.controls.enddate.disable();
   }
 
-  queryWeek(weeks: string): void {
-    const control = this.dateForm.controls.onedateyy;
-    if (!control.value) return;
+  // 依年度+週數帶出日期範圍；base = 左側 dateForm、compare = 右側 c_dateForm，各自獨立不互相覆蓋
+  queryWeek(target: 'base' | 'compare'): void {
+    const form = target === 'base' ? this.dateForm : this.c_dateForm;
+    const year = form.controls.onedateyy.value;
+    const weeks = form.controls.weeks.value;
+    if (!year || !weeks) return;
     const payload = {
-      onedateyy: this.datePipe.transform(control.value, 'yyyy') ?? '',
+      onedateyy: this.datePipe.transform(year, 'yyyy') ?? '',
       weeks,
     };
     this.tls26050Service.queryTLS26050Week(payload).pipe(takeUntilDestroyed(this.destroyRef)).subscribe((response) => {
-      this.dateForm.controls.startdate.setValue(response.Data[0].WeekStart ? new Date(response.Data[0].WeekStart) : null);
-      this.dateForm.controls.enddate.setValue(response.Data[0].WeekEnd ? new Date(response.Data[0].WeekEnd) : null);
+      const week = response.Data?.[0];
+      form.controls.startdate.setValue(week?.WeekStart ? new Date(week.WeekStart) : null);
+      form.controls.enddate.setValue(week?.WeekEnd ? new Date(week.WeekEnd) : null);
     });
   }
 
@@ -572,15 +579,9 @@ export class TLS32070Component extends BasicQueryPageComponent<TLS32070Response>
         compareEnd = d;
         break;
       }
-      case 'WEEK': {
-        const chooseYear = this.c_dateForm.get('onedateyy')?.value ?? null;
-        const chooseWeeks = this.c_dateForm.get('weeks')?.value ?? null;
-        if (chooseYear && chooseWeeks) {
-          const yearNumber = chooseYear.getFullYear();
-          const { weekStart, weekEnd } = this.getDateRangeByYearWeek(yearNumber, Number(chooseWeeks));
-          compareStart = weekStart;
-          compareEnd = weekEnd;
-        }
+      case 'WEEK': { // 日期範圍由 queryWeek('compare') 呼叫週別 API 帶出，與左側同一套週數定義
+        compareStart = this.c_dateForm.controls.startdate.value;
+        compareEnd = this.c_dateForm.controls.enddate.value;
         break;
       }
       case 'MONTH': {
@@ -644,17 +645,5 @@ export class TLS32070Component extends BasicQueryPageComponent<TLS32070Response>
     const yearStart = new Date(date.getFullYear(), 0, 1);
     const weekNo = Math.ceil((((date.getTime() - yearStart.getTime()) / 86400000) + 1) / 7);
     return String(weekNo);
-  }
-
-  private getDateRangeByYearWeek(year: number, week: number): { weekStart: Date; weekEnd: Date } {
-    const simple = new Date(year, 0, 4);
-    const dayOfWeek = simple.getDay() || 7;
-    const firstWeekMonday = new Date(simple);
-    firstWeekMonday.setDate(simple.getDate() - dayOfWeek + 1);
-    const weekStart = new Date(firstWeekMonday);
-    weekStart.setDate(firstWeekMonday.getDate() + (week - 1) * 7);
-    const weekEnd = new Date(weekStart);
-    weekEnd.setDate(weekStart.getDate() + 6);
-    return { weekStart, weekEnd };
   }
 }
