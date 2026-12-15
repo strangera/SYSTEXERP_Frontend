@@ -354,7 +354,10 @@ export class ASS15030Component extends BasicQueryPageComponent<any> implements O
           const result = res.Data;
           const list = result?.detail ?? [];
           const rows = this.mapDetailRows(list);
-          const totalCount = result?.TOTAL_COUNT ?? res.TotalCount ?? rows.length;
+          const totalCount = rows.filter(row =>
+  !this.isSubtotalRow(row.SEQ) &&
+  !this.isGrandTotalRow(row.SEQ)
+).length;
           const footer = result ? this.buildDetailFooter(result) : null;
           return { rows, totalCount, footer, rawCount: list.length };
         }),
@@ -369,7 +372,10 @@ export class ASS15030Component extends BasicQueryPageComponent<any> implements O
         const result = res.Data;
         const list = result?.detail ?? [];
         const rows = this.mapSummaryRows(list);
-        const totalCount = result?.TOTAL_COUNT ?? res.TotalCount ?? rows.length;
+        const totalCount = rows.filter(row =>
+  !this.isSubtotalRow(row.SEQ) &&
+  !this.isGrandTotalRow(row.SEQ)
+).length;
         const footer = result ? this.buildSumFooter(result) : null;
         return { rows, totalCount, footer, rawCount: list.length };
       }),
