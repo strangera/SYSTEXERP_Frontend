@@ -45,6 +45,8 @@ export interface Tls55030ListData {
   ACP_YYYYMM: string; // 結帳年月
   VEN_No: string; // 廠商編號
   VEN_Name: string; // 廠商名稱
+  LOGO_No: string | null; // 品牌代碼（多品牌以「、」串接）
+  LOGO_CH_NAME: string | null; // 品牌名稱（多品牌以「、」串接）
   TABTYPE: string; // 單據別
   PUR_VoucherType: string; // 發票格式代碼 (新增)
   DIS_Status: string; // 狀態
