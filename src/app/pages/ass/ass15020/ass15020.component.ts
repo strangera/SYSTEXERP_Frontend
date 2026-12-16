@@ -48,6 +48,7 @@ export class ASS15020Component
   implements OnInit {
   queryForm = this.formBuilder.nonNullable.group({
     keepingDepartment: [null as string | null],
+    keepingPerson: [null as string | null],
     usageUnit: [null as string | null],
     usageDepartment: [null as string | null],
     usagePerson: [null as string | null],
@@ -64,6 +65,7 @@ export class ASS15020Component
   usageUnitOptions: { value: string; label: string }[] = [];
   usageDepartmentOptions: { value: string; label: string }[] = [];
   usagePersonOptions: { value: string; label: string }[] = [];
+  keepingPersonOptions: { value: string; label: string }[] = [];
   propertyCodeOptions: { value: string; label: string }[] = [];
   itemCodeOptions: { value: string; label: string }[] = [];
   propertyTypeOptions: { value: string; label: string }[] = [];
@@ -180,6 +182,7 @@ export class ASS15020Component
       .pipe(untilDestroyed(this))
       .subscribe((opts) => {
         this.usagePersonOptions = opts ?? [];
+        this.keepingPersonOptions = opts ?? [];
       });
 
     this.dropdownApi
@@ -249,6 +252,7 @@ export class ASS15020Component
     const payload: ASS15020QueryRequest = {
       STO_NO: this.authService.currentUserValue?.SYS_StoreNo ?? undefined,
       HOLD_ORG_ID: raw.keepingDepartment || undefined,
+      HOLD_EMP_ID: raw.keepingPerson || undefined,
       USE_ORG_ID: raw.usageUnit || undefined,
       USE_EMP_ID: raw.usagePerson || undefined,
       ASSET_ID: raw.propertyCode || undefined,

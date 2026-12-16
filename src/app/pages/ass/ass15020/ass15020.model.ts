@@ -6,6 +6,7 @@ import { ApiRequest } from '@shared/utils/rxjs-operators/validate-api-response';
 export interface ASS15020QueryRequest extends ApiRequest {
   STO_NO?: string | null;
   HOLD_ORG_ID?: string | null;
+  HOLD_EMP_ID?: string | null;
   USE_ORG_ID?: string | null;
   USE_EMP_ID?: string | null;
   ASSET_ID?: string | null;
