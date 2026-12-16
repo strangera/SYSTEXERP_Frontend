@@ -87,7 +87,7 @@ export class ASS14010Component
 
   RECEIPT_TYPE_Options: { value: string; label: string }[] = [
     { value: '0', label: '發票' },
-    { value: '1', label: '單據' }
+    { value: '1', label: '收據' }
   ];
 
   TOKEN_NO_Options: { value: string; label: string }[] = [];
@@ -105,9 +105,12 @@ export class ASS14010Component
 
   columns: ReportColumn[] = [
     {
+      // 一張維護單多張發票時後端以逗號串接；逗號後補空白，過長截斷並 hover 顯示完整內容
       field: 'RECEIPT_NO',
       header: '發票/收據號碼',
-      visible: true
+      visible: true,
+      maxWidth: '16rem',
+      format: (value: string | null) => value ? value.split(',').join(', ') : ''
     },
     {
       field: 'TOKEN_NO',
@@ -309,14 +312,10 @@ export class ASS14010Component
       return;
     }
 
+    // 列表改為一張維護單一列，刪除一律以 RECEIPT_INS_ID 為準
     const idList = items
-      .filter(
-        item =>
-          item &&
-          item.ID != null &&
-          item.ID !== undefined
-      )
-      .map(item => item.ID);
+      .filter(item => !!item?.RECEIPT_INS_ID)
+      .map(item => item.RECEIPT_INS_ID);
 
     if (idList.length === 0) {
 
@@ -346,16 +345,7 @@ export class ASS14010Component
       return;
     }
 
-    const RECEIPT_INS_IDs = items
-      .filter(
-        item =>
-          item &&
-          item.ID != null
-      )
-      .map(
-        item => item.RECEIPT_INS_ID
-      )
-      .join(',');
+    const RECEIPT_INS_IDs = idList.join(',');
 
     this.messageService.confirm({
       header: '確認刪除',
