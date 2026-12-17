@@ -9,6 +9,8 @@ export interface ASS13040QueryRequest extends ApiRequest {
   ORG_ID?: string;
   APPLY_DATE_S?: string;
   APPLY_DATE_E?: string;
+  APRV_DATE_S?: string;
+  APRV_DATE_E?: string;
   DAMAGEM_STATUS?: string | null;
 }
 
@@ -27,6 +29,7 @@ export interface ASS13040QueryRow {
   ORG_ID?: string | null;
   ORG_NAME?: string | null;
   APPLY_DATE?: string | null;
+  APRV_DATE?: string | null;
   DAMAGEM_STATUS?: string | null;
   DAMAGEM_STATUS_NAME?: string | null;
   NOTES?: string | null;

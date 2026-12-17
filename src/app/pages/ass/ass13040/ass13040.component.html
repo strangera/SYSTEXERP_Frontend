@@ -55,6 +55,15 @@
               [submitted]="submitted"
             ></app-calendar-range>
           </div>
+          <div class="col-12 md:col-6 lg:col-4">
+            <app-calendar-range
+              calendarType="dateRange"
+              label="報廢審核日期"
+              [startControl]="queryForm.controls.aprvDateFrom"
+              [endControl]="queryForm.controls.aprvDateTo"
+              [submitted]="submitted"
+            ></app-calendar-range>
+          </div>
         </div>
         <div class="grid p-fluid">
           <div class="col-12 md:col-6 lg:col-4">
