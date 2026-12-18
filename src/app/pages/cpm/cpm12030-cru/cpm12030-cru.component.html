@@ -35,17 +35,6 @@
         </div>
       </div>
 
-      <p class="font-semibold mt-3 mb-1">責任單位</p>
-      <app-table-edit
-        #classTable
-        [columns]="columns"
-        [data]="data"
-        [tableRequired]="true"
-        [disabled]="isFormReadable"
-        (dataChange)="data = $event"
-        [loading]="loading"
-      ></app-table-edit>
-
       <p class="font-semibold mt-3 mb-1">類別資訊細項</p>
       <app-table-edit
         #kindTable

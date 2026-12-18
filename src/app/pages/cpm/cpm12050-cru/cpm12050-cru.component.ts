@@ -18,8 +18,7 @@ import { CRUDStatus } from '@shared/models/system/CRUDstatus';
 import { FileSelectEvent, FileUpload, FileUploadModule } from 'primeng/fileupload';
 import { GalleriaModule } from 'primeng/galleria';
 import { PanelModule } from 'primeng/panel';
-import { Observable, catchError, combineLatest, finalize, firstValueFrom, forkJoin, map, of, switchMap } from 'rxjs';
-import { CSS1004Data, Cpm12030Service } from '@service/api/cpm/cpm12030.service';
+import { Observable, catchError, combineLatest, finalize, firstValueFrom, forkJoin, of } from 'rxjs';
 import { environment } from 'src/environments/environment';
 import { CPM12050Data, CPM12050Service, InsertCPM12050DetailRequest, InsertCPM12050Request, UpdateCPM12050DetailRequest, UpdateCPM12050Request } from '../../../service/api/cpm/cpm12050.service';
 import { MenubarComponent } from '../../../shared/components/menubar/menubar.component';
@@ -148,11 +147,12 @@ export class CPM12050CRUComponent extends BasicCruPageComponent<CPM12050Data> im
   // 組織選項
   orgIdQueryOptions: any[] = [];
 
-  // 責任單位選項（CSS1005 全部，供 CLASS_ID → ORG_ID 對照）
-  orgIdOptions: any[] = [];
-  // 責任單位下拉實際顯示選項：依 意見類型＋子類型 於 CPM12030 設定的責任單位過濾
-  classIdOptions: { label: string; value: string; ORG_ID?: string }[] = [];
+  // 責任單位選項（CSS1005 全部，選組織後依 ORG_ID 帶出 CLASS_ID）
+  orgIdOptions: { label: string; value: string; ORG_ID?: string }[] = [];
   private readonly css1005$ = this.dropdownApiService.queryCss1005();
+  // 所選組織在 CPM12020 尚未設定責任單位
+  classIdMissing = false;
+  readonly classIdMissingMsg = '責任單位為空，請先至 51220 顧客意見責任單位維護設定';
 
   // CSS10031 類別資訊 — 下拉選單選項
   css10031Options: { label: string; value: string }[] = [];
@@ -211,7 +211,6 @@ export class CPM12050CRUComponent extends BasicCruPageComponent<CPM12050Data> im
     private cpm12050Service: CPM12050Service,
     private dropDownListService: DropDownListService,
     private dropdownApiService: DropdownApiService,
-    private cpm12030Service: Cpm12030Service,
     private imageService: ImageService,
     private http: HttpClient
   ) {
@@ -454,8 +453,7 @@ export class CPM12050CRUComponent extends BasicCruPageComponent<CPM12050Data> im
 
           // 預先載入下拉選項（需要在 patchValue 前）
           if (master.KIND_ID) this.onKindChange(master.KIND_ID);
-          if (master.KIND_ID_SUB) this.onKindSubChange(master.KIND_ID_SUB, master.KIND_ID ?? null);
-          if (master.ORG_ID) this.onOrgQueryChange(master.ORG_ID);
+          if (master.KIND_ID_SUB) this.onKindSubChange(master.KIND_ID_SUB);
 
           // 填主表單
           this.dataForm.patchValue({
@@ -750,10 +748,11 @@ export class CPM12050CRUComponent extends BasicCruPageComponent<CPM12050Data> im
 
 
   loadOptions() {
-    this.dropDownListService.querySYS3100_DropDownList()
+    combineLatest([this.dropDownListService.querySYS3100_DropDownList(), this.css1005$])
       .pipe(untilDestroyed(this))
-      .subscribe(res => {
-        this.orgIdQueryOptions = res.Data.map(item => ({
+      .subscribe(([res, css1005]) => {
+        this.orgIdOptions = css1005 ?? [];
+        this.orgIdQueryOptions = (res.Data ?? []).map(item => ({
           ...item,
           value: item.No,
           label: `${item.No} - ${item.Name}`,
@@ -769,29 +768,18 @@ export class CPM12050CRUComponent extends BasicCruPageComponent<CPM12050Data> im
           }))
         );
       })
-    this.css1005$
-      .pipe(untilDestroyed(this))
-      .subscribe(res => {
-        this.orgIdOptions = res || [];
-      });
   }
 
 
-  onOrgQueryChange(_orgId: string) {
-    // 不更動 orgIdOptions，讓 ORG_ID 與 ORG_ID_QUERY 完全獨立
-    return;
-  }
-
-  onClassIdChange(classId: string) {
-    if (!classId) return;
-    const found = (this.orgIdOptions as { value: string; ORG_ID?: string }[]).find(o => o.value === classId);
-    if (found?.ORG_ID) {
-      this.dataForm.patchValue({ ORG_ID: found.ORG_ID });
-    }
+  /** 選組織 → 依 CPM12020(CSS1005) 設定帶出責任單位 */
+  onOrgChange(orgId: string | null) {
+    const found = orgId ? this.orgIdOptions.find(o => o.ORG_ID === orgId) : undefined;
+    this.dataForm.patchValue({ CLASS_ID: found?.value ?? null });
+    this.classIdMissing = !!orgId && !found;
+    if (this.classIdMissing) this.messageService.warnBubble(this.classIdMissingMsg);
   }
 
   onKindChange(kindId: string) {
-    this.resetClassId();
     if (!kindId) {
       this.kindIdSubOptions = [];
       this.css10031Options = [];
@@ -808,13 +796,11 @@ export class CPM12050CRUComponent extends BasicCruPageComponent<CPM12050Data> im
       })
   }
 
-  onKindSubChange(kindSubId: string, kindId: string | null = this.dataForm.controls.KIND_ID.value) {
-    this.resetClassId();
+  onKindSubChange(kindSubId: string) {
     if (!kindSubId) {
       this.css10031Options = [];
       return;
     }
-    this.loadClassIdOptions(kindId, kindSubId);
     this.cpm12050Service.queryCPM12050CSS10031(kindSubId)
       .pipe(untilDestroyed(this))
       .subscribe(res => {
@@ -822,41 +808,6 @@ export class CPM12050CRUComponent extends BasicCruPageComponent<CPM12050Data> im
           value: item.KIND_ItemID,
           label: `${item.KIND_ItemID} - ${item.KIND_Name}`,
         }));
-      });
-  }
-
-  /** 清空責任單位（含連動的組織）與其選項 */
-  private resetClassId() {
-    this.classIdOptions = [];
-    this.dataForm.patchValue({ CLASS_ID: null, ORG_ID: null });
-  }
-
-  /** 依 CPM12030 子類別設定(CSS1004) 帶出可選責任單位 */
-  private loadClassIdOptions(kindId: string | null, kindSubId: string) {
-    if (!kindId) return;
-    const classItems$ = this.cpm12030Service.queryCPM12030({ KIND_ID: kindId, KIND_SubID: kindSubId, PageIndex: 1, PageSize: 1000 }).pipe(
-      map(res => (res.Data ?? []).find(r => r.KIND_ID === kindId && r.KIND_SubID === kindSubId)),
-      switchMap(head => head
-        ? this.cpm12030Service.queryCPM12030Detail({ ID: head.ID, KIND_SubID: kindSubId }).pipe(map(r => r.Data?.ClassItems ?? []))
-        : of([] as CSS1004Data[])),
-    );
-    combineLatest([classItems$, this.css1005$])
-      .pipe(untilDestroyed(this))
-      .subscribe(([items, all]) => {
-        const allOpts = (all ?? []) as { label: string; value: string; ORG_ID?: string }[];
-        const ids = new Set(items.map(i => i.CLASS_ID));
-        const opts = allOpts.filter(o => ids.has(o.value));
-        // 編輯舊資料：原責任單位若已不在設定內，仍保留顯示
-        const current = this.dataForm.controls.CLASS_ID.value;
-        if (current && !ids.has(current)) {
-          const cur = allOpts.find(o => o.value === current);
-          if (cur) opts.unshift(cur);
-        }
-        this.classIdOptions = opts;
-        // 只設定一個責任單位時直接帶入
-        if (!current && opts.length === 1) {
-          this.dataForm.patchValue({ CLASS_ID: opts[0].value, ORG_ID: opts[0].ORG_ID ?? null });
-        }
       });
   }
 

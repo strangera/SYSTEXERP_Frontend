@@ -51,21 +51,24 @@
             [submitted]="submitted"
             optionLabel="label"
             optionValue="value"
-            [disabled]="true"
+            (valueChange)="onOrgChange($event)"
           ></app-dropdown>
         </div>
-        <!-- CLASS_ID -->
+        <!-- CLASS_ID：依組織帶出，唯讀（control 保持 enabled 讓必填檢核生效） -->
         <div class="col-12 md:col-6 lg:col-2">
           <app-dropdown
             label="責任單位"
             controlName="CLASS_ID"
             [control]="dataForm.controls.CLASS_ID"
-            [options]="classIdOptions"
+            [options]="orgIdOptions"
             [submitted]="submitted"
             optionLabel="label"
             optionValue="value"
-            (valueChange)="onClassIdChange($event)"
+            [readonly]="true"
           ></app-dropdown>
+          @if (classIdMissing) {
+            <small class="text-red-600">{{ classIdMissingMsg }}</small>
+          }
         </div>
         <div class="col-12 md:col-6 lg:col-4">
           <app-input-text
