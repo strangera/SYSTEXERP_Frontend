@@ -30,6 +30,10 @@
             [control]="dataForm.controls.scrapDate" [submitted]="submitted" [disabled]="isFormReadable"></app-calendar>
         </div>
         <div class="col-12 md:col-6 lg:col-4">
+          <app-calendar calendarType="dateOne" controlName="aprvDate" label="報廢審核日期"
+            [control]="dataForm.controls.aprvDate" [submitted]="submitted" [disabled]="true"></app-calendar>
+        </div>
+        <div class="col-12 md:col-6 lg:col-4">
           <app-dropdown label="資產類型" controlName="assetsType" [options]="assetsTypeOptions" optionLabel="label"
             optionValue="value" [control]="dataForm.controls.assetsType" [submitted]="submitted"
             [disabled]="isFormReadable"></app-dropdown>
