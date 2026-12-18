@@ -76,6 +76,7 @@ export class ASS13040CRUComponent extends BasicCruPageComponent<ASS13040Header> 
     departmentCode: [null as string | null, [Validators.required]],
     scrapVendor: [null as string | null],
     scrapDate: [null as Date | null, [Validators.required]],
+    aprvDate: [{ value: null as Date | null, disabled: true }], // 報廢審核日期：審核時由系統寫入，僅顯示
     assetsType: [null as string | null, [Validators.required]],
     remark: [null as string | null, [Validators.maxLength(400)]],
   });
@@ -373,6 +374,7 @@ export class ASS13040CRUComponent extends BasicCruPageComponent<ASS13040Header> 
             departmentCode: master.ORG_ID ?? null,
             scrapVendor: master.SUPPLIER_ID ?? null,
             scrapDate: master.APPLY_DATE ? new Date(master.APPLY_DATE) : null,
+            aprvDate: master.APRV_DATE ? new Date(master.APRV_DATE) : null,
             assetsType: master.ASSET_TYPE ?? null,
             remark: master.NOTES ?? null,
           });

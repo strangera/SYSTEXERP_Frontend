@@ -50,6 +50,8 @@ export class ASS13040Component extends BasicQueryPageComponent<ASS13040QueryRow>
     departmentCode: [null as string | null], // 部門代號
     scrapDateFrom: [null as Date | null], // 報廢申請日起
     scrapDateTo: [null as Date | null], // 報廢申請日訖
+    aprvDateFrom: [null as Date | null], // 報廢審核日起
+    aprvDateTo: [null as Date | null], // 報廢審核日訖
     scrapStatus: [null as string | null], // 商品報廢單狀態
     PageSize: [30],
     PageIndex: [1],
@@ -75,6 +77,12 @@ export class ASS13040Component extends BasicQueryPageComponent<ASS13040QueryRow>
     {
       field: 'APPLY_DATE',
       header: '報廢申請日期',
+      visible: true,
+      format: (value: string) => formatDateDisplay(value),
+    },
+    {
+      field: 'APRV_DATE',
+      header: '報廢審核日期',
       visible: true,
       format: (value: string) => formatDateDisplay(value),
     },
@@ -123,6 +131,8 @@ export class ASS13040Component extends BasicQueryPageComponent<ASS13040QueryRow>
       ORG_ID: raw.departmentCode ?? undefined,
       APPLY_DATE_S: raw.scrapDateFrom ? this.formatDate(raw.scrapDateFrom) : undefined,
       APPLY_DATE_E: raw.scrapDateTo ? this.formatDate(raw.scrapDateTo) : undefined,
+      APRV_DATE_S: raw.aprvDateFrom ? this.formatDate(raw.aprvDateFrom) : undefined,
+      APRV_DATE_E: raw.aprvDateTo ? this.formatDate(raw.aprvDateTo) : undefined,
       DAMAGEM_STATUS: raw.scrapStatus ?? undefined,
       PageSize: (b['PageSize'] ?? b['pageSize'] ?? 30) as number,
       PageIndex: (b['PageIndex'] ?? b['pageIndex'] ?? 1) as number,
@@ -141,6 +151,8 @@ export class ASS13040Component extends BasicQueryPageComponent<ASS13040QueryRow>
         ORG_ID: raw.departmentCode ?? undefined,
         APPLY_DATE_S: raw.scrapDateFrom ? this.formatDate(raw.scrapDateFrom) : undefined,
         APPLY_DATE_E: raw.scrapDateTo ? this.formatDate(raw.scrapDateTo) : undefined,
+        APRV_DATE_S: raw.aprvDateFrom ? this.formatDate(raw.aprvDateFrom) : undefined,
+        APRV_DATE_E: raw.aprvDateTo ? this.formatDate(raw.aprvDateTo) : undefined,
         DAMAGEM_STATUS: raw.scrapStatus ?? undefined,
         PageSize: 30,
         PageIndex: 1,
@@ -264,7 +276,10 @@ export class ASS13040Component extends BasicQueryPageComponent<ASS13040QueryRow>
           this.manageCodeOptions = manageCodes ?? [];
           this.userCodeOptions = users ?? [];
           this.departmentCodeOptions = departments ?? [];
-          this.scrapStatusOptions = this.mapToOptions(statuses ?? []);
+          // 已作廢(9)＝已刪除，查詢結果不顯示，下拉也不提供
+          this.scrapStatusOptions = this.mapToOptions(
+            (statuses ?? []).filter(s => s.No !== '9'),
+          );
         },
       });
   }
