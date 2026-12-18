@@ -147,10 +147,12 @@ export class CPM12050CRUComponent extends BasicCruPageComponent<CPM12050Data> im
   // 組織選項
   orgIdQueryOptions: any[] = [];
 
-  // 責任單位選項（CSS1005 全部，選組織後依 ORG_ID 帶出 CLASS_ID）
+  // 51220 顧客意見責任單位維護(CSS1005) 全部資料
   orgIdOptions: { label: string; value: string; ORG_ID?: string }[] = [];
+  // 責任單位下拉：所選組織在 51220 設定的責任單位
+  classIdOptions: { label: string; value: string; ORG_ID?: string }[] = [];
   private readonly css1005$ = this.dropdownApiService.queryCss1005();
-  // 所選組織在 CPM12020 尚未設定責任單位
+  // 所選組織在 51220 尚未設定責任單位
   classIdMissing = false;
   readonly classIdMissingMsg = '責任單位為空，請先至 51220 顧客意見責任單位維護設定';
 
@@ -454,6 +456,7 @@ export class CPM12050CRUComponent extends BasicCruPageComponent<CPM12050Data> im
           // 預先載入下拉選項（需要在 patchValue 前）
           if (master.KIND_ID) this.onKindChange(master.KIND_ID);
           if (master.KIND_ID_SUB) this.onKindSubChange(master.KIND_ID_SUB);
+          this.updateClassIdOptions(master.ORG_ID ?? null);
 
           // 填主表單
           this.dataForm.patchValue({
@@ -752,11 +755,17 @@ export class CPM12050CRUComponent extends BasicCruPageComponent<CPM12050Data> im
       .pipe(untilDestroyed(this))
       .subscribe(([res, css1005]) => {
         this.orgIdOptions = css1005 ?? [];
-        this.orgIdQueryOptions = (res.Data ?? []).map(item => ({
-          ...item,
-          value: item.No,
-          label: `${item.No} - ${item.Name}`,
-        }));
+        // 組織選項：只列 51220 有設定責任單位的組織（名稱取自 SYS3100）
+        const orgIds = new Set(this.orgIdOptions.map(o => o.ORG_ID));
+        const currentOrg = this.dataForm.controls.ORG_ID.value; // 編輯舊資料：保留原組織顯示
+        this.orgIdQueryOptions = (res.Data ?? [])
+          .filter(item => orgIds.has(item.No) || item.No === currentOrg)
+          .map(item => ({
+            ...item,
+            value: item.No,
+            label: `${item.No} - ${item.Name}`,
+          }));
+        this.updateClassIdOptions(currentOrg);
       })
     this.dropDownListService.queryCSS1002DropDownList()
       .pipe(untilDestroyed(this))
@@ -773,10 +782,22 @@ export class CPM12050CRUComponent extends BasicCruPageComponent<CPM12050Data> im
 
   /** 選組織 → 依 CPM12020(CSS1005) 設定帶出責任單位 */
   onOrgChange(orgId: string | null) {
-    const found = orgId ? this.orgIdOptions.find(o => o.ORG_ID === orgId) : undefined;
-    this.dataForm.patchValue({ CLASS_ID: found?.value ?? null });
-    this.classIdMissing = !!orgId && !found;
+    this.updateClassIdOptions(orgId);
+    // 只有一個責任單位時直接帶入，多個則讓使用者選
+    this.dataForm.patchValue({ CLASS_ID: this.classIdOptions.length === 1 ? this.classIdOptions[0].value : null });
     if (this.classIdMissing) this.messageService.warnBubble(this.classIdMissingMsg);
+  }
+
+  /** 依組織過濾責任單位選項 */
+  private updateClassIdOptions(orgId: string | null) {
+    this.classIdOptions = orgId ? this.orgIdOptions.filter(o => o.ORG_ID === orgId) : [];
+    // 編輯舊資料：原責任單位若已不在該組織設定內，仍保留顯示
+    const current = this.dataForm.controls.CLASS_ID.value;
+    if (current && !this.classIdOptions.some(o => o.value === current)) {
+      const cur = this.orgIdOptions.find(o => o.value === current);
+      if (cur) this.classIdOptions = [cur, ...this.classIdOptions];
+    }
+    this.classIdMissing = !!orgId && this.orgIdOptions.length > 0 && !this.orgIdOptions.some(o => o.ORG_ID === orgId);
   }
 
   onKindChange(kindId: string) {
