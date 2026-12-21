@@ -4,6 +4,7 @@ import { FormGroup, FormsModule, ReactiveFormsModule, Validators } from '@angula
 import { UntilDestroy, untilDestroyed } from '@ngneat/until-destroy';
 import { TranslateModule } from '@ngx-translate/core';
 import { isMonthlyReportType } from '@pages/tls/TLS30000/common/report-date-range.util';
+import { formatReportInt, formatReportRate } from '@pages/tls/TLS30000/common/report-number-format.util';
 import { DropDownListService, IDropdownItem } from '@service/utility/dropDownList.service';
 import { CalendarRangeComponent } from '@shared/components/calendar-range/calendar-range.component';
 import { CalendarComponent } from '@shared/components/calendar/calendar.component';
@@ -12,7 +13,6 @@ import { MultiSelectComponent } from '@shared/components/multi-select/multi-sele
 import { RadiobuttonComponent } from '@shared/components/radiobutton/radiobutton.component';
 import { TableReportComponent } from '@shared/components/table-report/table-report.component';
 import { formatAmountWithDecimals, ReportColumn } from '@shared/components/table-report/table-report.model';
-import { formatReportInt, formatReportRate } from '@pages/tls/TLS30000/common/report-number-format.util';
 import { AccordionModule } from 'primeng/accordion';
 import { debounceTime, finalize, map } from 'rxjs';
 import { getSYS1000Options } from 'src/app/service/system/sys1000.service';
@@ -360,7 +360,7 @@ export class TLS26070Component extends BasicQueryPageComponent<TLS26070Data> imp
       { field: 'team_name', header: 'TEAM', visible: true, align: 'left' },
       { field: 'division_name', header: '組別', visible: true, align: 'left' },
       { field: 'tlt_kind', header: '櫃別', visible: true, align: 'left' },
-      { field: 'bus_class_name', header: '大分類', visible: false, align: 'left' },
+      { field: 'bus_class_name', header: '中分類', visible: true, align: 'left' },
       { field: 'bus_sclass_name', header: '小分類', visible: true, align: 'left' },
       { field: 'tlt_name', header: '專櫃名稱', visible: true, align: 'left' },
       { field: 'preorder_amt_now', header: '當期預售金額', visible: tax, format: formatReportInt, reportType: 'integer', isTotal: true, align: 'right' },
