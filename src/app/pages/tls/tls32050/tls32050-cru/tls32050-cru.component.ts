@@ -27,6 +27,8 @@ export class Tls32050CRUComponent implements OnChanges {
   @Input() visible = false;
   @Input() rowData: TLS32050Response | null = null;
   @Input() queryConditions: TLS32050Request | null = null;
+  @Input() preSale = false;      // 主頁【預售】勾選
+  @Input() consumerNum = false;  // 主頁【消費人數】勾選
   @Output() visibleChange = new EventEmitter<boolean>();
 
   loading = false;
@@ -59,12 +61,18 @@ export class Tls32050CRUComponent implements OnChanges {
     { field: 'Base_TxnCnt', header: '本期交易筆數', visible: true, format: formatAmount, align: 'right' },
     { field: 'Base_CustCnt', header: '本期來客數', visible: true, format: formatAmount, align: 'right' },
     { field: 'Base_AvgTicket', header: '本期客單價', visible: true, format: formatReportInt, reportType: 'integer', align: 'right' },
+    { field: 'Base_PrePerformance', header: '本期預售實績', visible: false, format: formatReportInt, reportType: 'integer', align: 'right' },
+    { field: 'Base_ConsumerNum', header: '本期消費人數', visible: false, format: formatAmount, align: 'right' },
+    { field: 'Base_ConsumerOrder', header: '本期消費客單', visible: false, format: formatReportInt, reportType: 'integer', align: 'right' },
     { field: 'Base_MonthSpaceEff', header: '本期月坪效', visible: false, format: (value) => formatAmountWithDecimals(value, 0), align: 'right' },
     { field: 'Base_MonthSpaceContrib', header: '本期月坪貢獻', visible: false, format: (value) => formatAmountWithDecimals(value, 0), align: 'right' },
 
     { field: 'Comp_SaleAmt', header: '上期銷售金額', visible: true, format: formatReportInt, reportType: 'integer', align: 'right' },
     { field: 'Comp_TxnCnt', header: '上期交易筆數', visible: true, format: formatAmount, align: 'right' },
     { field: 'Comp_AvgTicket', header: '上期客單價', visible: true, format: formatReportInt, reportType: 'integer', align: 'right' },
+    { field: 'Comp_PrePerformance', header: '上期預售實績', visible: false, format: formatReportInt, reportType: 'integer', align: 'right' },
+    { field: 'Comp_ConsumerNum', header: '上期消費人數', visible: false, format: formatAmount, align: 'right' },
+    { field: 'Comp_ConsumerOrder', header: '上期消費客單', visible: false, format: formatReportInt, reportType: 'integer', align: 'right' },
     { field: 'Comp_MonthSpaceEff', header: '上期月坪效', visible: false, format: (value) => formatAmountWithDecimals(value, 0), align: 'right' },
     { field: 'Comp_MonthSpaceContrib', header: '上期月坪貢獻', visible: false, format: (value) => formatAmountWithDecimals(value, 0), align: 'right' },
 
@@ -72,6 +80,9 @@ export class Tls32050CRUComponent implements OnChanges {
     { field: 'Diff_SaleAmt', header: '銷售金額差異', visible: true, format: formatReportInt, reportType: 'integer', align: 'right' },
     { field: 'Diff_TxnCnt', header: '交易筆數差異', visible: true, format: formatAmount, align: 'right' },
     { field: 'Diff_AvgTicket', header: '客單價差異', visible: true, format: formatReportInt, reportType: 'integer', align: 'right' },
+    { field: 'Diff_PrePerformance', header: '預售實績差異', visible: false, format: formatReportInt, reportType: 'integer', align: 'right' },
+    { field: 'Diff_ConsumerNum', header: '消費人數差異', visible: false, format: formatAmount, align: 'right' },
+    { field: 'Diff_ConsumerOrder', header: '消費客單差異', visible: false, format: formatReportInt, reportType: 'integer', align: 'right' },
     { field: 'Diff_MonthSpaceEff', header: '月坪效差異', visible: false, format: (value) => formatAmountWithDecimals(value, 0), align: 'right' },
     { field: 'Diff_MonthSpaceContrib', header: '月坪貢獻差異', visible: false, format: (value) => formatAmountWithDecimals(value, 0), align: 'right' },
 
@@ -85,6 +96,9 @@ export class Tls32050CRUComponent implements OnChanges {
   private monthSpaceVisible = false;
 
   ngOnChanges(changes: SimpleChanges): void {
+    if (changes['preSale'] || changes['consumerNum']) {
+      this.setOptionalColumnsVisible();
+    }
     if (changes['visible']?.currentValue === true && this.rowData && this.queryConditions) {
       this.data = [];
       this.totalRecords = 0;
@@ -101,6 +115,22 @@ export class Tls32050CRUComponent implements OnChanges {
       'Diff_MonthSpaceEff', 'Diff_MonthSpaceContrib',
     ];
     this.columns = this.columns.map(col => fields.includes(col.field) ? { ...col, visible } : col);
+  }
+
+  // 同主頁：依【預售】、【消費人數】勾選顯示對應欄位
+  private setOptionalColumnsVisible(): void {
+    const visibleMap: Record<string, boolean> = {
+      Base_PrePerformance: this.preSale,
+      Comp_PrePerformance: this.preSale,
+      Diff_PrePerformance: this.preSale,
+      Base_ConsumerNum: this.consumerNum,
+      Comp_ConsumerNum: this.consumerNum,
+      Diff_ConsumerNum: this.consumerNum,
+      Base_ConsumerOrder: this.consumerNum,
+      Comp_ConsumerOrder: this.consumerNum,
+      Diff_ConsumerOrder: this.consumerNum,
+    };
+    this.columns = this.columns.map(col => ({ ...col, visible: visibleMap[col.field] ?? col.visible }));
   }
 
   // 沿用主查詢頁的 historyRequestBody，將被點擊列的 OrgId 帶入 OrgList、
