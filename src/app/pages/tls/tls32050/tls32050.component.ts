@@ -4,6 +4,7 @@ import { FormGroup, FormsModule, ReactiveFormsModule, Validators } from '@angula
 import { untilDestroyed } from '@ngneat/until-destroy';
 import { TranslateModule } from '@ngx-translate/core';
 import { formatAmount } from '@others/component/table/table.model';
+import { formatReportInt, formatReportRate } from '@pages/tls/TLS30000/common/report-number-format.util';
 import { TLS26050Service } from '@service/api/tls/tls26050.service';
 import { TLS32050Request, TLS32050Response, TLS32050Service } from '@service/api/tls/tls32050.service';
 import { DropDownListService, IDropdownItem, ITLTBUSSCLASSInfo } from '@service/utility/dropDownList.service';
@@ -25,7 +26,6 @@ import { ButtonComponent } from '../../../shared/components/button/button.compon
 import { CalendarComponent } from '../../../shared/components/calendar/calendar.component';
 import { MenubarComponent } from '../../../shared/components/menubar/menubar.component';
 import { Tls32050CRUComponent } from './tls32050-cru/tls32050-cru.component';
-import { formatReportInt, formatReportRate, formatReportRatio, formatReportSpace } from '@pages/tls/TLS30000/common/report-number-format.util';
 
 @Component({
   selector: 'app-tls32050',
@@ -737,6 +737,10 @@ export class TLS32050Component extends BasicQueryPageComponent<TLS32050Response>
     this.setReadOnlyFields();
     this.syncDateToQueryForm();
   }
+
+  //TOTAL/BUILDING/含Sum的列不可點明細
+  detailDisabled = (row: TLS32050Response): boolean =>
+    row?.RowType === 'TOTAL' || row?.RowType === 'BUILDING' || !!row?.RowType?.includes('Sum');
 
   onDetail1(event: TLS32050Response) {
     if (event.RowType === 'TEAM' && this.historyRequestBody) {

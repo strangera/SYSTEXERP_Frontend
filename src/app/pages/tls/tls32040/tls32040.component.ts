@@ -4,6 +4,7 @@ import { FormGroup, FormsModule, ReactiveFormsModule, Validators } from '@angula
 import { untilDestroyed } from '@ngneat/until-destroy';
 import { TranslateModule } from '@ngx-translate/core';
 import { formatAmount } from '@others/component/table/table.model';
+import { formatReportInt, formatReportRate } from '@pages/tls/TLS30000/common/report-number-format.util';
 import { TLS26050Service } from '@service/api/tls/tls26050.service';
 import { TLS32040ChartRequest, TLS32040Request, TLS32040Response, TLS32040Service } from '@service/api/tls/tls32040.service';
 import { DropDownListService, IDropdownItem, ITLTBUSSCLASSInfo } from '@service/utility/dropDownList.service';
@@ -14,6 +15,7 @@ import { InputTextComponent } from '@shared/components/input-text/input-text.com
 import { MultiSelectComponent } from '@shared/components/multi-select/multi-select.component';
 import { RadiobuttonComponent } from '@shared/components/radiobutton/radiobutton.component';
 import { TableReportComponent } from '@shared/components/table-report/table-report.component';
+import { ColumnGroup, formatAmountWithDecimals, ReportColumn } from '@shared/components/table-report/table-report.model';
 import { AccordionModule } from 'primeng/accordion';
 import { ButtonModule } from 'primeng/button';
 import { ChartModule } from 'primeng/chart';
@@ -23,10 +25,8 @@ import { debounceTime, finalize, map, of, switchMap, tap } from 'rxjs';
 import { ButtonComponent } from '../../../shared/components/button/button.component';
 import { CalendarComponent } from '../../../shared/components/calendar/calendar.component';
 import { MenubarComponent } from '../../../shared/components/menubar/menubar.component';
-import { ColumnGroup, formatAmountWithDecimals, ReportColumn } from '@shared/components/table-report/table-report.model';
 import { TLS32040ChartResponse } from './../../../service/api/tls/tls32040.service';
 import { Tls32040CRUComponent } from './tls32040-cru/tls32040-cru.component';
-import { formatReportInt, formatReportRate, formatReportRatio, formatReportSpace } from '@pages/tls/TLS30000/common/report-number-format.util';
 
 const today = new Date();
 const yesterday = new Date(today);
@@ -1063,7 +1063,9 @@ export class TLS32040Component extends BasicQueryPageComponent<TLS32040Response>
     this.syncDateToQueryForm();
   }
 
-  //能否顯示明細的row控制項
+  //能否顯示明細的row控制項：TOTAL/BUILDING/含Sum的列不可點明細
+  detailDisabled = (row: TLS32040Response): boolean =>
+    row?.RowType === 'TOTAL' || row?.RowType === 'BUILDING' || !!row?.RowType?.includes('Sum');
 
   onDetail1(event: TLS32040Response) {
     if (event.RowType === 'TEAM' && this.historyRequestBody) {
