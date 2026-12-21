@@ -17,6 +17,7 @@ export interface QueryConditionEntry {
 export class QueryConditionRegistry {
   private readonly entries: QueryConditionEntry[] = [];
   private scopeForm: AbstractControl | null = null;
+  private readonly extraScopes: AbstractControl[] = [];
   private pending: string[] | null = null;
   snapshot: readonly string[] = [];
 
@@ -51,6 +52,13 @@ export class QueryConditionRegistry {
     this.scopeForm = queryForm;
   }
 
+  /** 查詢條件分散在 queryForm 以外的表單（例如獨立的日期表單）時，把那些表單也納入匯出範圍 */
+  addScope(...forms: AbstractControl[]): void {
+    for (const form of forms) {
+      if (!this.extraScopes.includes(form.root)) this.extraScopes.push(form.root);
+    }
+  }
+
   collect(): string[] {
     const texts: string[] = [];
     try {
@@ -78,7 +86,7 @@ export class QueryConditionRegistry {
   // 有查詢表單時，只收屬於該表單或獨立的 control，避免 dialog 等其他表單的欄位被印出
   private inScope(control: AbstractControl | null): boolean {
     if (!this.scopeForm || !control) return true;
-    return control.root === this.scopeForm.root || control.root === control;
+    return control.root === this.scopeForm.root || control.root === control || this.extraScopes.includes(control.root);
   }
 }
 
