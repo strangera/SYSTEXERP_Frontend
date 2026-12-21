@@ -728,6 +728,8 @@ export class FIN53010CRUComponent extends BasicCruPageComponent<QueryFIN53010Det
    */
   private _lastSummaryInvoiceFingerprint: string | null = null;
 
+  /** dataEffect 上次 patch 表頭所用的載入資料（同一份資料不重複 patch，避免蓋掉使用者輸入） */
+  private _lastPatchedMasterData: QueryFIN53010Detail | null = null;
 
   // 載入資料的 effect（不 destroy，以便刪除明細重載或依傳票編號重載時仍能同步表單）
   public readonly dataEffect = effect(() => {
@@ -744,21 +746,30 @@ export class FIN53010CRUComponent extends BasicCruPageComponent<QueryFIN53010Det
     const voucherTypeLabel = this.service.voucherTypeMap().get(voucherTypeValue)?.label ?? voucherTypeValue;
     this.voucherTypeCode.set(voucherTypeValue);
 
-    this.dataForm.patchValue({
-      VouNo: data.VouNo,
-      VouType: ['1', '2', '3'].includes(String(data.VouType)) ? String(data.VouType) as '1' | '2' | '3' : '1',
-      PostFlag: ['0', '1', '2', '3'].includes(String(data.PostFlag)) ? String(data.PostFlag) as '0' | '1' | '2' | '3' : '0',
-      VoucherType: voucherTypeLabel,
-      VouDate: data.VouDate ? new Date(data.VouDate) : new Date(),
-      Remark: data.Remark,
-      INV_YN: (data.INV_YN ?? 'N') as 'N' | 'Y',
-      VouAccType: ['0', '1'].includes(String(data.VouAccType)) ? String(data.VouAccType) as '0' | '1' : '0',
-      CompNo: data.CompNo,
-      CRT_USR_No: data.CRT_USR_No ?? void 0,
-      CRT_Date: data.CRT_Date ? new Date(data.CRT_Date) : void 0,
-      UPD_USR_No: data.UPD_USR_No ?? void 0,
-      UPD_Date: data.UPD_Date ? new Date(data.UPD_Date) : void 0,
-    });
+    // 本 effect 會因 tableData / 各 map 變動而重跑；表頭只在「載入資料本身換了」（或傳票種類 label 解析完成）時才 patch，
+    // 否則使用者改完表頭摘要後再改表身，表頭會被蓋回 DB 舊值，存檔送出的也是舊值。
+    if (this._lastPatchedMasterData === data) {
+      if (this.dataForm.controls.VoucherType.value !== voucherTypeLabel) {
+        this.dataForm.controls.VoucherType.setValue(voucherTypeLabel);
+      }
+    } else {
+      this._lastPatchedMasterData = data;
+      this.dataForm.patchValue({
+        VouNo: data.VouNo,
+        VouType: ['1', '2', '3'].includes(String(data.VouType)) ? String(data.VouType) as '1' | '2' | '3' : '1',
+        PostFlag: ['0', '1', '2', '3'].includes(String(data.PostFlag)) ? String(data.PostFlag) as '0' | '1' | '2' | '3' : '0',
+        VoucherType: voucherTypeLabel,
+        VouDate: data.VouDate ? new Date(data.VouDate) : new Date(),
+        Remark: data.Remark,
+        INV_YN: (data.INV_YN ?? 'N') as 'N' | 'Y',
+        VouAccType: ['0', '1'].includes(String(data.VouAccType)) ? String(data.VouAccType) as '0' | '1' : '0',
+        CompNo: data.CompNo,
+        CRT_USR_No: data.CRT_USR_No ?? void 0,
+        CRT_Date: data.CRT_Date ? new Date(data.CRT_Date) : void 0,
+        UPD_USR_No: data.UPD_USR_No ?? void 0,
+        UPD_Date: data.UPD_Date ? new Date(data.UPD_Date) : void 0,
+      });
+    }
 
     if (!this.areDetailMapsReady()) {
       return;
