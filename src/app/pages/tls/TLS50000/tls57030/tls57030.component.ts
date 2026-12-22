@@ -55,7 +55,7 @@ export class TLS57030Component extends BasicQueryPageComponent<TLS57030Detail> i
     SortBy: [[
       { field: 'LOGO_CH_NAME', order: 1 },
       { field: 'HOS_NAME', order: 1 },
-      { field: 'PLU_MagNo', order: 1 },
+      { field: 'PLU_No', order: 1 }, // #1801 依國際條碼
     ]],
   });
 
