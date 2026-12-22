@@ -12,6 +12,7 @@ import { DialogComponent } from '@shared/components/dialog/dialog.component';
 import { InputTextareaComponent } from '@shared/components/input-textarea/input-textarea.component';
 import { AddButton, formatDate } from '@others/component/table/table.model';
 import { CRUDStatus } from '@shared/models/system/CRUDstatus';
+import { Actions } from '@shared/service/permission-guard.service';
 import { ValidationService } from '@shared/service/validation.service';
 import { AccordionModule } from 'primeng/accordion';
 import { finalize, Observable } from 'rxjs';
@@ -146,7 +147,7 @@ export class CPM12050Component extends BasicQueryPageComponent<CPM12050Data> imp
         };
         this.router.navigate([`account/${this.cruPage.toLocaleLowerCase()}`], extras);
       },
-      disabled: () => false
+      disabled: () => !this.hasPermission(Actions.HighAuthEdit)
     },
   ];
 
