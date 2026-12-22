@@ -63,7 +63,8 @@ export enum Actions {
   Connect = '520',             // 連線
   Control = '530',            // 控制
   ReturnApplyAmt = '540',//反請款
-  SendToEIP = '550'//送審
+  SendToEIP = '550',//送審
+  HighAuthEdit = '560', // 高權限編輯
 }
 
 @Injectable({

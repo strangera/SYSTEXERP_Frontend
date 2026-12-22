@@ -15,6 +15,7 @@ import { TableEditComponent } from '@shared/components/table-edit/table-edit.com
 import { EditColumn } from '@shared/components/table-edit/table-edit.model';
 import { validateRequired } from '@shared/components/table-edit/validate-field.model';
 import { CRUDStatus } from '@shared/models/system/CRUDstatus';
+import { Actions } from '@shared/service/permission-guard.service';
 import { FileSelectEvent, FileUpload, FileUploadModule } from 'primeng/fileupload';
 import { GalleriaModule } from 'primeng/galleria';
 import { PanelModule } from 'primeng/panel';
@@ -429,7 +430,8 @@ export class CPM12050CRUComponent extends BasicCruPageComponent<CPM12050Data> im
   ngOnInit(): void {
     this.initializePage('CPM12050', this.dataForm);
     const state = this.router.lastSuccessfulNavigation?.extras.state;
-    this.forceEditAll = !!state?.['forceEditAll'];
+    // 高權限需具備功能代碼 560，避免竄改路由 state 繞過
+    this.forceEditAll = !!state?.['forceEditAll'] && this.hasPermission(Actions.HighAuthEdit);
     this.loadOptions();
 
     // 隱藏的建檔人欄位需自動帶入目前使用者
