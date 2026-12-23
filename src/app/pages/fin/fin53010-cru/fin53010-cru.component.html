@@ -1095,6 +1095,80 @@
   </ng-template>
 </p-dialog>
 
+<!-- 立沖代號第二層：同一 PTA 底下有多筆應收/應付明細時才開 -->
+<p-dialog
+  header="選擇沖帳明細"
+  [(visible)]="showPtaDetailDialog"
+  [modal]="true"
+  [style]="dialogStyle80vw"
+  (onHide)="closePtaDetailDialog()"
+>
+  <div class="flex gap-2 align-items-end mb-2">
+    <app-input-text
+      class="flex-1"
+      label="廠商代號/名稱/ID"
+      controlName="ptaDetailKeyword"
+      [control]="ptaDetailKeyword"
+      (keydown.enter)="searchPtaDetails()"
+    />
+    <app-button
+      label="查詢"
+      icon="pi pi-search"
+      (click)="searchPtaDetails()"
+      [loading]="ptaDetailLoading()"
+    ></app-button>
+  </div>
+  <p-table
+    [value]="ptaDetailData()"
+    [lazy]="true"
+    [lazyLoadOnInit]="false"
+    [paginator]="ptaDetailTotal() > ptaDetailPageSize"
+    [rows]="ptaDetailPageSize"
+    [first]="ptaDetailFirst()"
+    [totalRecords]="ptaDetailTotal()"
+    [loading]="ptaDetailLoading()"
+    (onLazyLoad)="onPtaDetailPage($event)"
+    selectionMode="single"
+    [(selection)]="ptaDetailSelected"
+    dataKey="Ref_No"
+    [scrollable]="true"
+    scrollHeight="400px"
+    styleClass="p-datatable-sm p-datatable-gridlines"
+  >
+    <ng-template pTemplate="header">
+      <tr>
+        <th style="width: 3rem"></th>
+        <th>應收/應付ID</th>
+        <th>廠商代號</th>
+        <th>廠商名稱</th>
+        <th class="text-right">金額</th>
+        <th class="text-right">已沖</th>
+        <th class="text-right">未沖</th>
+      </tr>
+    </ng-template>
+    <ng-template pTemplate="body" let-row>
+      <tr [pSelectableRow]="row" (dblclick)="ptaDetailSelected = row; confirmPtaDetail()">
+        <td><p-tableRadioButton [value]="row"></p-tableRadioButton></td>
+        <td>{{ row.Ref_No }}</td>
+        <td>{{ row.VEN_No }}</td>
+        <td>{{ row.VEN_Name }}</td>
+        <td class="text-right">{{ row.Amt | number }}</td>
+        <td class="text-right" [title]="row.PendingAmt ? '含其他未過帳傳票 ' + (row.PendingAmt | number) : ''">
+          {{ row.PostedAmt + row.PendingAmt | number }}
+        </td>
+        <td class="text-right" [class.text-red-500]="row.UnsettledAmt <= 0">{{ row.UnsettledAmt | number }}</td>
+      </tr>
+    </ng-template>
+    <ng-template pTemplate="emptymessage">
+      <tr><td colspan="7" class="text-center">查無資料</td></tr>
+    </ng-template>
+  </p-table>
+  <ng-template pTemplate="footer">
+    <app-button label="取消" severity="secondary" (click)="closePtaDetailDialog()"></app-button>
+    <app-button label="確定" (click)="confirmPtaDetail()"></app-button>
+  </ng-template>
+</p-dialog>
+
 <app-dialog
   [(visible)]="displayDialog"
   header="選擇常用傳票"
