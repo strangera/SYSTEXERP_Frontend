@@ -106,13 +106,6 @@ export const pos6118hPayTypeOptions = [
   { label: '紅利抵扣', value: '2' },
 ];
 
-export const POS611XOptions = [
-  { label: '聯合', value: 'POS6118' },
-  { label: '聯合-宏誌', value: 'POS6118H' },
-  { label: '中信', value: 'POS6119' },
-  { label: '中信-停車場', value: 'POS6119P' },
-];
-
 export const queryFilterOptions = [
   { label: '收銀機號為空', value: 'ECR_NoBtn' },
   { label: '專櫃編號為空', value: 'TLT_NoBtn' },
