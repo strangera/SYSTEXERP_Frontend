@@ -43,18 +43,35 @@ try {
   process.exit(1);
 }
 
-// 依打包版本替換 index.html 的 favicon（src/index.html 預設為南紡的 favicon.ico）
-const faviconMap = {
-  'tsrdweb-systex': 'systex-favicon.ico',
+// 依打包版本替換 index.html 的 favicon / <title>（src/index.html 預設為南紡）
+// <title> 必須在靜態 HTML 就換掉：app.component 的 setTitle() 要等 JS 載完才執行，
+// 網路慢或 F5 重整時，瀏覽器分頁會先顯示 index.html 原本的南紡標題。
+// title 直接從 environment 檔讀 brand.documentTitle，不在此重複寫死，避免兩邊不同步。
+const brandMap = {
+  'tsrdweb-systex': { favicon: 'systex-favicon.ico', envFile: 'src/environments/environment.systex.ts' },
 };
-const favicon = faviconMap[configName];
-if (favicon) {
+const brand = brandMap[configName];
+if (brand) {
+  const envSource = fs.readFileSync(path.join(__dirname, brand.envFile), 'utf8');
+  const titleMatch = envSource.match(/documentTitle\s*:\s*(['"`])(.*?)\1/);
+  if (!titleMatch) {
+    console.error(`[${configName}] ${brand.envFile} 找不到 brand.documentTitle，標題替換失敗`);
+    process.exit(1);
+  }
+  brand.title = titleMatch[2];
   const indexPath = path.join(__dirname, outputPath, 'index.html');
-  const html = fs.readFileSync(indexPath, 'utf8');
+  let html = fs.readFileSync(indexPath, 'utf8');
   if (!html.includes('href="favicon.ico"')) {
     console.error(`[${configName}] index.html 找不到 href="favicon.ico"，favicon 替換失敗`);
     process.exit(1);
   }
-  fs.writeFileSync(indexPath, html.replace('href="favicon.ico"', `href="${favicon}"`), 'utf8');
-  console.log(`[${configName}] index.html favicon 已替換為 ${favicon}`);
+  if (!/<title>[^<]*<\/title>/.test(html)) {
+    console.error(`[${configName}] index.html 找不到 <title>，標題替換失敗`);
+    process.exit(1);
+  }
+  html = html
+    .replace('href="favicon.ico"', `href="${brand.favicon}"`)
+    .replace(/<title>[^<]*<\/title>/, `<title>${brand.title}</title>`);
+  fs.writeFileSync(indexPath, html, 'utf8');
+  console.log(`[${configName}] index.html favicon 已替換為 ${brand.favicon}，title 已替換為 ${brand.title}`);
 }
