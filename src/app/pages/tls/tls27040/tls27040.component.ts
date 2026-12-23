@@ -6,7 +6,7 @@ import { untilDestroyed } from '@ngneat/until-destroy';
 import { TranslateModule } from '@ngx-translate/core'; // Add this import as requested
 import { formatDateToYYYY_MM_DD } from '@others/component/table/table.model';
 import { QueryTLS27040Request, TLS27040Data, TLS27040Service, TotalData } from '@service/api/tls/tls27040.service';
-import { getSYS1000Options, SystemOptionsService } from '@service/system/sys1000.service';
+import { getSYS1000Options, getSYS1000Options$, SystemOptionsService } from '@service/system/sys1000.service';
 import { BasicQueryPageComponent } from '@shared/componentextends/basic-qpage/basic-query-page.component';
 import { CalendarRangeComponent } from '@shared/components/calendar-range/calendar-range.component';
 import { DropdownComponent } from '@shared/components/dropdown/dropdown.component';
@@ -24,7 +24,7 @@ import { ButtonComponent } from '../../../shared/components/button/button.compon
 import { InputTextComponent } from '../../../shared/components/input-text/input-text.component';
 import { MenubarComponent } from '../../../shared/components/menubar/menubar.component';
 import { DropdownApiService } from './../../../service/utility/dropdown-api.service';
-import { columns, POS611XOptions, queryCrdTxnFgOptions, queryFilterOptions, queryTxnTypeOptions } from './tls27040.model';
+import { columns, queryCrdTxnFgOptions, queryFilterOptions, queryTxnTypeOptions } from './tls27040.model';
 @Component({
   selector: 'app-tls27040',
   templateUrl: './tls27040.component.html',
@@ -86,7 +86,7 @@ export class TLS27040Component extends BasicQueryPageComponent<TLS27040Data> imp
   columns: ReportColumn[] = columns;
   totalRecords = 0;
   lastQueryBody: any;
-  POS611XOptions = POS611XOptions;                          // 收單銀行
+  readonly acquirerOptions$ = getSYS1000Options$(this.systemDataService, 'Acquirer'); // 收單行（SYS1000，SYS_Code=資料表名）
   ECR_NoOptions = this.dropdown.queryPos1002();             // ECR編號
   TLT_NoOptions = this.dropdown.queryTltTalent();           // 專櫃編號
   TxnTypeOptions = queryTxnTypeOptions;                     // 銷售狀況

@@ -9,7 +9,7 @@
     <form [formGroup]="initialQueryForm" (ngSubmit)="onInitialQuerySubmit(initialQueryForm)">
       <div class="grid p-fluid">
         <!-- 收單行 -->
-        <app-dropdown class="col-12 md:col-6 lg:col-3" label="收單行" controlName="tableName" [options]="POS611XOptions"
+        <app-dropdown class="col-12 md:col-6 lg:col-3" label="收單行" controlName="tableName" [options]="acquirerOptions$ | async"
           optionLabel="label" optionValue="value" [control]="initialQueryForm.controls.tableName"
           [submitted]="initialQuerySubmitted" [filter]="false" />
         <!-- 收銀機號 -->
@@ -37,7 +37,7 @@
       (ngSubmit)="onSubmit(POS6118dataForm)">
       <div class="grid p-fluid">
         <app-dropdown [filter]="false" class="col-12 md:col-6 lg:col-4" label="收單行" controlName="tableName"
-          [control]="POS6118dataForm.controls.tableName" [options]="POS611XOptions" optionLabel="label"
+          [control]="POS6118dataForm.controls.tableName" [options]="acquirerOptions$ | async" optionLabel="label"
           optionValue="value" [filter]="true" />
       </div>
       <div class="grid p-fluid">
@@ -95,7 +95,7 @@
       (ngSubmit)="onSubmit(POS6118HdataForm)">
       <div class="grid p-fluid">
         <app-dropdown [filter]="false" class="col-12 md:col-6 lg:col-4" label="收單行" controlName="tableName"
-          [control]="POS6118HdataForm.controls.tableName" [options]="POS611XOptions" optionLabel="label"
+          [control]="POS6118HdataForm.controls.tableName" [options]="acquirerOptions$ | async" optionLabel="label"
           optionValue="value" [filter]="true" />
       </div>
       <div class="grid p-fluid">
@@ -150,7 +150,7 @@
       (ngSubmit)="onSubmit(POS6119dataForm)">
       <div class="grid p-fluid">
         <app-dropdown [filter]="false" class="col-12 md:col-6 lg:col-4" label="收單行" controlName="tableName"
-          [control]="POS6119dataForm.controls.tableName" [options]="POS611XOptions" optionLabel="label"
+          [control]="POS6119dataForm.controls.tableName" [options]="acquirerOptions$ | async" optionLabel="label"
           optionValue="value" [filter]="true" />
       </div>
       <div class="grid p-fluid">
@@ -203,7 +203,7 @@
       (ngSubmit)="onSubmit(POS6119PdataForm)">
       <div class="grid p-fluid">
         <app-dropdown [filter]="false" class="col-12 md:col-6 lg:col-4" label="收單行" controlName="tableName"
-          [control]="POS6119PdataForm.controls.tableName" [options]="POS611XOptions" optionLabel="label"
+          [control]="POS6119PdataForm.controls.tableName" [options]="acquirerOptions$ | async" optionLabel="label"
           optionValue="value" [filter]="true" />
       </div>
       <div class="grid p-fluid">

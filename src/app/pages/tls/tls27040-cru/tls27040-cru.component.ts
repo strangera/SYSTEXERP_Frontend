@@ -3,7 +3,7 @@ import { Component, OnInit } from '@angular/core';
 import { FormGroup, FormsModule, ReactiveFormsModule, Validators } from '@angular/forms';
 import { TranslateModule } from '@ngx-translate/core';
 import { TLS27040Data, TLS27040Service } from '@service/api/tls/tls27040.service';
-import { getSYS1000Options } from '@service/system/sys1000.service';
+import { getSYS1000Options, getSYS1000Options$ } from '@service/system/sys1000.service';
 import { DropdownApiService } from '@service/utility/dropdown-api.service';
 import { BasicCruPageComponent } from '@shared/componentextends/basic-crupage/basic-cru-page.component';
 import { formatTxnNo } from '@shared/models/system/query-form.model';
@@ -16,7 +16,7 @@ import { DropdownComponent } from '../../../shared/components/dropdown/dropdown.
 import { InputNumberComponent } from '../../../shared/components/input-number/input-number.component';
 import { InputTextComponent } from '../../../shared/components/input-text/input-text.component';
 import { MenubarComponent } from '../../../shared/components/menubar/menubar.component';
-import { POS6118_TxnTypeOptions, pos6118hPayTypeOptions, pos6118TxnFgOptions, POS6119_TxnCodeOptions, POS6119P_TxnTypeOptions, pos6119pTxnFgOptions, pos6119TxnFgOptions, POS611XOptions } from '../tls27040/tls27040.model';
+import { POS6118_TxnTypeOptions, pos6118hPayTypeOptions, pos6118TxnFgOptions, POS6119_TxnCodeOptions, POS6119P_TxnTypeOptions, pos6119pTxnFgOptions, pos6119TxnFgOptions } from '../tls27040/tls27040.model';
 
 @Component({
   selector: 'app-tls27040-cru',
@@ -25,7 +25,7 @@ import { POS6118_TxnTypeOptions, pos6118hPayTypeOptions, pos6118TxnFgOptions, PO
   imports: [AsyncPipe, MenubarComponent, PanelModule, FormsModule, ReactiveFormsModule, InputTextComponent, DropdownComponent, InputNumberComponent, CalendarComponent, ButtonComponent, NgIf, TranslateModule]
 })
 export class TLS27040CRUComponent extends BasicCruPageComponent<TLS27040Data> implements OnInit {
-  POS611XOptions = POS611XOptions;
+  readonly acquirerOptions$ = getSYS1000Options$(this.systemDataService, 'Acquirer'); // 收單行（SYS1000，SYS_Code=資料表名）
   TLT_NoOptions = this.dropdown.queryTltTalent();   // 專櫃編號
   ECR_NoOptions = this.dropdown.queryPos1002();   // ECR編號
   // =========================================================================
