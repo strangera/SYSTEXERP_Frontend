@@ -86,7 +86,6 @@
 </div>
 <div class="card">
   <app-table-report
-    [exportContext]="{ apiUrl: 'queryTLS24020' }"
     tableKey="tls24020"
     dataKey="ID"
     [data]="data"
@@ -94,10 +93,35 @@
     [totalRecords]="totalRecords"
     [lastQueryBody]="lastQueryBody"
     [showDelete]="false"
-    [queryFunction]="tls24020Service.queryTLS24020.bind(this.tls24020Service)"
     [showManage]="false"
-    [showManage]="false"
+    [showReportMode]="false"
     [loading]="loading"
-    [exportContext]="exportContext"
-  ></app-table-report>
+    [queryFunction]="
+      tls24020Service.queryTLS24020.bind(tls24020Service)
+    "
+  >
+    <header>
+      <div class="flex justify-content-end w-full gap-2">
+
+        <p-button
+          styleClass="p-2"
+          label="交易資料修正報表.PDF"
+          icon="pi pi-file"
+          [loading]="btnLoading"
+          [disabled]="totalRecords === 0 || loading || btnLoading"
+          (click)="onExportPDF()"
+        ></p-button>
+
+        <p-button
+          styleClass="p-2"
+          label="交易資料修正報表.XLSX"
+          icon="pi pi-file-excel"
+          [loading]="btnLoading"
+          [disabled]="totalRecords === 0 || loading || btnLoading"
+          (click)="onExportXLSX()"
+        ></p-button>
+
+      </div>
+    </header>
+  </app-table-report>
 </div>

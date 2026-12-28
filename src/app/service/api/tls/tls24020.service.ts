@@ -181,4 +181,25 @@ export class Tls24020Service {
       })
     );
   }
+  exportTLS24020Excel(body: any) {
+  return this.http.post(
+    `${this.apiUrl}/exportTLS24020Excel`,
+    body,
+    {
+      observe: 'response',
+      responseType: 'blob'
+    }
+  );
+}
+
+exportTLS24020PDF(body: any) {
+  return this.http.post(
+    `${this.apiUrl}/exportTLS24020PDF`,
+    body,
+    {
+      observe: 'response',
+      responseType: 'blob'
+    }
+  );
+}
 }
