@@ -186,6 +186,8 @@ export interface TLS26070QueryRequest extends ApiRequest {
   // 合約 / 專櫃查詢條件
   // =========================================================
 
+  tlt_buildings?: string[]; // 館別
+
   /**
    * 樓層
    *

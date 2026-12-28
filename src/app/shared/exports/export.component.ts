@@ -209,7 +209,7 @@ export class ExportComponent implements OnInit, OnDestroy {
       page_lines: this.form.value.page_lines || 0,
       print_reportFooter: this.exportStatus === 'PDF' ? (this.form.value.print_reportFooter || 'Y') : undefined,
       print_reportFooter_per_page: this.exportStatus === 'PDF' ? (this.form.value.print_reportFooter_per_page || 'N') : undefined,
-      print_line_number: this.exportStatus === 'PDF' ? (this.form.value.print_line_number || 'Y') : undefined,
+      print_line_number: this.form.value.print_line_number || 'Y', // PDF/Excel 共用（後端 EXCELController 已支援）
       footer_DataType: this.form.value.footer_DataType || '',
 
       page_orientation: this.pageOrientation || this.form.value.page_orientation || 'Landscape',
