@@ -60,6 +60,8 @@ export interface ASS13050QueryRow {
   UNIT?: string | null;
   /** 確定交接 */
   CONFIRM_TRANSFER?: string | null;
+  /** 移轉日期 */
+  TRANSFER_DATE?: string | null;
   /** 原保管單位 */
   HOLD_ORG_NAME?: string | null;
   /** 原保管人 */

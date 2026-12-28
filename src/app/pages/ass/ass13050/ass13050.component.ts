@@ -13,7 +13,7 @@ import { DropdownComponent } from '@shared/components/dropdown/dropdown.componen
 import { MenubarComponent } from '@shared/components/menubar/menubar.component';
 import { RadiobuttonComponent } from '@shared/components/radiobutton/radiobutton.component';
 import { TableReportComponent } from '@shared/components/table-report/table-report.component';
-import { ColumnGroup, formatAmount, ReportColumn } from '@shared/components/table-report/table-report.model';
+import { ColumnGroup, formatAmount, formatDate, ReportColumn } from '@shared/components/table-report/table-report.model';
 import { FileExportService } from '@shared/service/file-export.service';
 import { removeEmptyValues } from '@shared/utils/object-utils';
 import { ApiResponse } from '@shared/utils/rxjs-operators/validate-api-response';
@@ -156,6 +156,7 @@ export class ASS13050Component extends BasicQueryPageComponent<ASS13050QueryRow>
     { field: 'QTY', header: '數量', groupField: 'item' },
     { field: 'UNIT', header: '單位', groupField: 'item' },
     { field: 'CONFIRM_TRANSFER', header: '確定交接' },
+    { field: 'TRANSFER_DATE', header: '移轉日期', format: formatDate },
     { field: 'ORI_HOLD_ORG_NAME', header: '保管單位', groupField: 'oldKeeper' },
     { field: 'ORI_HOLD_EMP_NAME', header: '保管人', groupField: 'oldKeeper' },
     { field: 'ORI_USE_ORG_NAME', header: '使用單位', groupField: 'oldKeeper' },
