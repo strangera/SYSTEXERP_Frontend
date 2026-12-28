@@ -1,7 +1,6 @@
 <div class="card">
   <div class="flex gap-2 mb-2">
     <app-menubar [ProgNo]="ProgNo" class="flex-1"></app-menubar>
-    <app-button label="匯出Excel" icon="pi pi-file-excel" [loading]="loading" (click)="onExportExcel()"></app-button>
   </div>
   <p-accordion>
     <p-accordionTab header="{{ 'query-conditions' | translate }}" [selected]="true" class="line-height-3 m-0"
@@ -35,9 +34,9 @@
           @if (selectedImage) {
             <p-image [src]="selectedImage" (onImageError)="onImageError($event)"
               [attr.alt]="'目前選擇樓層：' + selectedFloor" [preview]="false" imageClass="w-full h-auto max-w-full"></p-image>
-            @if (parsedPolygons.length > 0) {
+            @if (visiblePolygons.length > 0) {
               <svg class="floor-svg" viewBox="0 0 100 100" preserveAspectRatio="none">
-                @for (poly of parsedPolygons; track poly.locationNo) {
+                @for (poly of visiblePolygons; track poly.locationNo) {
                   <g style="cursor:default"
                      (mouseenter)="onPolyHover($event, poly)"
                      (mousemove)="onPolyMove($event)"
@@ -87,7 +86,7 @@
 
       <!-- 右側統計 -->
       <div style="flex: 1 1 0; min-width: 280px; margin-top: 100px">
-        <table class="stats-table" border="1" cellspacing="0" cellpadding="8">
+        <table class="stats-table">
           <tbody>
             <tr>
               <td colspan="3"><b>目前營運資訊</b></td>
@@ -97,75 +96,83 @@
               <td colspan="2">資訊</td>
             </tr>
             <tr>
-              <td>樓層</td>
-              <td colspan="2">{{ selectedFloor }}</td>
+              <td>檢視進度</td>
+              <td colspan="2">
+                <app-dropdown [options]="progressOptions" optionLabel="label" optionValue="value"
+                  [showClear]="false" [control]="progressControl"></app-dropdown>
+              </td>
             </tr>
             <tr>
               <td>館別</td>
               <td colspan="2">{{ selectedBuildingLabel }}</td>
             </tr>
+            <tr>
+              <td>樓層</td>
+              <td colspan="2">{{ selectedFloor }}</td>
+            </tr>
             <tr class="stats-header">
               <td>總計</td>
               <td colspan="2">{{ All_Count }}</td>
             </tr>
-            <tr>
-              <td><b>色彩</b></td>
-              <td><b>狀態</b></td>
-              <td><b>櫃位數 / 佔比</b></td>
-            </tr>
-            <tr>
-              <td class="stat-icon" style="color: #aaaaaa">★</td>
-              <td>閒置中</td>
-              <td>{{ Idle }}</td>
-            </tr>
-            <tr>
-              <td class="stat-icon" style="color: #ff9999">★</td>
-              <td>洽談中</td>
-              <td>{{ Under_Negotiation }}</td>
-            </tr>
-            <tr>
-              <td class="stat-icon" style="color: #ffcc00">★</td>
-              <td>意願書階段</td>
-              <td>{{ LOO_Status }}</td>
-            </tr>
-            <tr>
-              <td class="stat-icon" style="color: #ff6600">★</td>
-              <td>要約書階段</td>
-              <td>{{ LOA_Status }}</td>
-            </tr>
-            <tr>
-              <td class="stat-icon" style="color: #3399ff">★</td>
-              <td>契約書階段</td>
-              <td>{{ Contract_Status }}</td>
-            </tr>
-            <tr>
-              <td class="stat-icon" style="color: #cccccc">—</td>
-              <td>停用</td>
-              <td>{{ Outof_Service }}</td>
-            </tr>
+            <ng-container [ngTemplateOutlet]="statusRows"></ng-container>
           </tbody>
         </table>
       </div>
     </div>
   </div>
 
-  <!-- 下半部：位置明細（精簡欄位） -->
+  <!-- 下半部：位置明細（精簡欄位） + 各狀態匯總 -->
   <div class="card">
-    <app-table-report
-      dataKey="LOCATION_No"
-      [data]="data"
-      [columns]="columns"
-      [totalRecords]="totalRecords"
-      [loading]="loading"
-      [lastQueryBody]="lastQuery"
-      [queryFunction]="queryTableData"
-      [showReportMode]="false"
-      [showManage]="false"
-      [showDelete]="false"
-      [lazy]="false"
-      [numToleratedItems]="500"
-      (detail)="onDetail($event)"
-      (edit)="onEdit($event)"
-    ></app-table-report>
+    <div class="flex flex-wrap gap-3">
+      <div style="flex: 2 1 0; min-width: 300px">
+        <app-table-report
+          dataKey="LOCATION_No"
+          [data]="data"
+          [columns]="columns"
+          [totalRecords]="totalRecords"
+          [loading]="loading"
+          [lastQueryBody]="lastQuery"
+          [queryFunction]="queryTableData"
+          [showReportMode]="false"
+          [showManage]="false"
+          [showDelete]="false"
+          [lazy]="false"
+          [numToleratedItems]="500"
+          (detail)="onDetail($event)"
+          (edit)="onEdit($event)"
+        >
+          <header>
+            <app-button label="匯出Excel" icon="pi pi-file-excel" [loading]="loading" (click)="onExportExcel()"></app-button>
+          </header>
+        </app-table-report>
+      </div>
+      <div style="flex: 1 1 0; min-width: 280px">
+        <table class="stats-table">
+          <tbody>
+            <tr class="stats-header">
+              <td colspan="2">總計</td>
+              <td>{{ All_Count }}</td>
+            </tr>
+            <ng-container [ngTemplateOutlet]="statusRows"></ng-container>
+          </tbody>
+        </table>
+      </div>
+    </div>
   </div>
 </div>
+
+<!-- 各狀態櫃位數 / 佔比（平面圖右側與明細右側共用） -->
+<ng-template #statusRows>
+  <tr>
+    <td><b>色彩</b></td>
+    <td><b>狀態</b></td>
+    <td><b>櫃位數 / 佔比</b></td>
+  </tr>
+  @for (stat of statusStats; track stat.label) {
+    <tr>
+      <td class="stat-icon"><span [style.color]="stat.color">★</span></td>
+      <td>{{ stat.label }}</td>
+      <td>{{ stat.value }}</td>
+    </tr>
+  }
+</ng-template>

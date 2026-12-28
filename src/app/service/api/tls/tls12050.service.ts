@@ -9,11 +9,15 @@ export interface QueryTLS12050Request extends ApiRequest {
   pageIndex?: number;
   building_no?: string;
   FLOOR_NO?: string;
+  /** 匯出用：畫面表格目前顯示的位置編號（依畫面排序） */
+  LOCATION_NoList?: string[];
 }
 
 export interface TLS12050Detail {
   LOCATION_No: string;
   LOCATION_Status_Desc: string;
+  /** 是否計入總計與佔比（排除停用、虛擬櫃編/機台區域、平面圖上未設定的位置） */
+  Is_Counted: boolean;
   tlt_no: string;
   tlt_name: string;
   ven_no: string;
