@@ -57,7 +57,7 @@ export class TLS13050Component extends BasicQueryPageComponent<TLS13050QueryItem
     perf_edate: [null as Date | null],
     pageSize: [1000],
     pageIndex: [1], // 你將初始頁碼改為 1
-    SortBy: [[{ field: 'check_day', order: 0 }]]
+    SortBy: [[{ field: 'check_day', order: 0 },{ field: 'cag_bdate', order: 1 },{ field: 'cag_edate', order: 1 }]]
   });
 
   floorOptions: any = [];
@@ -83,7 +83,14 @@ export class TLS13050Component extends BasicQueryPageComponent<TLS13050QueryItem
     { field: 'sad_sale_amt_sum', header: '(A)累積營業實績', visible: true, format: formatAmount, width: '130px' },
     { field: 'limit_amt', header: '(B)年度包底金額', visible: true, format: formatAmount, width: '130px' },
     { field: 'accumulated_diff', header: '(A-B)累積差額', visible: true, format: formatAmount, width: '130px' },
-    { field: 'limit_charge_rate', header: '抽成率', visible: true, width: '90px', format: (v: number) => this.percent(v), exportFormat: 'percentage1' },
+        {
+  field: 'limit_charge_rate',
+  header: '抽成率',
+  visible: true,
+  width: '90px',
+  format: (v: number) => this.percent(v, 2),
+  exportFormat: 'percentage'
+},
     { field: 'limit_charge_amt', header: '包底不足抽成額(含稅)', visible: true, format: formatAmount, width: '150px' },
     { field: 'finishedrate', header: '年度包底營業額完成率', visible: true, width: '150px', format: (v: number) => this.percent(v), exportFormat: 'percentage1' },
     { field: 'check_day', header: '月結天數', visible: true, width: '90px' },
@@ -132,10 +139,7 @@ export class TLS13050Component extends BasicQueryPageComponent<TLS13050QueryItem
     this.dropDown.queryPermittedTltNo()
       .pipe(untilDestroyed(this))
       .subscribe(res => {
-        this.tltNoOptions = (res ?? []).map(item => ({
-          ...item,
-          label: `${item.value} - ${item.label}`
-        }));
+        this.tltNoOptions = res ?? [];
       });
   }
 
@@ -173,7 +177,7 @@ export class TLS13050Component extends BasicQueryPageComponent<TLS13050QueryItem
       Offset: 0,
       SortBy: Array.isArray(formValue.SortBy) && formValue.SortBy.length > 0
         ? formValue.SortBy
-        : [{ field: 'check_day', order: 0 }],
+        : [{ field: 'check_day', order: 0 },{ field: 'cag_bdate', order: 1 },{ field: 'cag_edate', order: 1 }],
       tlt_floorList: formValue.tlt_floorList ?? [],
       tlt_bdate_start: this.formatQueryDate(formValue.tlt_bdate_start),
       tlt_bdate_end: this.formatQueryDate(formValue.tlt_bdate_end),
@@ -215,9 +219,9 @@ export class TLS13050Component extends BasicQueryPageComponent<TLS13050QueryItem
     });
   }
 
-  private percent(v: number): string {
-    if (v === null || v === undefined) return '';
-    const n = Number(v);
-    return Number.isNaN(n) ? '' : `${n.toFixed(1)}%`;
-  }
+private percent(v: number, digits: number = 1): string {
+  if (v === null || v === undefined) return '';
+  const n = Number(v);
+  return Number.isNaN(n) ? '' : `${n.toFixed(digits)}%`;
+}
 }
