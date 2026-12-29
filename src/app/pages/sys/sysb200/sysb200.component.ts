@@ -1,5 +1,5 @@
 ﻿import { AsyncPipe } from '@angular/common';
-import { Component, OnInit } from '@angular/core';
+import { Component, OnInit, inject } from '@angular/core';
 import { FormGroup, FormsModule, ReactiveFormsModule, Validators } from '@angular/forms';
 import { TranslateModule } from '@ngx-translate/core';
 import { AccordionModule } from 'primeng/accordion';
@@ -18,6 +18,7 @@ import { MenubarComponent } from '../../../shared/components/menubar/menubar.com
 import { MultiSelectComponent } from '../../../shared/components/multi-select/multi-select.component';
 import { ValidationService } from '../../../shared/service/validation.service';
 import { Sysbc00Service } from './../../../service/api/sys/sysbc00.service';
+import { DropdownApiService } from '@service/utility/dropdown-api.service';
 
 export interface VendorData {
   id?: number;             // 後端若回傳 id
@@ -62,6 +63,7 @@ export interface VendorData {
   ],
 })
 export class SYSB200Component extends BasicQueryPageComponent<any> implements OnInit {
+  private readonly dropdown = inject(DropdownApiService);
   queryForm = this.formBuilder.group({
     VEN_NoList: [[]],
     VEN_Status: [''],
@@ -132,7 +134,7 @@ export class SYSB200Component extends BasicQueryPageComponent<any> implements On
   VEN_NoList: IDropdownItem[] = [];
   venderOptions: any[] = [];
   t111Options: any[] = [];
-  bankOptions$!: Observable<any[]>;
+  readonly bankOptions$ = this.dropdown.queryAps1001NoBranch();
   contacts: any[] = [];
   actionLoadingId: string | number | null = null;
 
@@ -215,12 +217,7 @@ export class SYSB200Component extends BasicQueryPageComponent<any> implements On
       { SYS_Name: '30天', id: 30 },
       { SYS_Name: '45天', id: 45 },
     ];
-    this.bankOptions$ = this.sysbc00Service.querySYSBC00({}).pipe(
-      map(res => (res.Data ?? []).map((item: any) => ({
-        label: `${item.BNK_No} - ${item.BNK_Name}`,
-        value: item.BNK_No,
-      })))
-    );
+
   }
 
   // ====== Query ======
