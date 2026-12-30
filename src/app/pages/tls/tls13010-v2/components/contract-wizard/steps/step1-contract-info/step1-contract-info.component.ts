@@ -63,6 +63,14 @@ interface VendorInfoData {
   check_day: string;
 }
 
+/** 位置選擇器資料列的佔用資訊（queryPOS2002_Location_DropDownList 回傳） */
+interface LocationPickerOccupancy {
+  occ_apply_no?: string | null;
+  occ_approve_status?: string | null;
+  occ_bdate?: string | null;
+  occ_edate?: string | null;
+}
+
 interface PotentialCustomerData {
   id: number;
   cus_uniform_id: string;
@@ -207,11 +215,12 @@ export class Step1ContractInfoComponent implements OnInit, OnChanges, OnDestroy 
     { field: 'area_desc', header: '區域' },
     { field: 'tlt_space', header: '坪數' },
     {
-      field: 'occ_tlt_no' as any,
+      field: 'occ_apply_no' as any,
       header: '狀態',
-      format: (_val: unknown, _i: unknown, rowData: unknown) => this.isOccupiedInPickerRange(rowData) ? '使用中' : '未使用',
-      cellClass: (rowData: unknown) => this.isOccupiedInPickerRange(rowData) ? 'text-red-500 font-bold' : 'text-green-600'
+      format: (_val: unknown, _i: unknown, rowData: unknown) => this.getPickerStatusLabel(rowData),
+      cellClass: (rowData: unknown) => ({ '使用中': 'text-red-500 font-bold', '保留中': 'text-orange-500 font-bold' } as Record<string, string>)[this.getPickerStatusLabel(rowData)] ?? 'text-green-600'
     },
+    { field: 'occ_apply_no', header: '專櫃招募編號' },
     { field: 'occ_tlt_no', header: '專櫃編號' },
     { field: 'occ_tlt_name', header: '專櫃名稱' },
     { field: 'occ_bdate', header: '起始日' },
@@ -232,10 +241,13 @@ export class Step1ContractInfoComponent implements OnInit, OnChanges, OnDestroy 
     tlt_edate: null
   };
 
-  /** 判斷位置在當前選擇器的時間區間內是否有佔用衝突 */
+  /**
+   * 判斷位置在當前選擇器的時間區間內是否有佔用衝突。
+   * 佔用＝其他契約（未審核或已審核）；未審核新約 tlt_no 可能為空，故以 occ_apply_no 判斷。
+   */
   isOccupiedInPickerRange(rowData: unknown): boolean {
-    const row = rowData as { occ_tlt_no?: string; occ_bdate?: string; occ_edate?: string };
-    if (!row?.occ_tlt_no) return false;
+    const row = rowData as LocationPickerOccupancy;
+    if (!row?.occ_apply_no) return false;
     const reqStart = this.currentPickerRow?.tlt_bdate ? new Date(this.currentPickerRow.tlt_bdate as string) : null;
     const reqEnd = this.currentPickerRow?.tlt_edate ? new Date(this.currentPickerRow.tlt_edate as string) : null;
     const occStart = row.occ_bdate ? new Date(row.occ_bdate) : null;
@@ -243,6 +255,12 @@ export class Step1ContractInfoComponent implements OnInit, OnChanges, OnDestroy 
     if (!reqStart || !reqEnd || !occStart || !occEnd) return true; // 無法判斷時保守視為佔用
     // 有重疊：reqStart <= occEnd && reqEnd >= occStart
     return reqStart <= occEnd && reqEnd >= occStart;
+  }
+
+  /** 位置選擇器狀態文字：已審核契約佔用＝使用中、未審核契約佔用＝保留中 */
+  getPickerStatusLabel(rowData: unknown): string {
+    if (!this.isOccupiedInPickerRange(rowData)) return '未使用';
+    return (rowData as LocationPickerOccupancy).occ_approve_status === '2' ? '使用中' : '保留中';
   }
 
   isLocationSelectable = (rowData: unknown): boolean => !this.isOccupiedInPickerRange(rowData);
@@ -265,6 +283,7 @@ export class Step1ContractInfoComponent implements OnInit, OnChanges, OnDestroy 
   locationStatusOptions = [
     { label: '全部', value: 'all' },
     { label: '未使用', value: 'available' },
+    { label: '保留中', value: 'reserved' },
     { label: '使用中', value: 'occupied' }
   ];
 
@@ -276,12 +295,24 @@ export class Step1ContractInfoComponent implements OnInit, OnChanges, OnDestroy 
   private pickerLoadSub?: Subscription;
   private readonly destroyRef = inject(DestroyRef);
 
-  get filteredPickerData(): any[] {
-    switch (this.locationStatusFilter.value) {
-      case 'available': return this.locationPickerData.filter(x => !x.occ_tlt_no);
-      case 'occupied': return this.locationPickerData.filter(x => !!x.occ_tlt_no);
-      default: return this.locationPickerData;
-    }
+  /**
+   * 依狀態篩選後的位置清單。
+   * 必須是快取欄位而非 getter：app-table 只要收到新的 data 參考就會清空已選取列，
+   * getter 每次變更偵測都 filter() 出新陣列，會導致篩選後永遠選不到資料。
+   */
+  filteredPickerData: any[] = [];
+
+  private readonly pickerStatusFilterSub = this.locationStatusFilter.valueChanges
+    .pipe(takeUntilDestroyed())
+    .subscribe(() => this.applyPickerStatusFilter());
+
+  /** 重新計算篩選結果（僅在資料載入或篩選條件變更時呼叫） */
+  private applyPickerStatusFilter(): void {
+    const labelByFilter: Record<string, string> = { available: '未使用', reserved: '保留中', occupied: '使用中' };
+    const label = labelByFilter[this.locationStatusFilter.value ?? 'all'];
+    this.filteredPickerData = label
+      ? this.locationPickerData.filter(x => this.getPickerStatusLabel(x) === label)
+      : this.locationPickerData;
   }
 
   private subscriptions: Subscription[] = [];
@@ -771,7 +802,8 @@ export class Step1ContractInfoComponent implements OnInit, OnChanges, OnDestroy 
       PageIndex: 1,
       tlt_bdate: this.formatDateParam(row.tlt_bdate),
       tlt_edate: this.formatDateParam(row.tlt_edate),
-      talent_id: talentIdVal ? Number(talentIdVal) : null
+      talent_id: talentIdVal ? Number(talentIdVal) : null,
+      include_unapproved: true // 未審核契約也算佔用（保留中），與存檔／審核卡控一致
     };
     if (filters?.building_code) params.building_code = filters.building_code;
     if (filters?.floor_code) params.floor_code = filters.floor_code;
@@ -782,6 +814,7 @@ export class Step1ContractInfoComponent implements OnInit, OnChanges, OnDestroy 
     this.pickerLoadSub = this.locationOptionsService.getLocationWithDetailsOptions(params).subscribe({
       next: (data) => {
         this.locationPickerData = data;
+        this.applyPickerStatusFilter();
         this.locationPickerLoading = false;
       },
       error: () => { this.locationPickerLoading = false; }

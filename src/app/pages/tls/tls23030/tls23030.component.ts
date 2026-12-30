@@ -89,7 +89,7 @@ export class TLS23030Component extends BasicQueryPageComponent<any> implements O
     tlt_building: [''],
     tlt_floor: [],
     showSummary: [false],
-    pageSize: [1000],
+    pageSize: [30],
     pageIndex: [1], // 你將初始頁碼改為 1
     SortBy: [[
       { field: 'TXN_Date', order: 1 },
@@ -135,7 +135,7 @@ export class TLS23030Component extends BasicQueryPageComponent<any> implements O
 
   ngOnInit(): void {
     this.initializePage('TLS23030');
-    this.queryForm.patchValue({ pageSize: 1000 }, { emitEvent: false });
+    this.queryForm.patchValue({ pageSize: 30 }, { emitEvent: false });
     this.initDropdownData();
   }
 
@@ -210,7 +210,7 @@ export class TLS23030Component extends BasicQueryPageComponent<any> implements O
       cash_yn: emptyToNull(raw['cash_yn']),
       tlt_building: emptyToNull(raw['tlt_building']),
       tlt_floor: ensureArr(raw['tlt_floor']),
-      pageSize: 1000,
+      pageSize: 30,
       pageIndex: Number.isFinite(raw?.pageIndex) ? Number(raw.pageIndex) : 1,
       SortBy: this.sanitizeSort(
         Array.isArray(raw?.SortBy) && raw.SortBy.length ? raw.SortBy : [
@@ -318,7 +318,7 @@ export class TLS23030Component extends BasicQueryPageComponent<any> implements O
   public queryTLS23030ForReport = (body: any) => {
     const safeBody = {
       ...body,
-      pageSize: 1000,
+      pageSize: 30,
       TXN_DateStart: this.toDateOnly(body?.TXN_DateStart ?? this.queryForm.value?.TXN_DateStart),
       TXN_DateEnd: this.toDateOnly(body?.TXN_DateEnd ?? this.queryForm.value?.TXN_DateEnd),
       SortBy: this.sanitizeSort(Array.isArray(body?.SortBy) ? body.SortBy : []),
@@ -355,7 +355,7 @@ export class TLS23030Component extends BasicQueryPageComponent<any> implements O
   public queryTLS23030SummaryForReport = (body: any) =>
     this.tls23030Service.queryTLS23030Summary({
       ...body,
-      pageSize: 1000,
+      pageSize: 30,
       TXN_DateStart: this.toDateOnly(body?.TXN_DateStart ?? this.queryForm.value?.TXN_DateStart),
       TXN_DateEnd: this.toDateOnly(body?.TXN_DateEnd ?? this.queryForm.value?.TXN_DateEnd),
     }).pipe(

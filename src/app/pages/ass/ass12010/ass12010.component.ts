@@ -514,6 +514,10 @@ export class ASS12010Component
       action: (
         rowData: ASS12010Data,
       ) => this.onApprove(rowData),
+
+      disabled: (rowData: ASS12010Data) => {
+        return !rowData.IsCanApprove;
+      },
     },
 
     {

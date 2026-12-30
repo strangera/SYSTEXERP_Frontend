@@ -12,7 +12,8 @@ import { isMonthlyReportType } from '@pages/tls/TLS30000/common/report-date-rang
 
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { DialogModule } from 'primeng/dialog';
-import { map } from 'rxjs';
+import { map, tap } from 'rxjs';
+import { withFooterLabel } from '../footer-label.util';
 
 import { formatAmount } from '@others/component/table/table.model';
 import { formatReportInt, formatReportRate } from '@pages/tls/TLS30000/common/report-number-format.util';
@@ -50,6 +51,7 @@ export class Tls26050CRUComponent implements OnChanges {
   loading = false;
   totalRecords = 0;
   data: TLS26070Data[] = [];
+  footerData: TLS26070Data[] = [];
   historyRequestBody: TLS26070QueryRequest | null = null;
   columns: ReportColumn[] = [];
 
@@ -69,12 +71,19 @@ export class Tls26050CRUComponent implements OnChanges {
           TotalCount: response?.TotalCount ?? queryData.length
         };
       }),
+      // 比照 TLS26050：SumData（A1/A2 小計）+ AllData（總計）放 footer，分頁/排序重查時一併更新
+      // SumData 的 tlt_no 是櫃數統計、tlt_building 是館別，清空後改由 group_name 當列標題（同 26050 顯示 A1/A2）
+      tap(res => (this.footerData = [
+        ...res.SumData.map(r => ({ ...r, group_name: r.group_name || r.tlt_building, tlt_building: '', tlt_no: '' })),
+        ...res.AllData
+      ].map(withFooterLabel))),
       takeUntilDestroyed(this.destroyRef)
     );
   };
   ngOnChanges(changes: SimpleChanges): void {
     if (changes['visible']?.currentValue === true && this.rowData) {
       this.data = [];
+      this.footerData = [];
       this.totalRecords = 0;
       this.columns = this.buildColumns(this.queryConditions?.tax ?? true, this.queryConditions?.reportType);
       this.queryDetail();
@@ -131,7 +140,7 @@ export class Tls26050CRUComponent implements OnChanges {
       floor: q?.floor,
       region: q?.region,
 
-      bus_type: row.bus_type ? [row.bus_type] : q?.bus_type,
+      bus_type: q?.bus_type,
       bus_class: q?.bus_class,
       tlt_kind: row.tlt_kind ? [row.tlt_kind] : q?.tlt_kind,
       tlt_term_type: q?.tlt_term_type,
@@ -170,6 +179,7 @@ export class Tls26050CRUComponent implements OnChanges {
       error: (error) => {
         console.error('TLS26070 查詢失敗', error);
         this.data = [];
+        this.footerData = [];
         this.totalRecords = 0;
         this.loading = false;
       }

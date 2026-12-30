@@ -292,6 +292,9 @@ function buildInsertDetails(
       NoteDesc: noteResolved,
       PTA: pta,
       ACCT_KEY: rest.recKey != null ? String(rest.recKey) : undefined,
+      // 只送「在目前這個 PTA 下選的」明細；PTA 被改掉或清空就不送
+      Ref_STO_No: pta && rest._refPta === pta ? (rest.Ref_STO_No || null) : null,
+      Ref_No: pta && rest._refPta === pta ? (rest.Ref_No || null) : null,
     };
     return body;
   });
@@ -457,6 +460,9 @@ function buildUpdateDetails(
       NoteDesc: noteResolved,
       PTA: pta,
       ACCT_KEY: rest.recKey != null ? String(rest.recKey) : undefined,
+      // 只送「在目前這個 PTA 下選的」明細；PTA 被改掉或清空就不送
+      Ref_STO_No: pta && rest._refPta === pta ? (rest.Ref_STO_No || null) : null,
+      Ref_No: pta && rest._refPta === pta ? (rest.Ref_No || null) : null,
     };
     return body;
   });

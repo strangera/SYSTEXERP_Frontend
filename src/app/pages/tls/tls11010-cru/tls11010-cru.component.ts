@@ -105,7 +105,7 @@ export class TLS11010CRUComponent extends BasicCruPageComponent<any> implements 
   BUILDING_NO_Options: any[] = [];
 
   // 下拉選單：一律以字串值 '0' | '1' | '2' | '3' 維持一致
-  LOCATION_Status_Options: any[] = [];
+  LOCATION_Status_Options: { value: string; label: string }[] = [];
 
   constructor(
     private readonly translate: TranslateService,
@@ -148,8 +148,9 @@ export class TLS11010CRUComponent extends BasicCruPageComponent<any> implements 
       });
 
     // --- 使用狀態選單邏輯 ---
+    // 使用中／保留中由契約書即時計算（後端 queryTLS11010），人工只能設定「停用」或由停用改回「未使用」
     if (this.crudstatus === CRUDStatus.Create) {
-      // 新增畫面：固定「未使用」且唯讀
+      // 新增畫面：固定「未使用」唯讀
       this.LOCATION_Status_Options = [{ value: '0', label: '未使用' }];
       this.dataForm.patchValue({ LOCATION_Status: '0' });
       this.dataForm.get('LOCATION_Status')?.disable();
@@ -161,21 +162,20 @@ export class TLS11010CRUComponent extends BasicCruPageComponent<any> implements 
       this.dataForm.patchValue(this.rowdata);
 
       switch (statusStr) {
-        case '0': // 未使用
+        case '0': // 未使用：可改停用
           this.LOCATION_Status_Options = [
             { value: '0', label: '未使用' },
             { value: '3', label: '停用' },
           ];
           break;
-        case '2': // 保留中
+        case '3': // 停用：可改回未使用
           this.LOCATION_Status_Options = [
-            { value: '2', label: '保留中' },
             { value: '3', label: '停用' },
             { value: '0', label: '未使用' },
           ];
           break;
-        case '3': // 停用：維持停用
-          this.LOCATION_Status_Options = [{ value: '3', label: '停用' }];
+        case '2': // 保留中：有未作廢契約，不可停用
+          this.LOCATION_Status_Options = [{ value: '2', label: '保留中' }];
           this.dataForm.get('LOCATION_Status')?.disable();
           break;
         case '1': // 使用中
