@@ -113,9 +113,11 @@ export class TLS2A010Component extends BasicQueryPageComponent<any> implements O
         if (rowData.check_status === 'Y' || rowData.isClose === 'Y') {
           return true;
         }
+        // [暫時] 開放所有付款別可調整實收；要恢復限制時，取消下面兩行註解並移除 return false
         // 2. PAY_NO 在這些值時也禁用(現金、信用卡)
-        const disabledPayNos = ['10', '12', '14', '41', '42', '43', '44', '81'];
-        return disabledPayNos.includes(rowData.PAY_NO);
+        // const disabledPayNos = ['10', '12', '14', '41', '42', '43', '44', '81'];
+        // return disabledPayNos.includes(rowData.PAY_NO);
+        return false;
       }
     },
     {
