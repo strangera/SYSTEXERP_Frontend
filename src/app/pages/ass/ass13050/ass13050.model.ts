@@ -52,24 +52,28 @@ export interface ASS13050QueryDataWrapper {
 export interface ASS13050QueryRow {
   /** 財產編號 */
   ASSET_ID?: string | null;
-  /** 品項 */
-  ITEM_NAME?: string | null;
+  /** 品項代碼 */
+  GOODS_ID?: string | null;
+  /** 品項名稱 */
+  GOODS_NAME?: string | null;
   /** 數量 */
   QTY?: number | null;
-  /** 單位 */
+  /** 單位代碼 */
   UNIT?: string | null;
+  /** 單位名稱 */
+  UNIT_NAME?: string | null;
   /** 確定交接 */
   CONFIRM_TRANSFER?: string | null;
   /** 移轉日期 */
   TRANSFER_DATE?: string | null;
   /** 原保管單位 */
-  HOLD_ORG_NAME?: string | null;
+  ORI_ORG_NAME?: string | null;
   /** 原保管人 */
-  HOLD_EMP_NAME?: string | null;
+  ORI_EMP_NAME?: string | null;
   /** 原使用單位 */
-  USE_ORG_NAME?: string | null;
+  ORI_USE_ORG_NAME?: string | null;
   /** 原使用者 */
-  USE_EMP_NAME?: string | null;
+  ORI_USE_EMP_NAME?: string | null;
   /** 新保管單位 */
   NEW_HOLD_ORG_NAME?: string | null;
   /** 新保管人 */
@@ -78,10 +82,12 @@ export interface ASS13050QueryRow {
   NEW_USE_ORG_NAME?: string | null;
   /** 新使用者 */
   NEW_USE_EMP_NAME?: string | null;
-  /** 資產狀態 */
+  /** 資產狀態代碼 */
   ASSET_STATUS?: string | null;
+  /** 資產狀態名稱 */
+  ASSET_STATUS_NAME?: string | null;
   /** 原始取得金額 */
-  ORIGINAL_AMOUNT?: number | null;
+  FIR_GET_COST?: number | null;
   /** 備註 */
-  REMARK?: string | null;
+  NOTES?: string | null;
 }
