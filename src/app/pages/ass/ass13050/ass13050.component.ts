@@ -13,7 +13,7 @@ import { DropdownComponent } from '@shared/components/dropdown/dropdown.componen
 import { MenubarComponent } from '@shared/components/menubar/menubar.component';
 import { RadiobuttonComponent } from '@shared/components/radiobutton/radiobutton.component';
 import { TableReportComponent } from '@shared/components/table-report/table-report.component';
-import { ColumnGroup, formatAmount, ReportColumn } from '@shared/components/table-report/table-report.model';
+import { ColumnGroup, formatAmount, formatDate, ReportColumn } from '@shared/components/table-report/table-report.model';
 import { FileExportService } from '@shared/service/file-export.service';
 import { removeEmptyValues } from '@shared/utils/object-utils';
 import { ApiResponse } from '@shared/utils/rxjs-operators/validate-api-response';
@@ -154,16 +154,17 @@ export class ASS13050Component extends BasicQueryPageComponent<ASS13050QueryRow>
     { field: 'GOODS_ID', header: '品項代碼', groupField: 'item' },
     { field: 'GOODS_NAME', header: '品項名稱', groupField: 'item' },
     { field: 'QTY', header: '數量', groupField: 'item' },
-    { field: 'UNIT', header: '單位', groupField: 'item' },
+    { field: 'UNIT_NAME', header: '單位', groupField: 'item' },
     { field: 'CONFIRM_TRANSFER', header: '確定交接' },
-    { field: 'ORI_HOLD_ORG_NAME', header: '保管單位', groupField: 'oldKeeper' },
-    { field: 'ORI_HOLD_EMP_NAME', header: '保管人', groupField: 'oldKeeper' },
+    { field: 'TRANSFER_DATE', header: '移轉日期', format: formatDate },
+    { field: 'ORI_ORG_NAME', header: '保管單位', groupField: 'oldKeeper' },
+    { field: 'ORI_EMP_NAME', header: '保管人', groupField: 'oldKeeper' },
     { field: 'ORI_USE_ORG_NAME', header: '使用單位', groupField: 'oldKeeper' },
     { field: 'ORI_USE_EMP_NAME', header: '使用者', groupField: 'oldKeeper' },
-    { field: 'HOLD_ORG_NAME', header: '保管單位', groupField: 'newKeeper' },
-    { field: 'HOLD_EMP_NAME', header: '保管人', groupField: 'newKeeper' },
-    { field: 'USE_ORG_NAME', header: '使用單位', groupField: 'newKeeper' },
-    { field: 'USE_EMP_NAME', header: '使用者', groupField: 'newKeeper' },
+    { field: 'NEW_HOLD_ORG_NAME', header: '保管單位', groupField: 'newKeeper' },
+    { field: 'NEW_HOLD_EMP_NAME', header: '保管人', groupField: 'newKeeper' },
+    { field: 'NEW_USE_ORG_NAME', header: '使用單位', groupField: 'newKeeper' },
+    { field: 'NEW_USE_EMP_NAME', header: '使用者', groupField: 'newKeeper' },
     { field: 'ASSET_STATUS_NAME', header: '資產狀態' },
     { field: 'FIR_GET_COST', header: '原始取得金額', format: formatAmount },
     { field: 'NOTES', header: '備註' },

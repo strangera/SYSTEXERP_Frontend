@@ -1,7 +1,7 @@
 import { CommonModule } from '@angular/common';
-import { Component, DestroyRef, inject, OnInit } from '@angular/core';
+import { Component, DestroyRef, inject, OnInit, ViewChild } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { FormGroup, ReactiveFormsModule } from '@angular/forms';
+import { FormControl, FormGroup, ReactiveFormsModule } from '@angular/forms';
 import { TranslateModule } from '@ngx-translate/core';
 import { TableReportComponent } from '@shared/components/table-report/table-report.component';
 import { AccordionModule } from 'primeng/accordion';
@@ -17,6 +17,7 @@ import { DropdownComponent } from '../../../shared/components/dropdown/dropdown.
 import { ReportColumn } from '../tls2f010-cru/tls2f010-table-report.model';
 
 interface PolyLocDetail {
+  /** 位置編號；合併櫃為多個編號以「、」串接 */
   no: string;
   brand: string;
   status: string;
@@ -32,6 +33,14 @@ interface ParsedPolygon {
   fillColor: string;
   strokeColor: string;
 }
+
+interface StatusStat {
+  label: string;
+  color: string;
+  value: string;
+}
+
+const PROGRESS_ALL = '全部';
 
 @Component({
   selector: 'app-tls12050',
@@ -54,6 +63,8 @@ export class TLS12050Component extends BasicQueryPageComponent<TLS12050Detail> i
   private readonly tls12050Service = inject(TLS12050Service);
   private readonly tls11030Service = inject(TLS11030Service);
   private readonly destroyRef = inject(DestroyRef);
+
+  @ViewChild(TableReportComponent) private readonly tableReport?: TableReportComponent;
 
   private readonly STATUS_FILL: Record<string, string> = {
     '閒置': 'rgba(170,170,170,0.5)',
@@ -83,15 +94,14 @@ export class TLS12050Component extends BasicQueryPageComponent<TLS12050Detail> i
     { label: 'A2', value: 'B' }
   ];
 
-  dropdown2 = [
-    { label: 'B1', value: 'B1' },
-    { label: '1F', value: '1F' },
-    { label: '2F', value: '2F' },
-    { label: '3F', value: '3F' },
-    { label: '4F', value: '4F' },
-    { label: '5F', value: '5F' },
-    { label: '6F', value: '6F' },
-  ];
+  private readonly FLOORS_A1 = ['B1', '1F', '2F', '3F', '4F', '5F', '6F'].map(f => ({ label: f, value: f }));
+  private readonly FLOORS_A2 = [...this.FLOORS_A1, ...['7F', '8F', '9F'].map(f => ({ label: f, value: f }))];
+  dropdown2 = this.FLOORS_A1;
+
+  // 檢視進度：篩選平面圖色塊與下方明細，不影響總計與佔比
+  progressControl = new FormControl<string | null>(PROGRESS_ALL);
+  progressOptions = [PROGRESS_ALL, '閒置中', '洽談中', '意願書階段', '要約書階段', '契約書階段']
+    .map(v => ({ label: v, value: v }));
 
   columns: ReportColumn[] = [
     { field: 'LOCATION_No', header: '位置編號', visible: true },
@@ -104,18 +114,13 @@ export class TLS12050Component extends BasicQueryPageComponent<TLS12050Detail> i
   selectedbuilding_no = '';
   All_Count = 0;
   data: TLS12050Detail[] = [];
+  private allDetails: TLS12050Detail[] = [];
   totalRecords = 0;
   lastQuery: QueryTLS12050Request | null = null;
-  statsList: TLS12050Summary[] = [];
-
-  Idle = '';
-  Under_Negotiation = '';
-  LOO_Status = '';
-  LOA_Status = '';
-  Contract_Status = '';
-  Outof_Service = '';
+  statusStats: StatusStat[] = this.buildStatusStats(undefined);
 
   parsedPolygons: ParsedPolygon[] = [];
+  visiblePolygons: ParsedPolygon[] = [];
   private rawPolygons: MapPolygonRow[] = [];
 
   mouseX = 0;
@@ -154,6 +159,16 @@ export class TLS12050Component extends BasicQueryPageComponent<TLS12050Detail> i
     this.queryForm.get('FLOOR_NO')?.valueChanges
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe(() => this.triggerImageUpdate());
+    this.progressControl.valueChanges
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe(() => {
+        // 沿用使用者目前的排序，避免切換檢視進度後排序被重設
+        const sortMeta = this.tableReport?.dt?.multiSortMeta;
+        if (this.lastQuery && sortMeta?.length) {
+          this.lastQuery = { ...this.lastQuery, SortBy: sortMeta.map(s => ({ field: s.field, order: s.order })) };
+        }
+        this.applyProgressFilter();
+      });
     this.triggerImageUpdate();
   }
 
@@ -165,6 +180,12 @@ export class TLS12050Component extends BasicQueryPageComponent<TLS12050Detail> i
   triggerImageUpdate(): void {
     const category = this.queryForm.get('building_no')?.value;
     const floor = this.queryForm.get('FLOOR_NO')?.value;
+    this.dropdown2 = category === 'B' ? this.FLOORS_A2 : this.FLOORS_A1;
+    if (floor && !this.dropdown2.some(opt => opt.value === floor)) {
+      // 例：A2 的 9F 切到 A1；改回 1F 會再觸發一次本方法
+      this.queryForm.controls.FLOOR_NO.setValue('1F');
+      return;
+    }
     if (category && floor) {
       this.fetchImageAndStats(this.queryForm);
     }
@@ -184,7 +205,7 @@ export class TLS12050Component extends BasicQueryPageComponent<TLS12050Detail> i
       PageIndex: formValue?.PageIndex ?? formValue?.pageIndex ?? 1,
       OrderBy: formValue?.OrderBy ?? '',
       Offset: formValue?.Offset ?? 0,
-      SortBy: formValue?.SortBy ?? [{ field: 'tlt_no', order: 1 }]
+      SortBy: formValue?.SortBy ?? [{ field: 'LOCATION_No', order: 1 }]
     };
   }
 
@@ -198,16 +219,30 @@ export class TLS12050Component extends BasicQueryPageComponent<TLS12050Detail> i
     this.selectedFloor = String(payload.FLOOR_NO ?? '');
     this.selectedbuilding_no = String(payload.building_no ?? '');
     this.All_Count = total;
-    this.Idle = this.formatStat(summary?.Idle ?? 0, total);
-    this.Under_Negotiation = this.formatStat(summary?.Under_Negotiation ?? 0, total);
-    this.LOO_Status = this.formatStat(summary?.LOO_Status ?? 0, total);
-    this.LOA_Status = this.formatStat(summary?.LOA_Status ?? 0, total);
-    this.Contract_Status = this.formatStat(summary?.Contract_Status ?? 0, total);
-    this.Outof_Service = this.formatStat(summary?.Outof_Service ?? 0, total);
-    this.data = details;
-    this.totalRecords = details.length;
+    this.statusStats = this.buildStatusStats(summary);
+    this.allDetails = details;
     this.lastQuery = payload;
-    this.statsList = summary ? [summary] : [];
+    this.applyProgressFilter();
+  }
+
+  private buildStatusStats(summary: TLS12050Summary | undefined): StatusStat[] {
+    const total = summary?.All_Count ?? 0;
+    return [
+      { label: '閒置中', color: '#aaaaaa', value: this.formatStat(summary?.Idle ?? 0, total) },
+      { label: '洽談中', color: '#ff9999', value: this.formatStat(summary?.Under_Negotiation ?? 0, total) },
+      { label: '意願書階段', color: '#ffcc00', value: this.formatStat(summary?.LOO_Status ?? 0, total) },
+      { label: '要約書階段', color: '#ff6600', value: this.formatStat(summary?.LOA_Status ?? 0, total) },
+      { label: '契約書階段', color: '#3399ff', value: this.formatStat(summary?.Contract_Status ?? 0, total) },
+    ];
+  }
+
+  private applyProgressFilter(): void {
+    const progress = this.progressControl.value;
+    const matches = (status: string) => !progress || progress === PROGRESS_ALL || status === progress;
+    this.data = this.allDetails.filter(d => d.Is_Counted && matches(d.LOCATION_Status_Desc));
+    this.totalRecords = this.data.length;
+    this.visiblePolygons = this.parsedPolygons.filter(p => p.locDetails.some(l => matches(l.status)));
+    this.hoveredPoly = null;
   }
 
   fetchImageAndStats(frm: FormGroup): void {
@@ -234,7 +269,7 @@ export class TLS12050Component extends BasicQueryPageComponent<TLS12050Detail> i
         },
         error: () => {
           this.rawPolygons = [];
-          this.parsedPolygons = [];
+          this.rebuildPolygons();
         },
       });
   }
@@ -242,9 +277,10 @@ export class TLS12050Component extends BasicQueryPageComponent<TLS12050Detail> i
   private rebuildPolygons(): void {
     if (!this.rawPolygons.length) {
       this.parsedPolygons = [];
+      this.visiblePolygons = [];
       return;
     }
-    const detailMap = new Map(this.data.map(d => [d.LOCATION_No, d]));
+    const detailMap = new Map(this.allDetails.map(d => [d.LOCATION_No, d]));
     const STATUS_PRIORITY = ['契約書', '要約書', '意願書', '洽談中', '閒置中', '停用'];
 
     this.parsedPolygons = this.rawPolygons.map(row => {
@@ -275,12 +311,7 @@ export class TLS12050Component extends BasicQueryPageComponent<TLS12050Detail> i
         }
       }
 
-      // tooltip 用的每位置明細
-      const locDetails: PolyLocDetail[] = nos.map(no => ({
-        no,
-        brand: detailMap.get(no)?.tlt_name ?? '',
-        status: detailMap.get(no)?.LOCATION_Status_Desc ?? '閒置中',
-      }));
+      const locDetails = this.buildLocDetails(nos, detailMap);
 
       return {
         locationNo: row.LOCATION_No,
@@ -293,6 +324,27 @@ export class TLS12050Component extends BasicQueryPageComponent<TLS12050Detail> i
         strokeColor: this.STATUS_STROKE[colorKey],
       };
     });
+    this.applyProgressFilter();
+  }
+
+  /** tooltip 明細：同專櫃且同狀態的位置合併成一筆（含同樓層其他色塊的位置，例：湯姆熊歡樂世界） */
+  private buildLocDetails(nos: string[], detailMap: Map<string, TLS12050Detail>): PolyLocDetail[] {
+    const groups = new Map<string, { nos: Set<string>; brand: string; status: string }>();
+    for (const no of nos) {
+      const detail = detailMap.get(no);
+      const status = detail?.LOCATION_Status_Desc ?? '閒置中';
+      const key = `${detail?.tlt_no ?? ''}|${status}`;
+      let group = groups.get(key);
+      if (!group) {
+        const sameTenant = detail?.tlt_no
+          ? this.allDetails.filter(d => d.Is_Counted && d.tlt_no === detail.tlt_no && d.LOCATION_Status_Desc === status)
+          : [];
+        group = { nos: new Set(sameTenant.map(d => d.LOCATION_No)), brand: detail?.tlt_name ?? '', status };
+        groups.set(key, group);
+      }
+      group.nos.add(no);
+    }
+    return [...groups.values()].map(g => ({ no: [...g.nos].join('、'), brand: g.brand, status: g.status }));
   }
 
   onSubmit(form: FormGroup): void {
@@ -302,7 +354,11 @@ export class TLS12050Component extends BasicQueryPageComponent<TLS12050Detail> i
   }
 
   onExportExcel(): void {
-    const payload = this.buildQueryPayload();
+    const payload: QueryTLS12050Request = {
+      ...this.buildQueryPayload(),
+      // 前端排序不會回寫查詢條件，直接以表格目前的順序匯出
+      LOCATION_NoList: (this.tableReport?.data ?? this.data).map((d: TLS12050Detail) => d.LOCATION_No),
+    };
     this.loading = true;
     this.tls12050Service.exportExcel(payload)
       .pipe(this.withLoading(), takeUntilDestroyed(this.destroyRef))

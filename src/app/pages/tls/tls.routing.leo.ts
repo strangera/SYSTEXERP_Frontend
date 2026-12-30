@@ -113,6 +113,10 @@ export const tlsRoutes: Routes = [
   { path: 'tls42020', loadComponent: () => import('./tls42020/tls42020.component').then(m => m.TLS42020Component), data: { progNo: 'TLS42020' } },
   // 快速鍵名稱維護作業 CRU
   { path: 'tls42020cru', loadComponent: () => import('./tls42020-cru/tls42020-cru.component').then(m => m.TLS42020CRUComponent), data: { progNo: 'TLS42020' } },
+  // 收銀菜單分類設定
+  { path: 'tls42030', loadComponent: () => import('./tls42030/tls42030.component').then(m => m.TLS42030Component), data: { progNo: 'TLS42030' } },
+  // 收銀菜單分類設定 CRU
+  { path: 'tls42030cru', loadComponent: () => import('./tls42030-cru/tls42030-cru.component').then(m => m.TLS42030CRUComponent), data: { progNo: 'TLS42030' } },
   // 訊息登錄作業
   { path: 'tls43010', loadComponent: () => import('./tls43010/tls43010.component').then(m => m.TLS43010Component), data: { progNo: 'TLS43010' } },
   // 訊息登錄作業 CRU

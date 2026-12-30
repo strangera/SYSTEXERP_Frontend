@@ -20,3 +20,25 @@
     overflow: hidden; // 確保內容不會溢出
   }
 }
+:host ::ng-deep {
+  .table-with-label {
+    app-table {
+      flex: 1;
+      min-width: 0;
+      overflow-x: auto;
+    }
+
+    // 表格依照內容自動調整欄寬
+    .p-datatable-table {
+      table-layout: auto !important;
+      min-width: 100%;
+    }
+
+    // 數字禁止斷行
+    .p-datatable-tbody > tr > td {
+      white-space: nowrap !important;
+      word-break: normal !important;
+      overflow-wrap: normal !important;
+    }
+  }
+}

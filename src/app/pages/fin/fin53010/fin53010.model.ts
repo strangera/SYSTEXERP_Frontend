@@ -74,6 +74,10 @@ export interface FIN53010Detail {
   SubDetailNo?: string;
   id: number;
   ACCT_KEY?: string | null;
+  /** 沖帳對應明細-店號（GLS3003.Ref_STO_No；沖帳分錄選了應收/應付明細才有值） */
+  Ref_STO_No?: string | null;
+  /** 沖帳對應明細-單號：應付ID(ACP_No) / 應收ID(ARS_No)（GLS3003.Ref_No） */
+  Ref_No?: string | null;
 }
 
 /**
@@ -94,6 +98,8 @@ export interface FIN53010DetailTable extends FIN53010Detail {
   ReflNo?: string;
   PTA?: string;
   recKey?: string;
+  /** Ref_No 是在哪個 PTA 下選的；PTA 被改掉就不送 Ref（避免帶到別的 PTA 的明細） */
+  _refPta?: string;
   /** 立帳已被沖帳 → 該列不可編輯 */
   _ptaLocked?: boolean;
 }
@@ -133,6 +139,10 @@ export interface InsertFIN53010DetailBody {
   NoteDesc?: string | null;
   PTA?: string | null;
   ACCT_KEY?: string | null;
+  /** 沖帳對應明細-店號（GLS3003.Ref_STO_No；沖帳分錄選了應收/應付明細才有值） */
+  Ref_STO_No?: string | null;
+  /** 沖帳對應明細-單號：應付ID(ACP_No) / 應收ID(ARS_No)（GLS3003.Ref_No） */
+  Ref_No?: string | null;
 }
 
 /** Swagger insertAPS3001Data */
@@ -284,6 +294,10 @@ export interface UpdateFIN53010DetailBody {
   NoteDesc?: string | null;
   PTA?: string | null;
   ACCT_KEY?: string | null;
+  /** 沖帳對應明細-店號（GLS3003.Ref_STO_No；沖帳分錄選了應收/應付明細才有值） */
+  Ref_STO_No?: string | null;
+  /** 沖帳對應明細-單號：應付ID(ACP_No) / 應收ID(ARS_No)（GLS3003.Ref_No） */
+  Ref_No?: string | null;
 }
 
 export type UpdateAPS3001DataBody = InsertAPS3001DataBody & { id?: number };
@@ -1253,6 +1267,37 @@ export interface QueryGLS3003AbatAcctResponse {
   VEN_Uniform?: string | null;
   VEN_ShortName?: string | null;
   USR_Name?: string | null;
+}
+
+/** 查詢立沖代號底下的應收/應付明細（選完 PTA 後才呼叫） */
+export interface QueryPtaDetailsRequest {
+  PTA: string;
+  /** 廠商代號 / 名稱 / 應收應付ID 模糊查詢 */
+  Keyword?: string | null;
+  /** 正在編輯的傳票號碼：計算未過帳占用時排除本張 */
+  ExcludeVouNo?: string | null;
+  PageIndex?: number;
+  PageSize?: number;
+}
+
+export interface QueryPtaDetailsResponse {
+  /** AP=應付、AR=應收 */
+  Side: 'AP' | 'AR';
+  Ref_STO_No?: string | null;
+  /** 應付ID(ACP_No) / 應收ID(ARS_No) */
+  Ref_No?: string | null;
+  VEN_No?: string | null;
+  VEN_Name?: string | null;
+  /** 應付/應收金額 */
+  Amt: number;
+  /** 已沖（已過帳，含匯款/收款） */
+  PostedAmt: number;
+  /** 其他未過帳傳票已指定此明細的沖帳 */
+  PendingAmt: number;
+  /** 未沖餘額 */
+  UnsettledAmt: number;
+  NoteDesc?: string | null;
+  TotalCount: number;
 }
 
 export interface CheckGLS3003PtaLockedRequest {

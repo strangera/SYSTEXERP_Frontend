@@ -66,6 +66,8 @@ export class TLS55030Component extends BasicQueryPageComponent<Tls55030ListData>
     { field: 'ACP_YYYYMM', header: '結帳年月' },
     { field: 'VEN_No', header: '廠商編號' },
     { field: 'VEN_Name', header: '廠商名稱' },
+    { field: 'LOGO_No', header: '品牌代碼' },
+    { field: 'LOGO_CH_NAME', header: '品牌名稱' },
     { field: 'TABTYPE', header: '單據種類', format: (v) => getSYS1000('TABTYPE', v) },
     { field: 'PUR_VoucherType', header: '格式' },
     { field: 'DIS_Status', header: '狀況', format: (v) => getSYS1000('DIS_Status', v) },

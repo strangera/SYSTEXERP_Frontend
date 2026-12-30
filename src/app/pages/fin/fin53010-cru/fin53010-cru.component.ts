@@ -1,11 +1,13 @@
-import { DatePipe } from '@angular/common';
+import { DatePipe, DecimalPipe } from '@angular/common';
 import { afterNextRender, Component, computed, DestroyRef, effect, inject, Injector, OnInit, signal, TemplateRef, ViewChild, viewChild } from '@angular/core';
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { FormControl, FormsModule, ReactiveFormsModule, Validators } from '@angular/forms';
 import { TranslateModule } from '@ngx-translate/core';
 import { TableComponent } from '@others/component/table/table.component';
 import { Column, FieldChangeEvent, formatAmount } from '@others/component/table/table.model';
-import { QueryGLS3003AbatAcctResponse } from '@pages/fin/fin53010/fin53010.model';
+import { QueryGLS3003AbatAcctResponse, QueryPtaDetailsResponse } from '@pages/fin/fin53010/fin53010.model';
+import { CRUDStatus } from '@shared/models/system/CRUDstatus';
+import { ApiResponse } from '@shared/utils/rxjs-operators/validate-api-response';
 import { FIN52030Service } from '@service/api/fin/fin52030.service';
 import { FIN53010Service } from '@service/api/fin/fin53010.service';
 import { Option } from '@service/utility/dropdown-api.model';
@@ -90,6 +92,7 @@ function parseApiDateToLocal(s: string | null | undefined): Date | null {
   templateUrl: './fin53010-cru.component.html',
   standalone: true,
   imports: [
+    DecimalPipe,
     ButtonModule,
     CheckboxModule,
     DialogModule,
@@ -795,6 +798,7 @@ export class FIN53010CRUComponent extends BasicCruPageComponent<QueryFIN53010Det
         NoteDesc: v.NoteDesc || this.service.noteDescMap().get(accNo)?.label,
         SerNo: v.SerNo ?? (index + 1) * 10, // 保留 DB 原始 SerNo，缺值才補
         recKey: v.ACCT_KEY ?? void 0,
+        _refPta: v.Ref_No ? ((v as FIN53010DetailTable).PTA ?? void 0) : void 0,
       };
     }));
 
@@ -1001,6 +1005,14 @@ export class FIN53010CRUComponent extends BasicCruPageComponent<QueryFIN53010Det
             return { isValid: true, errorMessage: [] };
           },
         ],
+      },
+      {
+        // 沖帳分錄指定的應收/應付明細（第二層選的），唯讀；重選請點立沖代號
+        field: 'Ref_No',
+        header: '應收/應付ID',
+        textAlign: 'left',
+        type: 'input',
+        disabled: () => true,
       },
       {
         field: 'ReflNo',
@@ -4316,11 +4328,19 @@ export class FIN53010CRUComponent extends BasicCruPageComponent<QueryFIN53010Det
 
     const rowIndex = this.currentEditingPtaRowIndex;
     const amtField = this.currentEditingPtaAmtField;
+    let detailAmtField: 'AccAmtD' | 'AccAmtC' | null = null;
+    let prevRefNo: string | null = null;
     if (rowIndex !== null) {
       this.tableData.update(rows =>
         rows.map((r, i) => {
           if (i !== rowIndex) return r;
-          const updated: FIN53010DetailTable = { ...r, PTA: selected.PTA ?? '' };
+          // 重選同一個 PTA 且已選過明細 → 保留原明細/金額/廠商，第二層預選它，取消就維持原狀；
+          // 換了 PTA → 清掉上一次選的明細，下面 loadPtaDetails 再重新決定
+          const keepRef = !!r.Ref_No && !!selected.PTA && r._refPta === selected.PTA;
+          prevRefNo = keepRef ? (r.Ref_No ?? null) : null;
+          const updated: FIN53010DetailTable = keepRef
+            ? { ...r }
+            : { ...r, PTA: selected.PTA ?? '', Ref_STO_No: null, Ref_No: null, _refPta: undefined };
           // 此路徑直接寫 signal、不走 table-edit 的 onValueChange/validateField，
           // 需自行清掉先前殘留的「借/貸至少填一個」及立沖代號驗證錯誤，否則帶回金額後紅框仍在
           const prevErrs = (r as unknown as Record<string, unknown>)['_validationErrors'] as Record<string, string> | undefined;
@@ -4338,7 +4358,8 @@ export class FIN53010CRUComponent extends BasicCruPageComponent<QueryFIN53010Det
             ?? (this.getAccAbatInfo(r.AccNo).AccDC === 'C' ? 'AccAmtD'
               : this.getAccAbatInfo(r.AccNo).AccDC === 'D' ? 'AccAmtC'
                 : null);
-          if (effAmtField) {
+          detailAmtField = effAmtField;
+          if (effAmtField && !keepRef) {
             // 從 PTA 對象自動回填廠商代號、摘要
             const venNo = (selected.VEN_No ?? '').trim();
             if (venNo) {
@@ -4368,11 +4389,155 @@ export class FIN53010CRUComponent extends BasicCruPageComponent<QueryFIN53010Det
     this.currentEditingPtaRowIndex = null;
     this.currentEditingPtaAmtField = null;
     this.ptaDialogSelectedItem = null;
+
+    // 第二層：PTA 底下有幾筆應收/應付明細，選完才查（第一層開窗不受影響）
+    const pta = (selected.PTA ?? '').trim();
+    if (rowIndex !== null && pta) this.loadPtaDetails(rowIndex, pta, detailAmtField, prevRefNo);
   }
 
   closePtaDialog(): void {
     this.showPtaDialog = false;
     this.ptaDialogSelectedItem = null;
+  }
+
+  // ── 立沖代號第二層：應收/應付明細 ───────────────────────────
+  showPtaDetailDialog = false;
+  readonly ptaDetailLoading = signal(false);
+  readonly ptaDetailData = signal<QueryPtaDetailsResponse[]>([]);
+  readonly ptaDetailTotal = signal(0);
+  ptaDetailSelected: QueryPtaDetailsResponse | null = null;
+  readonly ptaDetailPageSize = 50;
+  /** p-table 的起始列；綁定後每次開窗/查詢都能重設回第一頁 */
+  readonly ptaDetailFirst = signal(0);
+  ptaDetailKeyword = new FormControl<string | null>(null);
+  private ptaDetailCtx: { rowIndex: number; pta: string; amtField: 'AccAmtD' | 'AccAmtC' | null } | null = null;
+
+  private queryPtaDetailPage(pta: string, pageIndex: number): Observable<ApiResponse<QueryPtaDetailsResponse[]>> {
+    // 新增時 VouNo 尚未產生，不用排除
+    const vouNo = this.crudstatus === CRUDStatus.Create ? null : (this.dataForm.controls.VouNo.value || null);
+    this.ptaDetailLoading.set(true);
+    return this.service.queryPtaDetails({
+      PTA: pta,
+      Keyword: this.ptaDetailKeyword.value?.trim() || null,
+      ExcludeVouNo: vouNo,
+      PageIndex: pageIndex,
+      PageSize: this.ptaDetailPageSize,
+    }).pipe(
+      finalize(() => this.ptaDetailLoading.set(false)),
+      takeUntilDestroyed(this.destroyRef),
+    );
+  }
+
+  /** 0 筆：維持舊行為；1 筆：直接帶回；多筆：開第二層讓使用者選 */
+  private loadPtaDetails(rowIndex: number, pta: string, amtField: 'AccAmtD' | 'AccAmtC' | null, prevRefNo: string | null = null): void {
+    this.ptaDetailKeyword.setValue(null);
+    this.queryPtaDetailPage(pta, 1).subscribe(res => {
+      const list = res.Data ?? [];
+      if (list.length === 0) return;
+      if (list.length === 1 && (list[0].TotalCount ?? 1) <= 1) {
+        // 只有一筆：金額沿用第一層帶回的 PTA 餘額，只補明細
+        this.applyPtaDetail(rowIndex, pta, list[0], null);
+        return;
+      }
+      this.ptaDetailCtx = { rowIndex, pta, amtField };
+      this.ptaDetailFirst.set(0);
+      this.ptaDetailData.set(list);
+      this.ptaDetailTotal.set(list[0]?.TotalCount ?? list.length);
+      // 之前選過的明細若在第一頁就預先勾起來
+      this.ptaDetailSelected = prevRefNo ? (list.find(x => x.Ref_No === prevRefNo) ?? null) : null;
+      this.showPtaDetailDialog = true;
+    });
+  }
+
+  searchPtaDetails(): void {
+    this.ptaDetailFirst.set(0);
+    this.loadPtaDetailPage(1);
+  }
+
+  onPtaDetailPage(event: { first?: number | null; rows?: number | null }): void {
+    const rows = event.rows || this.ptaDetailPageSize;
+    this.ptaDetailFirst.set(event.first ?? 0);
+    this.loadPtaDetailPage(Math.floor((event.first ?? 0) / rows) + 1);
+  }
+
+  private loadPtaDetailPage(pageIndex: number): void {
+    const ctx = this.ptaDetailCtx;
+    if (!ctx) return;
+    this.queryPtaDetailPage(ctx.pta, pageIndex).subscribe(res => {
+      const list = res.Data ?? [];
+      this.ptaDetailData.set(list);
+      this.ptaDetailTotal.set(list[0]?.TotalCount ?? 0);
+    });
+  }
+
+  confirmPtaDetail(): void {
+    const ctx = this.ptaDetailCtx;
+    const picked = this.ptaDetailSelected;
+    if (!ctx || !picked) {
+      this.messageService.warnBubble('請選擇一筆明細');
+      return;
+    }
+    this.applyPtaDetail(ctx.rowIndex, ctx.pta, picked, ctx.amtField);
+    this.showPtaDetailDialog = false;
+    this.ptaDetailCtx = null;
+  }
+
+  /** 使用者沒選明細就關掉：保留 PTA；原本就有選過明細則維持原明細，否則提醒共用 PTA 過帳時會對不到 */
+  closePtaDetailDialog(): void {
+    const ctx = this.ptaDetailCtx;
+    const row = ctx ? this.tableData()[ctx.rowIndex] : null;
+    const hasRef = !!row?.Ref_No && row._refPta === ctx?.pta;
+    this.showPtaDetailDialog = false;
+    this.ptaDetailCtx = null;
+    this.ptaDetailSelected = null;
+    if (ctx && row && !hasRef) this.inferPtaDetail(ctx.rowIndex, ctx.pta, (row.DetailNo ?? '').trim());
+  }
+
+  /**
+   * 沒選第二層 → 用該列廠商代號(DetailNo)自動判斷：PTA 底下該廠商「還有未沖餘額」的明細剛好一筆就直接帶入（金額不動），
+   * 判斷不出來（沒廠商、0 筆或多筆）才提醒使用者重新選。
+   */
+  private inferPtaDetail(rowIndex: number, pta: string, venNo: string): void {
+    const warn = () => this.messageService.warnBubble(
+      '未選擇應收/應付明細，且無法依廠商判斷是哪一筆：過帳時可能無法對應，請再點立沖代號重新選擇。');
+    if (!venNo) { warn(); return; }
+    this.ptaDetailKeyword.setValue(venNo);
+    this.queryPtaDetailPage(pta, 1).subscribe(res => {
+      const sameVen = (res.Data ?? []).filter(d => (d.VEN_No ?? '').trim() === venNo);
+      const open = sameVen.filter(d => (d.UnsettledAmt ?? 0) > 0);
+      const hit = open.length === 1 ? open[0] : sameVen.length === 1 ? sameVen[0] : null;
+      if (!hit) { warn(); return; }
+      this.applyPtaDetail(rowIndex, pta, hit, null);
+      this.messageService.infoBubble(`已依廠商 ${venNo} 自動對應明細 ${hit.Ref_No}`);
+    });
+  }
+
+  /** amtField 有值：金額改成該明細未沖餘額（使用者可再改小）；null：金額不動 */
+  private applyPtaDetail(rowIndex: number, pta: string, d: QueryPtaDetailsResponse, amtField: 'AccAmtD' | 'AccAmtC' | null): void {
+    this.tableData.update(rows => rows.map((r, i) => {
+      // 非同步回來時該列 PTA 已被改掉 → 不套用
+      if (i !== rowIndex || (r.PTA ?? '').trim() !== pta) return r;
+      const updated: FIN53010DetailTable = {
+        ...r,
+        Ref_STO_No: d.Ref_STO_No ?? null,
+        Ref_No: d.Ref_No ?? null,
+        _refPta: r.PTA,
+      };
+      const venNo = (d.VEN_No ?? '').trim();
+      if (venNo) {
+        updated.DetailNo = venNo;
+        const vendorOpt = this.service.vendorMap().get(venNo);
+        updated.DetailName = vendorOpt?.['short'] ?? vendorOpt?.label
+          ?? this.service.usrMap().get(venNo)?.label
+          ?? d.VEN_Name ?? '';
+      }
+      if (amtField) {
+        const amt = Math.max(0, d.UnsettledAmt ?? 0);
+        updated.AccAmtD = amtField === 'AccAmtD' ? amt : undefined;
+        updated.AccAmtC = amtField === 'AccAmtC' ? amt : undefined;
+      }
+      return updated;
+    }));
   }
 
   public onExportExcel(): void {

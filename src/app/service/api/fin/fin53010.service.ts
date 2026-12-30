@@ -1,7 +1,7 @@
 ﻿import { HttpClient, HttpResponse } from '@angular/common/http';
 import { computed, Injectable, signal } from '@angular/core';
 import { FIN52030Data, FIN52030DetailData, FIN52030DetailDataResponse, FIN52030Payload } from '@pages/fin/fin52030/fin52030.model';
-import { AccDescOption, Aps2002DetailDataByInvoiceNoData, Aps4023DetailDataByInvoiceNumberData, FIN53010Data, FIN53010DataDetail, FIN53010DeleteResult, FIN53010DetailDataByVouNoForUpdateResult, FIN53010DetailDataByVouNoResult, FIN53010InsertResult, FIN53010Payload, FIN53010UpdateResult, GetCalculatedPayDateRequest, GetCalculatedPayDateResult, GetEmployeeBankAccountRequest, GetEmployeeBankAccountResult, EmployeeBankAccountItem, Gls1005Fin53010DropdownItem, InsertFIN53010Request, NoteDescResponse, Pos2013Fin53010DropdownItem, QueryAps2002DetailDataByInvoiceNoRequest, QueryAps2002OriginalInvoicesForAllowanceRequest, QueryAps2002PurchaseInvoicesForPickerRequest, QueryAps4023DetailDataByInvoiceNumberRequest, QueryAps4023OriginalInvoicesForAllowanceRequest, Pos4023DetailDataByInvoiceNumberData, QueryPos4023DetailDataByInvoiceNumberRequest, QuerySalesInvoicesForPickerRequest, QueryFIN53010DetailDataByVouNoForUpdateRequest, QueryFIN53010DetailDataByVouNoRequest, QueryPos2013Fin53010Request, QueryGLS3003AbatAcctRequest, QueryGLS3003AbatAcctResponse, CheckGLS3003PtaLockedRequest, CheckGLS3003PtaLockedResponse, UpdateFIN53010Request, VoidFIN53010Request } from '@pages/fin/fin53010/fin53010.model';
+import { AccDescOption, Aps2002DetailDataByInvoiceNoData, Aps4023DetailDataByInvoiceNumberData, FIN53010Data, FIN53010DataDetail, FIN53010DeleteResult, FIN53010DetailDataByVouNoForUpdateResult, FIN53010DetailDataByVouNoResult, FIN53010InsertResult, FIN53010Payload, FIN53010UpdateResult, GetCalculatedPayDateRequest, GetCalculatedPayDateResult, GetEmployeeBankAccountRequest, GetEmployeeBankAccountResult, EmployeeBankAccountItem, Gls1005Fin53010DropdownItem, InsertFIN53010Request, NoteDescResponse, Pos2013Fin53010DropdownItem, QueryAps2002DetailDataByInvoiceNoRequest, QueryAps2002OriginalInvoicesForAllowanceRequest, QueryAps2002PurchaseInvoicesForPickerRequest, QueryAps4023DetailDataByInvoiceNumberRequest, QueryAps4023OriginalInvoicesForAllowanceRequest, Pos4023DetailDataByInvoiceNumberData, QueryPos4023DetailDataByInvoiceNumberRequest, QuerySalesInvoicesForPickerRequest, QueryFIN53010DetailDataByVouNoForUpdateRequest, QueryFIN53010DetailDataByVouNoRequest, QueryPos2013Fin53010Request, QueryGLS3003AbatAcctRequest, QueryGLS3003AbatAcctResponse, QueryPtaDetailsRequest, QueryPtaDetailsResponse, CheckGLS3003PtaLockedRequest, CheckGLS3003PtaLockedResponse, UpdateFIN53010Request, VoidFIN53010Request } from '@pages/fin/fin53010/fin53010.model';
 import { Option } from '@service/utility/dropdown-api.model';
 import { DropdownApiService } from '@service/utility/dropdown-api.service';
 import { DropDownListService } from '@service/utility/dropDownList.service';
@@ -385,6 +385,11 @@ export class FIN53010Service {
           return of({ Status: '9999', Data: false, Message: '驗證失敗', Error: null, Meta: { Timestamp: '', RequestId: '' }, TotalCount: 0, TotalPage: 0 } as ApiResponse<boolean>);
         }),
       );
+  }
+
+  /** 立沖代號底下的應收/應付明細（第二層：選定 PTA 後才查；錯誤交給全局攔截器） */
+  public queryPtaDetails(request: QueryPtaDetailsRequest): Observable<ApiResponse<QueryPtaDetailsResponse[]>> {
+    return this.http.post<ApiResponse<QueryPtaDetailsResponse[]>>(`${apiUrl}/queryPtaDetails`, request).pipe(take(1));
   }
 
   public queryGLS3003AbatAcct(request: QueryGLS3003AbatAcctRequest): Observable<ApiResponse<QueryGLS3003AbatAcctResponse[]>> {

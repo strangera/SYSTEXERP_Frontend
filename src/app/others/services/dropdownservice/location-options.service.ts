@@ -115,19 +115,13 @@ export class LocationOptionsService {
 
   // 位置代碼選項 - 包含自動帶入用的館別、樓層、區域資訊
   getLocationWithDetailsOptions(searchParams?: any): Observable<any[]> {
-    console.log('🔍 LocationService 收到原始參數:', searchParams);
-
     // 準備請求體，符合後端期望格式
     const body: any = this.buildRequestBody(searchParams);
-
-    console.log('📤 LocationService 發送請求體:', body);
 
     return this.http
       .post<any>(`${this.apiUrl}/queryPOS2002_Location_DropDownList`, body)
       .pipe(
         map((res) => {
-          console.log('📥 LocationService API 回應:', res);
-
           const results = res?.Data?.map((x: any) => ({
             label: x.location_no,
             value: x.location_no,
@@ -142,7 +136,10 @@ export class LocationOptionsService {
             occ_tlt_no: x.occ_tlt_no || null,
             occ_tlt_name: x.occ_tlt_name || null,
             occ_bdate: x.occ_bdate || null,
-            occ_edate: x.occ_edate || null
+            occ_edate: x.occ_edate || null,
+            // 未審核新約 tlt_no 為空，判斷是否佔用請用 occ_apply_no
+            occ_apply_no: x.occ_apply_no || null,
+            occ_approve_status: x.occ_approve_status || null
           })) ?? [];
 
           // 關鍵：將後端的分頁資訊附加到結果上
@@ -153,21 +150,9 @@ export class LocationOptionsService {
             pageSize: searchParams?.pageSize || 10
           };
 
-          console.log(' LocationService 處理後結果:', {
-            原始數量: res?.Data?.length || 0,
-            處理後數量: results.length,
-            總筆數: res?.TotalCount,
-            總頁數: res?.TotalPages,
-            請求參數: body
-          });
-
           return results;
         }),
-        catchError((error) => {
-          console.error('❌ getLocationWithDetailsOptions 錯誤:', error);
-          console.error('❌ 錯誤請求體:', body);
-          return of([]);
-        })
+        catchError(() => of([]))
       );
   }
 
@@ -213,6 +198,10 @@ export class LocationOptionsService {
     }
     if (searchParams?.talent_id != null) {
       body.talent_id = searchParams.talent_id;
+    }
+    // 佔用判斷是否包含未審核契約（契約書維護傳 true，其他頁面維持只算已審核）
+    if (searchParams?.include_unapproved) {
+      body.include_unapproved = true;
     }
 
     return body;
